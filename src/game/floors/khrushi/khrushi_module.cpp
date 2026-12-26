@@ -86,8 +86,19 @@ Entity kh_stand(Registry& reg, const World& world, LayerId layer, int floorCx,
     vec_axis(pos, upAxis) =
         standM + static_cast<float>(upSign) *
                      (0.5f * static_cast<float>(d.sizeZMm) * 0.001f + 0.01f);
-    const SubVoxelAnchor anchor = anchor_from_surface(sff);
+    int sub[3];
+    for (int i = 0; i < 3; ++i)
+        sub[i] = std::clamp(
+            static_cast<int>(std::floor(
+                (vec_axis(pos, i) - static_cast<float>(floorAt[i]) * kCellSize) / kVoxelSize)),
+            0, kSubDim - 1);
+    const AnchorUV uv = anchor_face_uv(floorFace, sub[0], sub[1], sub[2]);
+    const SurfaceFace under =
+        surface_column_at(grid, floorCx, floorCy, floorCz, floorFace, uv.u, uv.v);
+    SubVoxelAnchor anchor = anchor_from_surface(sff);
     if (!anchor_alive(world, anchor)) return entt::null;
+    if (under.columns > 0 && anchor_alive(world, anchor_from_surface(under)))
+        anchor = anchor_from_surface(under);
     vec3 up{};
     vec_axis(up, upAxis) = static_cast<float>(upSign);
     vec3 back{};
