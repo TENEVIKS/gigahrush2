@@ -45,10 +45,49 @@ constexpr float kKhHalfPi = 1.5707963267948966f;
 constexpr float kKhPi = 3.1415926535897932f;
 constexpr float kKhPropPadM = 0.15f;
 
+// Место вещи от якоря считает модуль: сдвиг в шагах 1/16 кубика и поворот — куда смотрят верх и спина.
+// Вещь тоньше кубика ставится в один кубик целиком: иначе её половина заняла бы чужой.
+Entity kh_seat(Registry& reg, LayerId layer, PropId id, SubVoxelAnchor anchor, const vec3& pos,
+                const quat& q) {
+    const auto& d = prop_def(id);
+    const float half[3] = {static_cast<float>(d.sizeXMm) * 0.0005f,
+                           static_cast<float>(d.sizeYMm) * 0.0005f,
+                           static_cast<float>(d.sizeZMm) * 0.0005f};
+    vec3 axis[3];
+    std::uint8_t face[3];
+    for (int k = 0; k < 3; ++k) {
+        vec3 unit{};
+        vec_axis(unit, k) = 1.0f;
+        axis[k] = quat_rotate(q, unit);
+        int lead = 0;
+        for (int i = 1; i < 3; ++i)
+            if (std::fabs(vec_axis(axis[k], i)) > std::fabs(vec_axis(axis[k], lead))) lead = i;
+        face[k] = anchor_face_pack(lead, vec_axis(axis[k], lead) < 0.0f ? -1 : 1);
+    }
+    const vec3 centre = anchor_cube_centre(anchor);
+    int step[3];
+    for (int i = 0; i < 3; ++i) {
+        step[i] = static_cast<int>(std::lround(
+            wrap_delta_f(vec_axis(centre, i), vec_axis(pos, i), kWorldExtent) / kSeatStepM));
+        float reach = 0.0f;
+        for (int k = 0; k < 3; ++k) reach += std::fabs(vec_axis(axis[k], i)) * half[k];
+        if (2.0f * reach <= kVoxelSize) {
+            // кубик — 16 шагов, его центр от центра кубика якоря кратен 16
+            const int cube = static_cast<int>(std::floor((static_cast<float>(step[i]) + 8.0f) / 16.0f));
+            const int room = 8 - static_cast<int>(std::ceil(reach / kSeatStepM));
+            step[i] = std::clamp(step[i], cube * 16 - room, cube * 16 + room);
+        }
+        if (step[i] < -127 || step[i] > 127) return entt::null;
+    }
+    anchor.seat = AnchorSeat{static_cast<std::int8_t>(step[0]), static_cast<std::int8_t>(step[1]),
+                             static_cast<std::int8_t>(step[2]), turn_of(face[2], face[1])};
+    return put_prop(reg, layer, id, anchor);
+}
+
 Entity kh_put(Registry& reg, const World& world, LayerId layer, const vec3& pos,
               const SubVoxelAnchor& anchor, PropId id, float yaw) {
     return anchor_alive(world, anchor)
-               ? put_prop(reg, layer, id, anchor, pos, quat_about_z(yaw))
+               ? kh_seat(reg, layer, id, anchor, pos, quat_about_z(yaw))
                : entt::null;
 }
 
@@ -102,7 +141,7 @@ Entity kh_stand(Registry& reg, const World& world, LayerId layer, int floorCx,
     vec_axis(up, upAxis) = static_cast<float>(upSign);
     vec3 back{};
     vec_axis(back, backAxis) = static_cast<float>(-backDir);
-    return put_prop(reg, layer, id, anchor, pos, quat_from_basis(cross(back, up), back, up));
+    return kh_seat(reg, layer, id, anchor, pos, quat_from_basis(cross(back, up), back, up));
 }
 
 quat kh_orient_on_face(std::uint8_t face, float spin) {
@@ -139,7 +178,7 @@ Entity kh_hang(Registry& reg, const World& world, LayerId layer, int supCx, int 
     vec_axis(pos, axis) = faceM + static_cast<float>(dir) * dropM;
     const SubVoxelAnchor anchor = anchor_from_surface(sf);
     if (!anchor_alive(world, anchor)) return entt::null;
-    return put_prop(reg, layer, id, anchor, pos,
+    return kh_seat(reg, layer, id, anchor, pos,
                     kh_orient_on_face(anchor_face_pack(axis, -dir), yaw));
 }
 
@@ -773,7 +812,7 @@ Entity kh_put_switch(Registry& reg, const World& world, LayerId layer,
     vec_axis(up, gf.axis) = static_cast<float>(gf.upSign);
     vec3 back{};
     vec_axis(back, axis) = static_cast<float>(-dir);
-    return put_prop(reg, layer, PropId::LiftButton, anchor, pos,
+    return kh_seat(reg, layer, PropId::LiftButton, anchor, pos,
                     quat_from_basis(cross(back, up), back, up));
 }
 
