@@ -162,11 +162,8 @@ void clear_shell_state(AppState& ctx, LiftRideState& lift) {
     ctx.deedBody = entt::null;
 }
 
-// только когда этаж уходит: живой этаж без этих очередей будит всё вещество заново
+// только когда этаж уходит: живой этаж без этой очереди будит всё вещество заново
 void clear_floor_state(AppState& ctx) {
-    ctx.core.floor.doorDirty.clear();
-    ctx.core.floor.doorDirtyBuilt.clear();
-    ctx.core.floor.doorDirtyBuiltLayer = kInvalidLayer;
     ctx.mediumLayer = kInvalidLayer;
     if (ctx.mediumPass.ready()) ctx.mediumPass.clear_live();
     ctx.wireClockReset = true;
@@ -179,17 +176,17 @@ GravityFrame player_frame(const AppState& ctx) {
 
 }
 
-void birth_world(AppState& ctx, std::uint32_t worldSeed) {
-    game::world_birth(ctx.core, worldSeed);
-}
-
-void load_floor_initial(AppState& ctx, int floorNo) {
-    crash_log_set_floor_seed(ctx.core.tower.floors.seed_of(floorNo));
-    (void)game::core_floor_up(ctx.core, floorNo, game::kInvalidNpc);
+void raise_new_world(AppState& ctx, std::uint32_t worldSeed) {
+    game::SaveState fresh;
+    fresh.passport.seed = worldSeed;
+    fresh.passport.floor = ctx.startFloor;
+    game::set_death_mode(fresh.passport.ledger,
+                         game::death_mode_from_int(ui_runtime_config().deathMode));
+    (void)game::core_world_up(ctx.core, fresh);
+    crash_log_set_floor_seed(ctx.core.tower.floors.seed_of(ctx.startFloor));
     if (ctx.core.floor.player == entt::null) return;
-    const LayerId l0 = ctx.core.floor.reg.get<const Transform>(ctx.core.floor.player).layer;
     ctx.lightBridge.floor_entered();
-    upload_props(ctx, l0);
+    upload_props(ctx, ctx.core.floor.layer);
 }
 
 // keep=false — этаж уходит: его клетки чужому этажу кадра не отдаём
@@ -304,9 +301,6 @@ std::uint32_t roll_world_seed(const AppState& ctx) {
 void reset_to_new_run(AppState& ctx, LiftRideState& lift, bool wipeSlot,
                       bool enterPlaying) {
     draw_loading_frame(ctx.renderer, ctx.hud, ctx.window, ctx.autoStand);
-    ctx.core.floor.nav.cancel();
-    ctx.core.floor.nav.settle(ctx.core.tower.passport.tick);
-    lift_abort(ctx);
     lift.rideAutosaveArmed = false;
     ctx.core.streamer.fold_wait();
     ctx.floorIo.flush_light_vis_store();
@@ -320,34 +314,19 @@ void reset_to_new_run(AppState& ctx, LiftRideState& lift, bool wipeSlot,
         if (wipeSlot || enterPlaying || !slot_occupied(ctx.floorIo.saveSlot))
             (void)slot_new_run(ctx.floorIo.saveSlot);
     }
-    ctx.core.streamer.unload(ctx.core.floor.stack, ctx.core.tower.registry, ctx.core.floor.reg, ctx.core.tower.pool,
-                        ctx.core.floor.number);
-    ctx.core.floor.reg.clear();
-    ctx.core.floor.bus.init();
-    game::noise_clear(ctx.core.floor.noise);
     stop_spatial_audio(ctx);
-    birth_world(ctx, wipeSlot ? roll_world_seed(ctx) : ctx.core.tower.passport.seed);
-
-    ctx.core.floor.number = ctx.startFloor;
     ctx.runState = game::SaveState{};
-    game::set_death_mode(ctx.core.tower.passport.ledger,
-                         game::death_mode_from_int(ui_runtime_config().deathMode));
-    game::set_run_dead(ctx.core.tower.passport.ledger, false);
     ctx.simAccum = 0.0f;
-    ctx.core.floor.triggers.init();
-    ctx.core.tower.fastTravel.unlock(ctx.startFloor);
     ctx.reincarnateWanted = false;
     ctx.runStartAutosaveWanted = false;
     ctx.pauseMenuReturnWanted = false;
-    ctx.core.floor.layer = kInvalidLayer;
     ctx.saveLine[0] = '\0';
     clear_shell_state(ctx, lift);
     clear_floor_state(ctx);
     ctx.loadWanted = false;
 
-    load_floor_initial(ctx, ctx.startFloor);
+    raise_new_world(ctx, wipeSlot ? roll_world_seed(ctx) : ctx.core.tower.passport.seed);
     if (ctx.core.floor.reg.valid(ctx.core.floor.player)) {
-        ctx.core.floor.layer = ctx.core.floor.reg.get<const Transform>(ctx.core.floor.player).layer;
         draw_loading_frame(ctx.renderer, ctx.hud, ctx.window, ctx.autoStand);
         ctx.voxelMirror.upload_all(ctx.core.floor.stack.layer(ctx.core.floor.layer));
         if (ctx.mirrorVerify)
@@ -442,19 +421,9 @@ void perform_load_run(AppState& ctx, LiftRideState& lift) {
         std::fprintf(stderr, "[load] %s\n", ctx.saveLine);
         return;
     }
-    ctx.core.floor.nav.cancel();
-    ctx.core.floor.nav.settle(ctx.core.tower.passport.tick);
-    lift_abort(ctx);
     (void)slot_continue(ctx.floorIo.saveSlot);
     clear_shell_state(ctx, lift);
     clear_floor_state(ctx);
-
-    ctx.core.floor.bus.clear();
-
-    ctx.core.streamer.keep_only(ctx.core.floor.stack, ctx.core.tower.registry, ctx.core.floor.reg, ctx.core.tower.pool,
-                           ctx.core.floor.number);
-    ctx.core.streamer.unload(ctx.core.floor.stack, ctx.core.tower.registry, ctx.core.floor.reg, ctx.core.tower.pool,
-                        ctx.core.floor.number);
     ctx.floorIo.read_deltas(ctx.core.tower.floors, ctx.core.tower.deltas);
     draw_loading_frame(ctx.renderer, ctx.hud, ctx.window, ctx.autoStand);
     const game::FloorUp up = game::core_world_up(ctx.core, in);
@@ -467,7 +436,6 @@ void perform_load_run(AppState& ctx, LiftRideState& lift) {
     ctx.lightBridge.floor_entered();
     crash_log_set_floor_seed(
         ctx.core.tower.floors.seed_of(ctx.core.floor.number));
-    game::noise_clear(ctx.core.floor.noise);
     stop_spatial_audio(ctx);
     draw_loading_frame(ctx.renderer, ctx.hud, ctx.window, ctx.autoStand);
     upload_props(ctx, nl);

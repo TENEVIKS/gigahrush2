@@ -193,8 +193,6 @@ struct Core {
     }
 };
 
-std::uint32_t world_birth(Core& core, std::uint32_t worldSeed);
-
 struct FloorUp {
     Entity player = entt::null;
     bool restored = false;

@@ -393,8 +393,6 @@ int main(int argc, char** argv) {
         });
 
     int& currentFloor = core.floor.number;
-    currentFloor = startFloor;
-
 
     Entity& player = core.floor.player;
     LayerId& activeLayer = core.floor.layer;
@@ -402,19 +400,14 @@ int main(int argc, char** argv) {
 
     unsigned long long stuckDroppedTicks = 0;
     const double freq = static_cast<double>(SDL_GetPerformanceFrequency());
-    game::WorldPassport& passport = core.tower.passport;
-    if (cli.hasWorldSeed) passport.seed = cli.worldSeed;
-    std::uint64_t& simTick = passport.tick;
-    game::RunLedger& ledger = passport.ledger;
+    std::uint64_t& simTick = core.tower.passport.tick;
     game::ParticleBurstQueue& particleBursts = core.floor.particleBursts;
-    game::FastTravelState& fastTravel = core.tower.fastTravel;
 
     draw_loading_frame();
     if (giga::app::slot_recover(floorIo.saveSlot))
         (void)giga::app::slot_new_run(floorIo.saveSlot);
-    giga::app::birth_world(app, passport.seed);
-    fastTravel.unlock(startFloor);
-    giga::app::load_floor_initial(app, startFloor);
+    giga::app::raise_new_world(app,
+                               cli.hasWorldSeed ? cli.worldSeed : core.tower.passport.seed);
 
     if (player == entt::null) {
         report_fatal(window, "population seeding failed to embody a player");
@@ -501,7 +494,6 @@ int main(int argc, char** argv) {
 
     app.texQualityOn = ui_runtime_config().texQuality;
     giga::app::apply_settings(app);
-    game::set_death_mode(ledger, game::death_mode_from_int(ui_runtime_config().deathMode));
     app.consoleCtx.godWanted = &app.godWanted;
     app.consoleCtx.app = &app;
     auto project_god_onto_body = [&]() {

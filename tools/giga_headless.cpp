@@ -165,18 +165,26 @@ int main(int argc, char** argv) {
     game::Core& core = *owner;
     core.navLockstep = true;
     game::ActiveFloor& f = core.floor;
-    game::world_birth(core, seed);
+    game::SaveState fresh;
+    fresh.passport.seed = seed;
+    fresh.passport.floor = floor;
+    const auto t0 = std::chrono::steady_clock::now();
+    game::FloorUp up = game::core_world_up(core, fresh);
 #ifdef GIGA_PROBE
-    // кратность тел цены: жителей этажа досевает та же дверь, что при рождении мира, тварей множит число столба
-    if (const game::FloorClaimRow* claim = game::floor_claim(floor); claim != nullptr && crowd > 1) {
+    // кратность тел цены: жители досеяны в пул, твари умножены в столбе; мир встаёт из своей записи без слепка этажа
+    if (const game::FloorClaimRow* claim = game::floor_claim(floor);
+        claim != nullptr && crowd > 1 && up.player != entt::null) {
         game::FloorClaimRow more = *claim;
         more.population *= crowd - 1;
         (void)game::seed_floor(core.tower.pool, more, hash2(seed, crowd));
         core.tower.floors.rows[floor - game::kMinFloor].mobs *= crowd;
+        game::SaveState crowded;
+        if (game::core_world_fold(core, crowded)) {
+            core.tower.deltas.clear();
+            up = game::core_world_up(core, crowded);
+        }
     }
 #endif
-    const auto t0 = std::chrono::steady_clock::now();
-    const game::FloorUp up = game::core_floor_up(core, floor, game::kInvalidNpc);
     const double upMs =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0)
             .count();
@@ -246,7 +254,6 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "[headless] запись мира не собрана: тела ввода нет\n");
         return 2;
     }
-    core.streamer.unload(f.stack, core.tower.registry, f.reg, core.tower.pool, floor);
     const game::FloorUp again = game::core_world_up(core, record);
     if (again.player == entt::null) {
         std::fprintf(stderr, "[headless] этаж %d не поднят из записи\n", floor);

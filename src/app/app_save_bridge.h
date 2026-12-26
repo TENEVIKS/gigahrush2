@@ -16,9 +16,7 @@ namespace giga::app {
 struct AppState;
 struct LiftRideState;
 
-void birth_world(AppState& ctx, std::uint32_t worldSeed);
-
-void load_floor_initial(AppState& ctx, int floorNo);
+void raise_new_world(AppState& ctx, std::uint32_t worldSeed);
 
 void sync_seam(AppState& ctx, LayerId layer, bool keep);
 

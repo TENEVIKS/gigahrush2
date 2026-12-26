@@ -43,6 +43,7 @@
 #include "game/look_step.h"
 #include "game/loot.h"
 #include "game/needs_step.h"
+#include "game/economy.h"
 #include "game/noise.h"
 #include "game/perceive.h"
 #include "game/persona_table.h"
@@ -1059,7 +1060,7 @@ std::uint32_t core_geometry_changed(Core& c, GeomWriter who, LayerId layer,
 static_assert(sizeof(PersonaRow::personaAttr) == kAttrCount &&
               sizeof(PersonaRow::personaPerks) == sizeof(PerkMask::bits));
 
-std::uint32_t world_birth(Core& c, std::uint32_t worldSeed) {
+static std::uint32_t world_birth(Core& c, std::uint32_t worldSeed) {
     Tower& t = c.tower;
     c.floor.stack = LevelStack{};
     c.streamer = FloorStreamer{};
@@ -1202,28 +1203,65 @@ bool core_world_fold(Core& c, SaveState& out) {
     return true;
 }
 
+namespace {
+
+void world_down(Core& c) {
+    ActiveFloor& f = c.floor;
+    Tower& t = c.tower;
+    f.nav.cancel();
+    f.nav.settle(tick_of(c));
+    if (f.lift.phase != LiftPhase::Idle) {
+        (void)f.nav.take_prebuilt();
+        c.streamer.prebuild_cancel();
+    }
+    const bool handoff = f.lift.handoff;
+    f.lift = LiftState{};
+    f.lift.handoff = handoff;
+    c.streamer.fold_wait();
+    c.streamer.keep_only(f.stack, t.registry, f.reg, t.pool, f.number);
+    c.streamer.unload(f.stack, t.registry, f.reg, t.pool, f.number);
+    f.reg.clear();
+    f.bus.init();
+    noise_clear(f.noise);
+    f.triggers.init();
+    f.doorDirty.clear();
+    f.doorDirtyBuilt.clear();
+    f.doorDirtyBuiltLayer = kInvalidLayer;
+    f.player = entt::null;
+    f.layer = kInvalidLayer;
+}
+
+}
+
 FloorUp core_world_up(Core& c, const SaveState& in) {
     ActiveFloor& f = c.floor;
     Tower& t = c.tower;
+    world_down(c);
     const auto born = [&c, &t](std::uint32_t seed) {
         FloorDeltas record = std::move(t.deltas);
         world_birth(c, seed);
         t.deltas = std::move(record);
     };
-    if (in.passport.seed != t.passport.seed) born(in.passport.seed);
-    if (t.sim.raise(t.pool, t.floors, in.macroBlob.data(), in.macroBlob.size())) {
-        t.factionRel = kBaseFactionMatrix;
+    if (in.macroBlob.empty()) {
+        world_birth(c, in.passport.seed);
+        set_death_mode(t.passport.ledger, death_mode(in.passport.ledger));
     } else {
-        std::fprintf(stderr, "[load] pool blob refused; reseeding society\n");
-        born(in.passport.seed);
+        if (in.passport.seed != t.passport.seed) born(in.passport.seed);
+        if (t.sim.raise(t.pool, t.floors, in.macroBlob.data(), in.macroBlob.size())) {
+            t.factionRel = kBaseFactionMatrix;
+        } else {
+            std::fprintf(stderr, "[load] pool blob refused; reseeding society\n");
+            born(in.passport.seed);
+        }
+        t.passport.tick = in.passport.tick;
+        t.passport.ledger = in.passport.ledger;
     }
-    t.passport.tick = in.passport.tick;
-    t.passport.ledger = in.passport.ledger;
     const NpcId seat = t.pool.handle_valid(in.passport.seat) ? npc_handle_id(in.passport.seat)
                                                               : kInvalidNpc;
     const FloorUp up = core_floor_up(c, in.passport.floor, seat);
     if (up.player == entt::null) return up;
     t.fastTravel = in.fastTravel;
+    t.fastTravel.unlock(in.passport.floor);
     if (!f.triggers.load_journal(in.triggerJournal.data(), in.triggerJournal.size()))
         std::fprintf(stderr,
                      "[load] журнал триггеров отвергнут (%zu строк) — строки помнят заново\n",
