@@ -286,8 +286,6 @@ static void detonate(Registry& reg, NpcPool& pool, LevelStack& stack, LayerId la
             apply_damage(reg, pool, c.e, c.hp, channel, source, particles,
                          &stack.layer(layer).gravity(), 0u, nullptr, &c.pos, c.part);
         harm_land(reg, pool, *bus, c.e, source, r, c.pos, tick);
-        if (r.lethal && reg.valid(source))
-            if (auto* pm = reg.try_get<PlayerMelee>(source)) ++pm->kills;
     }
 
     const std::uint32_t seed = static_cast<std::uint32_t>(tick) * 0x9e3779b9u ^ seedSalt;

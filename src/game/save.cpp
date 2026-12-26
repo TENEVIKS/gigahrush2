@@ -509,8 +509,8 @@ static_assert(kFastTravelWire == 32);
 // widening kFloorSlots changes the struct and would silently change the format.
 static_assert(FastTravelState::wire_bytes() == kFastTravelWire);
 static_assert(kSaveHeaderWire + kSaveFixedWire ==
-              // 56 + 60
-              116);
+              // 56 + 56
+              112);
 
 static_assert(sizeof(Inventory) == 512, "the 8x8 grid is 64 x 8 B ([inventory.h])");
 
@@ -525,7 +525,6 @@ void save_write(const SaveState& st, std::vector<std::uint8_t>& out) {
     bw.i32(st.passport.floor);
     bw.u32(st.passport.seat);
     visit_ledger(bw, st.passport.ledger);
-    bw.u32(st.kills);
     for (std::size_t i = 0; i < kFastTravelWire; ++i) bw.u8(st.fastTravel.raw()[i]);
     body.insert(body.end(), st.macroBlob.begin(), st.macroBlob.end());
     for (const Fact& f : st.facts) visit_fact(bw, f);
@@ -640,7 +639,6 @@ bool save_read(const std::uint8_t* bytes, std::size_t n, SaveState& st, SaveErro
     visit_ledger(r, tmp.passport.ledger);
     if (!unpack_run_meta_u16(tmp.passport.ledger, h.runMeta))
         return fail(SaveError::LayoutMismatch);
-    r.u32(tmp.kills);
     for (std::size_t i = 0; i < kFastTravelWire; ++i) r.u8(tmp.fastTravel.raw()[i]);
     {
         const std::uint8_t* macro = bytes + kSaveHeaderWire + r.at();

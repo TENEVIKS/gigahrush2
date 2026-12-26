@@ -1206,8 +1206,6 @@ bool core_world_fold(Core& c, SaveState& out) {
     Tower& t = c.tower;
     const NpcRef* seat = f.reg.valid(f.player) ? f.reg.try_get<const NpcRef>(f.player) : nullptr;
     if (seat == nullptr || !t.pool.valid(seat->id)) return false;
-    const PlayerMelee* melee = f.reg.try_get<const PlayerMelee>(f.player);
-    out.kills = melee != nullptr ? melee->kills : 0u;
     out.passport = t.passport;
     out.passport.floor = f.number;
     out.passport.seat = t.pool.handle(seat->id);
@@ -1246,7 +1244,6 @@ FloorUp core_world_up(Core& c, const SaveState& in) {
                                                               : kInvalidNpc;
     const FloorUp up = core_floor_up(c, in.passport.floor, seat);
     if (up.player == entt::null) return up;
-    f.reg.emplace_or_replace<PlayerMelee>(f.player, PlayerMelee{in.kills});
     t.fastTravel = in.fastTravel;
     if (!f.triggers.load_journal(in.triggerJournal.data(), in.triggerJournal.size()))
         std::fprintf(stderr,

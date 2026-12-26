@@ -43,7 +43,7 @@ class EventBus;
 // leading bytes of a save file are readable in a hex dump on any host.
 inline constexpr std::uint32_t kSaveMagic = 0x53324847u;
 
-inline constexpr std::uint32_t kSaveVersion = 106u;
+inline constexpr std::uint32_t kSaveVersion = 107u;
 
 enum class SaveError : std::uint8_t {
     None = 0,
@@ -108,10 +108,8 @@ inline constexpr std::size_t kInventoryWire = static_cast<std::size_t>(kInvSlots
 inline constexpr std::size_t kFastTravelWire = 32;
 // сид u32, тик u64, этаж i32, место ввода u32
 inline constexpr std::size_t kPassportWire = 4 + 8 + 4 + 4;
-inline constexpr std::size_t kSaveFixedWire =
-    // 4 — счёт убитых
-    kPassportWire + kLedgerWire + 4 + kFastTravelWire;
-static_assert(kSaveFixedWire == 60,
+inline constexpr std::size_t kSaveFixedWire = kPassportWire + kLedgerWire + kFastTravelWire;
+static_assert(kSaveFixedWire == 56,
               "kSaveFixedWire поехал — сверь слагаемые выше и бампни "
               "kSaveVersion в той же правке");
 
@@ -267,7 +265,6 @@ bool floor_file_read(const std::uint8_t* bytes, std::size_t n, World& w,
 
 struct SaveState {
     WorldPassport passport{};
-    std::uint32_t kills = 0;
     FastTravelState fastTravel{};
     std::vector<std::uint8_t> macroBlob;
     std::vector<Fact> facts;

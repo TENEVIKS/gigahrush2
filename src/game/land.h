@@ -29,10 +29,6 @@ struct CarveResult;
 
 namespace giga::game {
 
-struct PlayerMelee {
-    std::uint32_t kills = 0;
-};
-
 struct LandCtx {
     ParticleBurstQueue* particles = nullptr;
     const GravityField* gravity = nullptr;

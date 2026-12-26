@@ -181,8 +181,6 @@ DamageResult act_land(Registry& reg, NpcPool& pool, ActionId action, Entity targ
                        &c.at, c.part);
     if (!out.hit) return out;
     if (source == entt::null || !reg.valid(source)) return out;
-    if (out.lethal)
-        if (PlayerMelee* pm = reg.try_get<PlayerMelee>(source)) ++pm->kills;
     harm_land(reg, pool, *c.bus, target, source, out, c.at, c.tick);
     return out;
 }

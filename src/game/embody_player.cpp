@@ -113,7 +113,6 @@ Entity find_live_host_entity(const Registry& reg, const NpcPool& pool,
 }
 
 static void take_pult(Registry& reg, Entity e) {
-    (void)reg.get_or_emplace<PlayerMelee>(e);
     claim_put(reg, e);
 }
 
