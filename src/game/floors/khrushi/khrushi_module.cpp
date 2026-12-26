@@ -73,7 +73,8 @@ Entity kh_seat(Registry& reg, LayerId layer, PropId id, SubVoxelAnchor anchor, c
         for (int k = 0; k < 3; ++k) reach += std::fabs(vec_axis(axis[k], i)) * half[k];
         if (2.0f * reach <= kVoxelSize) {
             // кубик — 16 шагов, его центр от центра кубика якоря кратен 16
-            const int cube = static_cast<int>(std::floor((static_cast<float>(step[i]) + 8.0f) / 16.0f));
+            const int cube = static_cast<int>(
+                std::floor(static_cast<float>(step[i] + (step[i] > 0 ? 7 : 8)) / 16.0f));
             const int room = 8 - static_cast<int>(std::ceil(reach / kSeatStepM));
             step[i] = std::clamp(step[i], cube * 16 - room, cube * 16 + room);
         }

@@ -305,7 +305,8 @@ static bool lift_seat(SubVoxelAnchor& anchor, const vec3& pos, PropId id, std::u
         step[i] = static_cast<int>(std::lround(
             wrap_delta_f(vec_axis(centre, i), vec_axis(pos, i), kWorldExtent) / kSeatStepM));
         if (2.0f * reach[i] <= kVoxelSize) {
-            const int cube = static_cast<int>(std::floor((static_cast<float>(step[i]) + 8.0f) / 16.0f));
+            const int cube = static_cast<int>(
+                std::floor(static_cast<float>(step[i] + (step[i] > 0 ? 7 : 8)) / 16.0f));
             const int room = 8 - static_cast<int>(std::ceil(reach[i] / kSeatStepM));
             step[i] = std::clamp(step[i], cube * 16 - room, cube * 16 + room);
         }
