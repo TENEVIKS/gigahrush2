@@ -44,7 +44,7 @@ class EventBus;
 // leading bytes of a save file are readable in a hex dump on any host.
 inline constexpr std::uint32_t kSaveMagic = 0x53324847u;
 
-inline constexpr std::uint32_t kSaveVersion = 108u;
+inline constexpr std::uint32_t kSaveVersion = 109u;
 
 enum class SaveError : std::uint8_t {
     None = 0,
@@ -141,10 +141,8 @@ struct PropRecord {
     std::uint8_t flags = 0;
     // номер строки solids, осмыслен только под kPropRecDetached
     std::uint32_t solid = 0xFFFFFFFFu;
-    // строка, место, поворот и якорь осмыслены только без kPropRecDetached
+    // строка и якорь с местом вещи осмыслены только без kPropRecDetached
     std::uint16_t propId = 0;
-    vec3 pos{};
-    quat q{};
     SubVoxelAnchor anchor{};
     // Interactable.group (kNoPortal = нет)
     std::uint32_t doorGroup = 0xFFFFFFFFu;
@@ -229,9 +227,9 @@ struct FloorEntityState {
     std::uint32_t deedsUnread = 0;
 };
 
-// Проводные ширины записей. Якорь: клетка 3×u8 (макро-координаты — байты по
-// построению) + субвоксель 3×u8 + грань u8 = 7.
-inline constexpr std::size_t kPropRecAnchoredWire = 2 + 12 + 16 + 7;
+// Якорь: клетка 3×u8 (макро-координаты — байты по построению) + субвоксель 3×u8 + грань u8 = 7;
+// место вещи от якоря: сдвиг 3×u8 + поворот u8 = 4
+inline constexpr std::size_t kPropRecAnchoredWire = 2 + 7 + 4;
 inline constexpr std::size_t kPropRecDetachedWire = 4;
 // флаги и навесы — у обоих состояний пропа
 inline constexpr std::size_t kPropRecCommonWire = 1 + 4 + 2 + 2;

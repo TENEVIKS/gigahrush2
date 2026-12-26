@@ -48,6 +48,7 @@ struct PropOf {
     PropId id;
 };
 
+Entity put_prop(Registry& reg, LayerId layer, PropId id, const SubVoxelAnchor& anchor);
 Entity put_prop(Registry& reg, LayerId layer, PropId id,
                 const SubVoxelAnchor& anchor, const vec3& pos, const quat& q);
 

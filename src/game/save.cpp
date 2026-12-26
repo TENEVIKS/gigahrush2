@@ -272,11 +272,6 @@ void visit_prop_rec(Ar& ar, R& rec) {
         ar.u32(rec.solid);
     } else {
         ar.u16(rec.propId);
-        visit_vec3(ar, rec.pos);
-        ar.f32(rec.q.x);
-        ar.f32(rec.q.y);
-        ar.f32(rec.q.z);
-        ar.f32(rec.q.w);
         // SubVoxelAnchor.cx/cy/cz — int в записи движка; провод — байты (макро-
         // координаты 0..127). Reader/Writer обеим сторонам нужен u8-посредник.
         std::uint8_t acx = static_cast<std::uint8_t>(rec.anchor.cx);
@@ -292,6 +287,17 @@ void visit_prop_rec(Ar& ar, R& rec) {
         ar.u8(rec.anchor.subY);
         ar.u8(rec.anchor.subZ);
         ar.u8(rec.anchor.face);
+        // сдвиг со знаком едет байтом: слова i8 у провода нет
+        std::uint8_t sdx = static_cast<std::uint8_t>(rec.anchor.seat.dx);
+        std::uint8_t sdy = static_cast<std::uint8_t>(rec.anchor.seat.dy);
+        std::uint8_t sdz = static_cast<std::uint8_t>(rec.anchor.seat.dz);
+        ar.u8(sdx);
+        ar.u8(sdy);
+        ar.u8(sdz);
+        rec.anchor.seat.dx = static_cast<std::int8_t>(sdx);
+        rec.anchor.seat.dy = static_cast<std::int8_t>(sdy);
+        rec.anchor.seat.dz = static_cast<std::int8_t>(sdz);
+        ar.u8(rec.anchor.seat.turn);
     }
     ar.u32(rec.doorGroup);
     ar.u16(rec.lightId);
@@ -801,8 +807,6 @@ static void gather_floor_entities(Registry& reg, LayerId layer, FloorEntityState
             out.solids.push_back(solid_row(reg, e, t, SolidKind::Prop, pid, tick));
         } else {
             rec.propId = pid;
-            rec.pos = t.pos;
-            rec.q = t.q;
             if (const SubVoxelAnchor* a = reg.try_get<const SubVoxelAnchor>(e)) rec.anchor = *a;
             term_fold(reg, e, tick, rec.term, rec.channel);
             if (rec.term != 0) rec.flags |= kPropRecTerm;
@@ -871,7 +875,7 @@ static std::size_t spawn_prop_records(Registry& reg, const World& world, LayerId
         // Судьбу якоря решает проба ниже, потеря вещи молчанием запрещена
         const Entity e = body != nullptr
                              ? spawn_prop_body(reg, layer, body->at, pid, 0.0f)
-                             : put_prop(reg, layer, pid, rec.anchor, rec.pos, rec.q);
+                             : put_prop(reg, layer, pid, rec.anchor);
         if (e == entt::null) {
             std::fprintf(stderr,
                          "[save] spawn_prop_records[%zu]: failed to spawn propId %u\n",
