@@ -50,6 +50,7 @@ public:
     const FloorMasks& masks() const { return masks_; }
 
     SupportCourt& support() { return support_; }
+    const SupportCourt& support() const { return support_; }
 
     SubField<CellType>* cached_sub_material() {
         if (slots_.subFieldsCount != subfields_.count()) sync_subfields();

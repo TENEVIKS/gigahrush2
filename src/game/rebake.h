@@ -62,7 +62,8 @@ public:
 
     void cancel();
 
-    void start_prebuild(std::function<void()> job);
+    // built — мир, который строит job: его снимок для печи воркер снимет следом, до подмены этажа
+    void start_prebuild(std::function<void()> job, const World* built = nullptr);
     bool take_prebuilt() {
         const bool f = prebuiltPending_;
         prebuiltPending_ = false;
@@ -160,6 +161,9 @@ private:
     GravityRegime snapGravity_ = GravityRegime::Zero;
     bool haveZones_ = false;
     std::unique_ptr<MacroGrid> shadowGrid_;
+    std::unique_ptr<MacroGrid> builtShadow_;
+    LightHold builtHold_;
+    const World* builtWorld_ = nullptr;
     // часть тени: правится, только когда воркер присоединён, — печь читает без копии
     LightHold lightHold_;
     std::vector<LightVisLamp> lampsSnap_;

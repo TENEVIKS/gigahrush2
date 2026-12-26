@@ -89,6 +89,9 @@ public:
                                Registry& ecs, NpcPool& pool, NpcId& playerId,
                                std::uint64_t tick);
     void prebuild_cancel();
+    const World* prebuild_world(const LevelStack& stack) const {
+        return prebuildSlot_ != kInvalidLayer ? &stack.layer(prebuildSlot_) : nullptr;
+    }
     // Этаж, который сейчас строит воркер (kNoFloor — никакой): гейт
     // «второй поездки нет» и табло кабины читают отсюда.
     int prebuild_floor() const { return prebuildNumber_; }

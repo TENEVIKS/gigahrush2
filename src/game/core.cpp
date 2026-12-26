@@ -197,7 +197,7 @@ void step_lift(Core& c) {
             std::fprintf(stderr, "[lift] отказ поездки %d -> %d: %s\n", f.number, dst,
                          leaves ? "этаж назначения не строится" : "ездок не в кабине или уже там");
         } else {
-            f.nav.start_prebuild(std::move(job));
+            f.nav.start_prebuild(std::move(job), c.streamer.prebuild_world(f.stack));
             l.phase = LiftPhase::Prebuilding;
             l.fromFloor = f.number;
             l.dstFloor = dst;

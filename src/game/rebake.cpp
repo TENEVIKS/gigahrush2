@@ -398,17 +398,36 @@ void RebakeScheduler::start_fresh(const World& world, int floorNumber,
     floorNumber_ = floorNumber;
 
     liveGrid_ = &world.grid();
+    const SubField<CellType>* mats = world.cached_sub_material();
     const auto tShadow = Clock::now();
-    shadowGrid_ = std::make_unique<MacroGrid>(world.grid());
-    const float shadowMs = ms_between(tShadow, Clock::now());
-    const auto tHold = Clock::now();
-    hold_build(lightHold_, world.grid(), world.cached_sub_material());
-    const float holdMs = ms_between(tHold, Clock::now());
+    std::size_t patched = 0;
+    const bool built = builtWorld_ == &world && builtShadow_ != nullptr;
+    if (built) {
+        shadowGrid_ = std::move(builtShadow_);
+        lightHold_ = std::move(builtHold_);
+        shadowGrid_->owners() = world.grid().owners();
+        // со снимка воркера твёрдое меняли только двери записи вещества: их атомы лежат в списке суда этажа
+        std::vector<std::uint32_t> cells;
+        for (const std::uint32_t key : world.support().touched) cells.push_back(key >> kPlaceAtomBits);
+        std::sort(cells.begin(), cells.end());
+        cells.erase(std::unique(cells.begin(), cells.end()), cells.end());
+        for (const std::uint32_t idx : cells) {
+            shadowGrid_->masks_mut()[idx] = world.grid().masks()[idx];
+            shadowGrid_->types_mut()[idx] = world.grid().types()[idx];
+            hold_patch(lightHold_, world.grid(), mats, idx);
+        }
+        patched = cells.size();
+    } else {
+        shadowGrid_ = std::make_unique<MacroGrid>(world.grid());
+        hold_build(lightHold_, world.grid(), mats);
+    }
+    builtShadow_.reset();
+    builtWorld_ = nullptr;
     std::fprintf(stderr,
-                 "[entry] prior bake join %.1f ms | shadow grid copy %.1f ms | "
-                 "прозрачная твердь: клеток %zu, %.1f мс\n",
-                 static_cast<double>(joinMs), static_cast<double>(shadowMs),
-                 lightHold_.cells.size(), static_cast<double>(holdMs));
+                 "[entry] prior bake join %.1f ms | снимок решётки и прозрачная твердь %.1f ms "
+                 "(%s, правок клеток %zu) | прозрачных клеток %zu\n",
+                 static_cast<double>(joinMs), static_cast<double>(ms_between(tShadow, Clock::now())),
+                 built ? "из сборки этажа" : "копия на месте", patched, lightHold_.cells.size());
 
     // живой граф освободить сразу: до свапа ready() == false и толпа стоит, а не ходит по чужому этажу
     forget_live_graph();
@@ -440,17 +459,26 @@ void RebakeScheduler::start_fresh(const World& world, int floorNumber,
     start_worker(0);
 }
 
-void RebakeScheduler::start_prebuild(std::function<void()> job) {
+void RebakeScheduler::start_prebuild(std::function<void()> job, const World* built) {
     cancel_.store(true, std::memory_order_relaxed);
     join_worker();
     cancel_.store(false, std::memory_order_relaxed);
     discard_pending();
     prebuiltPending_ = false;
+    builtShadow_.reset();
+    builtWorld_ = nullptr;
 
     running_ = true;
     mode_ = Mode::Prebuild;
-    worker_ = std::thread([this, job = std::move(job)]() {
-        if (!cancel_.load(std::memory_order_relaxed)) job();
+    worker_ = std::thread([this, built, job = std::move(job)]() {
+        if (!cancel_.load(std::memory_order_relaxed)) {
+            job();
+            if (built != nullptr) {
+                builtShadow_ = std::make_unique<MacroGrid>(built->grid());
+                hold_build(builtHold_, built->grid(), built->cached_sub_material());
+                builtWorld_ = built;
+            }
+        }
         exited_.store(true, std::memory_order_release);
     });
 }
