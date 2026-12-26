@@ -15,7 +15,7 @@ enum class AppScreen : std::uint8_t {
     Playing,
     // Esc из игры: сим заморожен, поверх — страницы меню
     Pause,
-    // выживших на слое не осталось: сводка RunLedger и перезапуск
+    // тело с вводом погибло: сводка и выбор, мир под страницей тикает
     RunOver,
 };
 
@@ -77,7 +77,7 @@ struct UiShell {
     DeathSummary death{};
 
     bool playing() const { return screen == AppScreen::Playing; }
-    bool sim_frozen() const { return screen != AppScreen::Playing; }
+    bool sim_frozen() const { return screen != AppScreen::Playing && screen != AppScreen::RunOver; }
 
     // Одно окно за раз ПО ПОСТРОЕНИЮ: открытие нового закрывает старое,
     // повторное открытие того же — закрывает его (клавиша-тумблер).

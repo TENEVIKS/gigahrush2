@@ -746,7 +746,8 @@ int main(int argc, char** argv) {
                                     : app.simAccum + frameDt;
             {
                 giga::app::camera_place(app.camera, reg, player);
-                const CameraMatrices bubble = compute_camera(reg, app.camera, 1.0f);
+                const CameraMatrices seen = compute_camera(reg, app.camera, 1.0f);
+                const CameraMatrices& bubble = seen.valid ? seen : app.lastCamMat;
                 giga::presence_set_centers(&bubble.eye, bubble.valid ? 1u : 0u);
             }
             int guard = 0;
@@ -755,7 +756,7 @@ int main(int argc, char** argv) {
                     app);
                 const bool uiHolds = app.showConsole || app.shell.window != UiWindow::None;
                 game::PlayerCommand cmd{};
-                if (!uiHolds) {
+                if (!uiHolds && app.shell.playing()) {
                     cmd = app.input.take_command(
                         reg, player,
                         stack.valid(activeLayer)
@@ -883,7 +884,8 @@ int main(int argc, char** argv) {
                 pay_shell_debt();
                 particleBridge.drain_particle_bursts(verletPass, particleBursts);
                 const game::InputDeath& inputDeath = core.floor.tally.inputDeath;
-                if (!reg.valid(player) || reg.any_of<game::Dead, game::Corpse>(player)) {
+                if (app.shell.playing() &&
+                    (!reg.valid(player) || reg.any_of<game::Dead, game::Corpse>(player))) {
                     if (shotPath) {
                         giga::app::shot_handle_early_player_death(
                             app.shotState, shotPath, app.shotFrames, doneTick,
@@ -940,8 +942,7 @@ int main(int argc, char** argv) {
         if (giga::app::render_frame_record(app.renderState, app)) {
             {
                 const bool worldAudioLive =
-                    !app.shell.sim_frozen() && activeLayer != kInvalidLayer &&
-                    reg.valid(player);
+                    !app.shell.sim_frozen() && activeLayer != kInvalidLayer;
                 if (!worldAudioLive) audioSys.stop_spatial();
                 static const game::NoiseField kSilentNoise{};
                 const World& aworld = stack.layer(
