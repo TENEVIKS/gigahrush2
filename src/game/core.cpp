@@ -425,20 +425,6 @@ void step_objects(Core& c) {
             place_put(f.objects, static_cast<std::size_t>(ia.row), PlaceSpot{e, tr.pos});
 }
 
-void claim_said(ActiveFloor& f, Entity e, Claim& claim, std::uint64_t tick) {
-    if (claim.say.verb >= kVerbCount) return;
-    const Deed said = say_deed(claim.say);
-    claim.say = Deed{};
-    if (f.reg.any_of<Dead, Corpse>(e)) return;
-    const vec3 at = body_sight(f.reg, e).pos;
-    deed_publish(f.bus, said, e, at, tick);
-    NoiseProfile voice = sound_noise(kVerbSound[kVerbSay]);
-    voice.levelDb = deed_level_db(f.reg, e, kVerbSay, tick);
-    if (voice.levelDb > 0.0f)
-        (void)noise_publish(f.noise, f.layer, at, voice,
-                            noise_actor_token(static_cast<std::uint32_t>(entt::to_integral(e))));
-}
-
 DeedRefusal go_run(Core& c, Entity e, const vec3& pos, const Deed& act) {
     ActiveFloor& f = c.floor;
     Registry& reg = f.reg;
@@ -613,7 +599,6 @@ void step_brains(Core& c) {
         (seat != nullptr ? kBrainModules[kInputModule] : brain_think(self.brain))(ctx, self);
         // Деяние раньше фразы: факт сделки ложится в окно шины первым
         claim_acted(c, e, id, self.claim);
-        claim_said(f, e, self.claim, ctx.tick);
     }
 }
 

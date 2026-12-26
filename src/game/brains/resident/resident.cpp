@@ -83,7 +83,6 @@ constexpr float kSwitchMargin = 7.0f;
 constexpr float kRethinkBaseSec = 1.5f;
 // + rand01*spread -> [1.5, 4.0]
 constexpr float kRethinkSpreadSec = 2.5f;
-constexpr float kSayEverySec = 20.0f;
 constexpr float kStickBase = 5.0f;
 constexpr float kStickCap = 7.0f;
 constexpr float kStickPerSec = 0.18f;
@@ -1038,16 +1037,6 @@ void wander(BrainCtx& c, BrainSelf& s) {
     s.words.w[kResidentWordWanderLeg] = leg_word(wt);
 }
 
-void say(BrainSelf& s, const Claim& was) {
-    if (s.claim.what == was.what || s.claim.what.verb >= kVerbCount ||
-        was.what.verb >= kVerbCount)
-        return;
-    if (s.now < static_cast<double>(word_f32(s.words, kResidentWordNextSay))) return;
-    claim_utter(s.claim, s.claim.what);
-    word_f32_set(s.words, kResidentWordNextSay,
-                 static_cast<float>(s.now + static_cast<double>(kSayEverySec)));
-}
-
 }
 
 void resident_think(BrainCtx& c, BrainSelf& s) {
@@ -1061,7 +1050,6 @@ void resident_think(BrainCtx& c, BrainSelf& s) {
         word_f32_set(s.words, kResidentWordNextDecision, 0.0f);
         word_f32_set(s.words, kResidentWordServeHealth, 0.0f);
     }
-    const Claim was = s.claim;
     sense(c, s);
     rethink(c, s);
     // Тик, в котором руки меняют вещь, бой пропускает: спуск решён по прежней руке
@@ -1072,7 +1060,6 @@ void resident_think(BrainCtx& c, BrainSelf& s) {
     patrol(c, s);
     errand(c, s, harmed(c, s));
     wander(c, s);
-    say(s, was);
 }
 
 }

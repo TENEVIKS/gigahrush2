@@ -33,7 +33,6 @@ BrainSelf                    # мозг: beast,input,resident
 Claim                        # мозг: resident
 claim_act                    # мозг: input,resident
 claim_do                     # мозг: beast,resident
-claim_utter                  # мозг: resident
 claim_zone                   # мозг: resident
 
 # --- game/brain_table.h
@@ -53,8 +52,8 @@ kBrainTasks                  # мозг: resident
 
 # --- game/brain_words.h
 BrainWords                   # мозг: resident
-word_f32                     # мозг: resident
-word_f32_set                 # мозг: resident
+word_f32                     # мозг: beast,resident
+word_f32_set                 # мозг: beast,resident
 
 # --- game/brain_face.h
 BrainSensed                  # мозг: beast,resident

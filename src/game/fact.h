@@ -55,8 +55,8 @@ struct Fact {
     DeedRefusal outcome = DeedRefusal::None;
 };
 
-// LE wire width without padding: 8+4+4+(1+1+2+4)+4+4+4+4+2+1+1+1+1+1.
-inline constexpr std::size_t kFactWire = 47;
+// LE wire width without padding: 8+4+4+(1+1+2+4)+4+4+4+4+2+1+1+1+1.
+inline constexpr std::size_t kFactWire = 46;
 
 constexpr bool fact_running(const Fact& f, std::uint64_t now) {
     return f.tick <= now && (f.duration == kFactForever || now - f.tick < f.duration);

@@ -57,17 +57,12 @@ struct Deed {
     ObjectRef object{};
     std::uint32_t amount = 0;
     VerbId verb = kVerbNone;
-    VerbId said = kVerbNone;
     // u8: номер гнезда тела (слот формы), к которому относится деяние; ноль — места на теле нет
     // у «взять» и «отдать» — ячейка источника +1; ноль — ячейка не названа
     std::uint8_t slot = 0;
-    std::uint8_t pad_ = 0;
+    std::uint8_t pad_[2] = {};
     friend constexpr bool operator==(const Deed&, const Deed&) = default;
 };
 static_assert(sizeof(Deed) == 16);
-
-constexpr Deed say_deed(const Deed& phrase) {
-    return Deed{phrase.object, phrase.amount, kVerbSay, phrase.verb};
-}
 
 }

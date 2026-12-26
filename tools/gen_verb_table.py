@@ -32,12 +32,11 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VERBS_CSV = os.path.join(REPO, "data", "verbs.csv")
-SOUNDS_CSV = os.path.join(REPO, "data", "sounds.csv")
 REFUSALS_CSV = os.path.join(REPO, "data", "refusals.csv")
 FACT_H = os.path.join(REPO, "src", "game", "fact.h")
 OUT_PATH = os.path.join(REPO, "src", "game", "verb_table.h")
 
-EXPECTED_COLS = ["id", "name", "patience_e3", "need", "harm", "sound", "note", "door"]
+EXPECTED_COLS = ["id", "name", "patience_e3", "need", "harm", "note", "door"]
 
 # Дверь исполнения глагола (BASIS 23: дверь у глагола одна). Двери мира исполняет запись
 # плана: none — запись только ложится фактом; anomaly — идущая запись каждый тик зовёт
@@ -87,11 +86,6 @@ def camel(ident):
     return "".join(p.capitalize() for p in ident.split("_"))
 
 
-def sound_rows():
-    with open(SOUNDS_CSV, newline="", encoding="utf-8") as f:
-        return [(r["id"] or "").strip() for r in csv.DictReader(f)]
-
-
 def refusal_rows():
     """Слова исхода деяния. Словарь причин закрыт перечислением DeedRefusal (fact.h): строка таблицы —
     его значение тем же порядком, лишняя, пропущенная или переставленная строка — отказ."""
@@ -113,7 +107,6 @@ def refusal_rows():
 
 
 def main():
-    sounds = sound_rows()
     with open(VERBS_CSV, newline="", encoding="utf-8") as f:
         reader = csv.DictReader(f)
         if reader.fieldnames != EXPECTED_COLS:
@@ -142,11 +135,6 @@ def main():
         # СПРОС ОТ НУЖД (У1.9): маска NeedBit.
         # Новая строка глагола с нуждой получает спрос без правки C++.
         row["_need_mask"] = parse_need_mask(vid, row["need"])
-        # ЗВУК ДЕЯНИЯ: имя строки sounds.csv; свидетель слышит её судьёй слуха. Пусто — деяние беззвучно.
-        snd = (row["sound"] or "").strip()
-        if snd and snd not in sounds:
-            die("%r: sound %r is not a row of sounds.csv" % (vid, snd))
-        row["_sound"] = "SoundRow::%s" % camel(snd) if snd else "SoundRow::Count"
         # ЦЕНЫ ДЕЯНИЙ (S19.2): новая механика с ценой = правка данных,
         # ноль веток. Диапазоны — узкие рамки от здравого смысла.
         for col, lo, hi in (("harm", 0, 1),):
@@ -177,8 +165,6 @@ def main():
     w("")
     w("#include <cstddef>")
     w("#include <cstdint>")
-    w("")
-    w("#include \"game/sound_table.h\"")
     w("")
     w("namespace giga::game {")
     w("")
@@ -220,12 +206,6 @@ def main():
     w("inline constexpr bool kVerbHarm[kVerbCount] = {")
     for row in rows:
         w("    %s,  // %s" % ("true" if int(row["harm"]) else "false", row["id"].strip()))
-    w("};")
-    w("")
-    w("// ЗВУК ДЕЯНИЯ — колонка sound: строка sounds.csv по имени; Count — деяние беззвучно.")
-    w("inline constexpr SoundRow kVerbSound[kVerbCount] = {")
-    for row in rows:
-        w("    %s,  // %s" % (row["_sound"], row["id"].strip()))
     w("};")
     w("")
     w("inline constexpr VerbDoor kVerbDoor[kVerbCount] = {")

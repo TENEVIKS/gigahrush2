@@ -236,8 +236,7 @@ bool ref_valid(const ObjectRef& o) {
 }
 
 bool fact_valid(const Fact& f) {
-    return f.what.verb < kVerbCount && (f.what.said < kVerbCount || f.what.said == kVerbNone) &&
-           ref_valid(f.what.object) && f.outcome < DeedRefusal::Count;
+    return f.what.verb < kVerbCount && ref_valid(f.what.object) && f.outcome < DeedRefusal::Count;
 }
 
 template <class Ar, class F>
@@ -252,7 +251,6 @@ void visit_fact(Ar& ar, F& f) {
     ar.u32(f.cell);
     ar.i16(f.floor);
     ar.u8(f.what.verb);
-    ar.u8(f.what.said);
     ar.u8(f.what.slot);
     ar.u8(f.flags);
     std::uint8_t outcome = static_cast<std::uint8_t>(f.outcome);

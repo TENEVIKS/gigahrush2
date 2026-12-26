@@ -13,8 +13,6 @@
 #include "game/object_ref.h"
 #include "game/pairs.h"
 #include "game/rpg.h"
-#include "game/sound_table.h"
-#include "game/verb_table.h"
 #include "world/level_stack.h"
 #include "world/los.h"
 
@@ -37,14 +35,6 @@ struct FloorPlace;
 
 inline constexpr float kLightHalfSat = 0.30f;
 inline constexpr float kSightCloseFloorM = 1.75f;
-
-inline float deed_level_db(const Registry& reg, Entity actor, VerbId verb, std::uint64_t tick) {
-    if (verb >= kVerbCount || kVerbSound[verb] >= SoundRow::Count) return 0.0f;
-    const float db = sound_def(kVerbSound[verb]).levelDb;
-    const float q = body_quantity(reg, actor, Quantity::Noise, tick);
-    if (!(db > 0.0f) || !std::isfinite(q) || !(q > 0.0f)) return 0.0f;
-    return db + 20.0f * std::log10(q);
-}
 
 inline float perceive_light_factor(float light, float dark) {
     if (!std::isfinite(light) || !(light > 0.0f)) return dark;
