@@ -805,7 +805,9 @@ InputDeath input_death(Core& c) {
         nr != nullptr && pool.valid(nr->id))
         out.id = nr->id;
     body_name(f.reg, pool, f.player, out.name, sizeof out.name);
-    if (out.cause == DeathCause::Body)
+    // имя даёт только видевший: убитый в спину или в темноте обидчика не называет
+    if (out.cause == DeathCause::Body &&
+        body_seen(f.reg, pool, perceive_world(c), f.player, dead->killer, tick_of(c)))
         body_name(f.reg, pool, dead->killer, out.killer, sizeof out.killer);
     return out;
 }
