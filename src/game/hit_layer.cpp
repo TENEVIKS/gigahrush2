@@ -175,8 +175,21 @@ float shot_birth(const Registry& reg, const MacroGrid& grid, LayerId layer, Enti
         }
     };
     if (const HitStamp* s = reg.try_get<const HitStamp>(shooter)) extend(*s);
-    for (auto [e, an, s] : reg.view<const Anchor, const HitStamp>().each())
-        if (an.to == shooter) extend(s);
+    // что держит и носит тело, лежит кубиками в клетках у глаза: спрашиваем слой, а не все якоря этажа
+    const int cx = cell_of_metres(eye.x), cy = cell_of_metres(eye.y), cz = cell_of_metres(eye.z);
+    for (int dz = -1; dz <= 1; ++dz)
+        for (int dy = -1; dy <= 1; ++dy)
+            for (int dx = -1; dx <= 1; ++dx)
+                grid.owners().for_each_owner(
+                    static_cast<std::size_t>(macro_index(wrap_macro(cx + dx), wrap_macro(cy + dy),
+                                                         wrap_macro(cz + dz))),
+                    std::uint8_t{0}, [&](const AtomOwner& row) {
+                        const Entity e = static_cast<Entity>(row.id);
+                        if (!reg.valid(e)) return;
+                        const Anchor* an = reg.try_get<const Anchor>(e);
+                        const HitStamp* s = reg.try_get<const HitStamp>(e);
+                        if (an != nullptr && s != nullptr && an->to == shooter) extend(*s);
+                    });
     if (!(reach > 0.0f)) return 0.0f;
 
     SubRayHit met;

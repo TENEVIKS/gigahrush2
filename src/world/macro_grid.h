@@ -118,6 +118,13 @@ public:
         for (std::uint32_t r = c->head; r != kNone; r = rows_[r].next)
             if (rows_[r].solid == solid && rows_[r].bits.test(bit)) f(rows_[r]);
     }
+    template <class F>
+    void for_each_owner(std::size_t ci, std::uint8_t solid, F&& f) const {
+        const Cell* c = cell_at(ci);
+        if (c == nullptr) return;
+        for (std::uint32_t r = c->head; r != kNone; r = rows_[r].next)
+            if (rows_[r].solid == solid) f(rows_[r]);
+    }
 
     std::uint32_t put(std::size_t ci, const SubMask& bits, std::uint32_t id,
                       std::uint8_t part, std::uint8_t solid, std::uint32_t mate);
