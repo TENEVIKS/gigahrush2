@@ -466,7 +466,8 @@ int main(int argc, char** argv) {
     gpu::write_device_report(device, "после подъёма пассов");
 
     app.shell.screen = autoStand ? AppScreen::Playing : AppScreen::Intro;
-    if (app.shell.sim_frozen()) {
+    app.paused = !autoStand;
+    if (app.paused) {
         app.input.set_mouselook(false);
         SDL_SetWindowRelativeMouseMode(window, false);
     }
@@ -737,7 +738,7 @@ int main(int argc, char** argv) {
 
         }
 
-        if (app.shell.sim_frozen() || app.shotState.playerDiedEarly) {
+        if (app.paused || app.shotState.playerDiedEarly) {
             app.simAccum = 0.0f;
         } else {
             // полшага сверху: N вычитаний kSimDt во float иначе дают то N-1, то N+1 тиков
@@ -753,9 +754,9 @@ int main(int argc, char** argv) {
             while (app.simAccum >= kSimDt && guard++ < 8) {
                 giga::app::step_player_interact_and_ui_requests(
                     app);
-                const bool uiHolds = app.showConsole || app.shell.window != UiWindow::None;
+                const bool hands = app.hands_free() && reg.valid(player);
                 game::PlayerCommand cmd{};
-                if (!uiHolds && app.shell.playing()) {
+                if (hands) {
                     cmd = app.input.take_command(
                         reg, player,
                         stack.valid(activeLayer)
@@ -766,10 +767,9 @@ int main(int argc, char** argv) {
                                reg.valid(player) ? reg.try_get<const Look>(player) : nullptr) {
                     cmd.look = held->dir;
                 }
-                const bool handsLive = app.shell.playing() && !uiHolds;
-                if (handsLive && app.input.hand_left_held())
+                if (hands && app.input.hand_left_held())
                     cmd.buttons |= game::bit(game::Button::HandL);
-                if (handsLive && app.input.hand_right_held())
+                if (hands && app.input.hand_right_held())
                     cmd.buttons |= game::bit(game::Button::HandR);
                 cmd.buttons |= std::exchange(app.consoleCtx.buttons, 0u);
                 if (!app.consoleCtx.deeds.empty()) {
@@ -883,7 +883,7 @@ int main(int argc, char** argv) {
                 pay_shell_debt();
                 particleBridge.drain_particle_bursts(verletPass, particleBursts);
                 const game::InputDeath& inputDeath = core.floor.tally.inputDeath;
-                if (app.shell.playing() &&
+                if (player != entt::null &&
                     (!reg.valid(player) || reg.any_of<game::Dead, game::Corpse>(player))) {
                     if (shotPath) {
                         giga::app::shot_handle_early_player_death(
@@ -936,12 +936,12 @@ int main(int argc, char** argv) {
             giga::app::draw_game_ui_dispatch(app);
         }
 
-        app.simFrozen = app.shell.sim_frozen() || app.shotState.playerDiedEarly;
+        app.simFrozen = app.paused || app.shotState.playerDiedEarly;
         giga::app::render_frame_prep_physics(app.renderState, app);
         if (giga::app::render_frame_record(app.renderState, app)) {
             {
                 const bool worldAudioLive =
-                    !app.shell.sim_frozen() && activeLayer != kInvalidLayer;
+                    !app.paused && activeLayer != kInvalidLayer;
                 if (!worldAudioLive) audioSys.stop_spatial();
                 static const game::NoiseField kSilentNoise{};
                 const World& aworld = stack.layer(

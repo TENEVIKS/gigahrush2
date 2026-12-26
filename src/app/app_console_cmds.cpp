@@ -132,6 +132,7 @@ bool cmd_mainmenu(game::ConsoleContext& ctx, int, const char* const*, char* out,
         app->pauseMenuReturnWanted = true;
     } else if (app->shell.screen == AppScreen::RunOver) {
         app->shell.enter_main_menu();
+        app->paused = true;
         app->newRunWanted = true;
         app->newRunWipeSlot = false;
         app->newRunEnterPlaying = false;
@@ -139,6 +140,15 @@ bool cmd_mainmenu(game::ConsoleContext& ctx, int, const char* const*, char* out,
         return false;
     }
     std::snprintf(out, cap, "mainmenu: requested");
+    return true;
+}
+
+bool cmd_pause(game::ConsoleContext& ctx, int argc, const char* const* argv, char* out,
+               std::size_t cap) {
+    AppState* app = static_cast<WindowConsole&>(ctx).app;
+    if (app == nullptr) return false;
+    app->paused = argc > 1 ? std::atoi(argv[1]) != 0 : !app->paused;
+    std::snprintf(out, cap, "pause: %d", app->paused ? 1 : 0);
     return true;
 }
 
@@ -170,6 +180,7 @@ constexpr game::ConsoleCommand kPageCommands[] = {
     {"newgame", "newgame [slot]", "start a new run in the slot", cmd_newgame, nullptr},
     {"delslot", "delslot <slot>", "delete a save slot", cmd_delslot, nullptr},
     {"mainmenu", "mainmenu", "leave the run for the main menu", cmd_mainmenu, nullptr},
+    {"pause", "pause [0|1]", "stop or resume the world", cmd_pause, nullptr},
     {"reincarnate", "reincarnate", "wake up as the next host", cmd_reincarnate, nullptr},
     {"deathmode", "deathmode <n>", "what follows death in a new run", cmd_deathmode, nullptr},
 };
@@ -230,6 +241,7 @@ void poll_sdl_events(AppState& ctx) {
             e.type == SDL_EVENT_WINDOW_HIDDEN) {
             if (!ctx.shotPath && ctx.shell.playing() && ucfg.pauseOnFocusLost) {
                 ctx.shell.screen = AppScreen::Pause;
+                ctx.paused = true;
                 ctx.shell.menuPage = 0;
                 ctx.rebindCapture = -1;
             }
@@ -331,6 +343,7 @@ void step_exec_and_console_requests(AppState& ctx) {
             ctx.shell.screen = ctx.shell.screen == AppScreen::Pause
                                    ? AppScreen::Playing
                                    : AppScreen::Pause;
+            ctx.paused = ctx.shell.screen == AppScreen::Pause;
             ctx.shell.menuPage = 0;
             if (ctx.shell.playing()) ctx.rebindCapture = -1;
         }

@@ -126,6 +126,8 @@ struct AppState {
     UiShell shell;
     bool showConsole = false;
     bool cursorFree = false;
+    // Мир стоит только на паузе; экран, которому нужна остановка, говорит её сам
+    bool paused = true;
     bool consoleFocus = false;
     bool showHud = false;
     Entity lootEntity = entt::null;

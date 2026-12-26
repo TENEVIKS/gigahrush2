@@ -111,6 +111,7 @@ void mark_run_dead_on_disk(AppState& ctx, LiftRideState& lift) {
 
 void menu_start_playing(AppState& ctx) {
     ctx.shell.screen = AppScreen::Playing;
+    ctx.paused = false;
     ctx.shell.menuPage = 0;
     crash_log_set_context(ctx.core.floor.number, ctx.core.tower.passport.tick, ctx.floorIo.saveSlot,
                           "playing");
@@ -397,6 +398,7 @@ void reset_to_new_run(AppState& ctx, LiftRideState& lift, bool wipeSlot,
         if (!ctx.autoStand && !ctx.shotPath) ctx.runStartAutosaveWanted = true;
     } else {
         ctx.shell.screen = AppScreen::Menu;
+        ctx.paused = true;
         ctx.shell.menuPage = 0;
         crash_log_set_context(ctx.core.floor.number, ctx.core.tower.passport.tick,
                               ctx.floorIo.saveSlot, "menu");
