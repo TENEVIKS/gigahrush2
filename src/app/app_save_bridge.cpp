@@ -489,7 +489,7 @@ void handle_player_death(AppState& ctx, LiftRideState& lift,
                 : nullptr;
         const game::ReincarnatePick pick = game::reincarnate_pick_host(
             ctx.core.tower.pool, game::foe_masks(ctx.core.tower.factionRel), ctx.core.floor.number,
-            info.id, runSeed, ctx.core.tower.passport.ledger.deathCount, &ctx.core.tower.registry, &ctx.core.floor.reg, activeW);
+            info.id, runSeed, &ctx.core.tower.registry, &ctx.core.floor.reg, activeW);
         if (!pick.houseExtinct && pick.hostId != game::kInvalidNpc) {
             ds.canReincarnate = true;
             ds.nextHostId = pick.hostId;
@@ -546,7 +546,7 @@ bool perform_reincarnate(AppState& ctx, LiftRideState& lift) {
     const game::ReincarnateResult res = game::reincarnate_transfer(
         ctx.core.floor.reg, ctx.core.tower.pool, game::foe_masks(ctx.core.tower.factionRel),
         ctx.core.floor.stack.layer(ctx.core.floor.layer), ctx.core.floor.layer, ctx.core.floor.number,
-        prevNpc, runSeed, ctx.core.tower.passport.ledger.deathCount, &ctx.core.tower.registry, forcedHost);
+        prevNpc, runSeed, &ctx.core.tower.registry, forcedHost);
 
     if (res.houseExtinct || !res.ok || res.hostId == game::kInvalidNpc) {
         ctx.shell.death.houseExtinct = true;

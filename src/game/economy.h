@@ -18,8 +18,7 @@ enum class DeathMode : std::uint8_t {
 inline constexpr std::uint8_t kDeathModeCount = 3u;
 inline constexpr std::uint8_t kRunFlagModeMask = 0x03u;
 inline constexpr std::uint8_t kRunFlagRunDead = 0x04u;
-inline constexpr std::uint16_t kRunMetaReservedMask = 0x0008u;
-inline constexpr std::uint16_t kDeathCountMax = 4095u;
+inline constexpr std::uint16_t kRunMetaReservedMask = 0xFFF8u;
 
 inline DeathMode death_mode_from_int(int v) noexcept {
     if (v == static_cast<int>(DeathMode::Reincarnate)) return DeathMode::Reincarnate;
@@ -50,9 +49,7 @@ inline std::uint16_t pack_run_meta_u16(const RunLedger& led) noexcept {
     const std::uint16_t modeBits =
         static_cast<std::uint16_t>(death_mode(led)) & 0x0003u;
     const std::uint16_t deadBit = run_dead(led) ? 0x0004u : 0u;
-    const std::uint16_t clampedDeaths =
-        led.deathCount > kDeathCountMax ? kDeathCountMax : led.deathCount;
-    return static_cast<std::uint16_t>(modeBits | deadBit | (clampedDeaths << 4));
+    return static_cast<std::uint16_t>(modeBits | deadBit);
 }
 
 inline bool unpack_run_meta_u16(RunLedger& led, std::uint16_t bits) noexcept {
@@ -61,7 +58,6 @@ inline bool unpack_run_meta_u16(RunLedger& led, std::uint16_t bits) noexcept {
     if ((bits & kRunMetaReservedMask) != 0u) return false;
     set_death_mode(led, static_cast<DeathMode>(rawMode));
     set_run_dead(led, (bits & 0x0004u) != 0u);
-    led.deathCount = static_cast<std::uint16_t>((bits >> 4) & kDeathCountMax);
     return true;
 }
 

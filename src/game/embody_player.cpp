@@ -16,10 +16,8 @@ namespace giga::game {
 
 namespace {
 
-std::uint32_t reincarnate_mix(NpcId id, std::uint32_t runSeed,
-                              std::uint32_t deathCount, NpcId prevNpc) {
-    return hash_u32(runSeed ^ (deathCount * 0x9E3779B9u) ^ (prevNpc * 0x85EBCA6Bu) ^
-                    (id * 0xC2B2AE35u));
+std::uint32_t reincarnate_mix(NpcId id, std::uint32_t runSeed, NpcId prevNpc) {
+    return hash_u32(runSeed ^ (prevNpc * 0x85EBCA6Bu) ^ (id * 0xC2B2AE35u));
 }
 
 bool embodied_entity_blocked(const Registry* reg, const NpcPool& pool, NpcId id) {
@@ -126,7 +124,7 @@ Entity embody_as_player(Registry& reg, NpcPool& pool, NpcId id, LayerId layer) {
 
 ReincarnatePick reincarnate_pick_host(const NpcPool& pool, const FoeMasks& foes,
                                       int currentFloor, NpcId prevNpc,
-                                      std::uint32_t runSeed, std::uint32_t deathCount,
+                                      std::uint32_t runSeed,
                                       const FloorRegistry* floorReg,
                                       const Registry* reg,
                                       const World* activeWorld) {
@@ -141,7 +139,7 @@ ReincarnatePick reincarnate_pick_host(const NpcPool& pool, const FoeMasks& foes,
             host_tier(pool, foes, id, currentFloor, reg, activeWorld);
         if (tier > bestTier) return;
         const std::uint32_t score =
-            reincarnate_mix(id, runSeed, deathCount, prevNpc);
+            reincarnate_mix(id, runSeed, prevNpc);
         if (tier < bestTier || score < bestScore ||
             (score == bestScore && id < bestId)) {
             bestTier = tier;
@@ -177,7 +175,6 @@ ReincarnateResult reincarnate_transfer(Registry& reg, NpcPool& pool,
                                        const FoeMasks& foes, const World& world,
                                        LayerId layer, int currentFloor, NpcId prevNpc,
                                        std::uint32_t runSeed,
-                                       std::uint32_t deathCount,
                                        const FloorRegistry* floorReg,
                                        NpcId forcedHost) {
     ReincarnateResult out{};
@@ -189,8 +186,8 @@ ReincarnateResult reincarnate_transfer(Registry& reg, NpcPool& pool,
         pick.needFloorSwitch =
             static_cast<int>(pick.targetFloor) != currentFloor;
     } else {
-        pick = reincarnate_pick_host(pool, foes, currentFloor, prevNpc, runSeed,
-                                     deathCount, floorReg, &reg, &world);
+        pick = reincarnate_pick_host(pool, foes, currentFloor, prevNpc, runSeed, floorReg, &reg,
+                                     &world);
     }
 
     if (pick.houseExtinct || pick.hostId == kInvalidNpc) {

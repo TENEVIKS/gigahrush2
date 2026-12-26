@@ -44,7 +44,7 @@ class EventBus;
 // leading bytes of a save file are readable in a hex dump on any host.
 inline constexpr std::uint32_t kSaveMagic = 0x53324847u;
 
-inline constexpr std::uint32_t kSaveVersion = 109u;
+inline constexpr std::uint32_t kSaveVersion = 110u;
 
 enum class SaveError : std::uint8_t {
     None = 0,
@@ -104,13 +104,12 @@ struct SaveHeader {
 
 // Проводные ширины, а не sizeof: поля пишутся поштучно LE, паддинг хоста в файл не едет
 inline constexpr std::size_t kSaveHeaderWire = 56;
-inline constexpr std::size_t kLedgerWire = 4;
 inline constexpr std::size_t kInventoryWire = static_cast<std::size_t>(kInvSlots) * (4 + 2 + 2);
 inline constexpr std::size_t kFastTravelWire = 32;
 // сид u32, тик u64, этаж i32, место ввода u32
 inline constexpr std::size_t kPassportWire = 4 + 8 + 4 + 4;
-inline constexpr std::size_t kSaveFixedWire = kPassportWire + kLedgerWire + kFastTravelWire;
-static_assert(kSaveFixedWire == 56,
+inline constexpr std::size_t kSaveFixedWire = kPassportWire + kFastTravelWire;
+static_assert(kSaveFixedWire == 52,
               "kSaveFixedWire поехал — сверь слагаемые выше и бампни "
               "kSaveVersion в той же правке");
 

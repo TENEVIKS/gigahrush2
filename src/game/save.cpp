@@ -202,11 +202,6 @@ void visit_header(Ar& ar, H& h) {
     ar.u32(h.journalCount);
 }
 
-template <class Ar, class L>
-void visit_ledger(Ar& ar, L& led) {
-    ar.i32(led.deepestFloor);
-}
-
 template <class Ar, class I>
 void visit_inventory(Ar& ar, I& inv) {
     for (int i = 0; i < kInvSlots; ++i) {
@@ -506,15 +501,14 @@ static_assert(sizeof(SaveHeader) == kSaveHeaderWire,
               "SaveHeader happens to have no padding; if that changes, the wire size "
               "stays kSaveHeaderWire and only this assert needs relaxing");
 static_assert(kBodyAtlasLayers <= 0xFFu, "номер строки вида едет в записи жителя и трупа одним байтом");
-static_assert(kLedgerWire == 4);
 static_assert(kInventoryWire == 64 * 8);
 static_assert(kFastTravelWire == 32);
 // The wire size and the runtime footprint of the unlock set must not drift apart:
 // widening kFloorSlots changes the struct and would silently change the format.
 static_assert(FastTravelState::wire_bytes() == kFastTravelWire);
 static_assert(kSaveHeaderWire + kSaveFixedWire ==
-              // 56 + 56
-              112);
+              // 56 + 52
+              108);
 
 static_assert(sizeof(Inventory) == 512, "the 8x8 grid is 64 x 8 B ([inventory.h])");
 
@@ -528,7 +522,6 @@ void save_write(const SaveState& st, std::vector<std::uint8_t>& out) {
     bw.u64(st.passport.tick);
     bw.i32(st.passport.floor);
     bw.u32(st.passport.seat);
-    visit_ledger(bw, st.passport.ledger);
     for (std::size_t i = 0; i < kFastTravelWire; ++i) bw.u8(st.fastTravel.raw()[i]);
     body.insert(body.end(), st.macroBlob.begin(), st.macroBlob.end());
     for (const Fact& f : st.facts) visit_fact(bw, f);
@@ -640,7 +633,6 @@ bool save_read(const std::uint8_t* bytes, std::size_t n, SaveState& st, SaveErro
     r.u64(tmp.passport.tick);
     r.i32(tmp.passport.floor);
     r.u32(tmp.passport.seat);
-    visit_ledger(r, tmp.passport.ledger);
     if (!unpack_run_meta_u16(tmp.passport.ledger, h.runMeta))
         return fail(SaveError::LayoutMismatch);
     for (std::size_t i = 0; i < kFastTravelWire; ++i) r.u8(tmp.fastTravel.raw()[i]);

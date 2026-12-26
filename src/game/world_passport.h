@@ -10,15 +10,9 @@ inline constexpr std::uint32_t kFloorSeedStride = 0x9e3779b9u;
 inline constexpr std::uint32_t kMacroSeedStream = kDefaultWorldSeed ^ 0x9e3779b9u;
 
 struct RunLedger {
-    // подписанный: подвал [-127, +127] — та половина, что важна
-    std::int32_t deepestFloor = 0;
     std::uint8_t runFlags = 0;
-    std::uint16_t deathCount = 0;
 };
-static_assert(sizeof(RunLedger) == 8,
-              "RunLedger — глубина рана, сейв пинит его размер; рост — руками "
-              "вместе с kSaveVersion в той же правке");
-static_assert(alignof(RunLedger) == 4);
+static_assert(sizeof(RunLedger) == 1, "сейв пинит размер; рост — вместе с kSaveVersion в той же правке");
 
 struct WorldPassport {
     std::uint32_t seed = kDefaultWorldSeed;
