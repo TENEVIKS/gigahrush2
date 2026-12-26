@@ -52,18 +52,9 @@ void order_line(const GridView& v, bool focused, GridState& st) {
         st.order = (st.order + 1) % (v.orderCount + 1);
 }
 
-ImU32 ink_of(GridTone t) {
-    switch (t) {
-        case GridTone::Mark: return crt::kAmberU32;
-        case GridTone::Plain: return crt::kPhosphorU32;
-        case GridTone::Dim: break;
-    }
-    return crt::kPhosphorDimU32;
-}
-
 void draw_cell(const GridCell& c, const ImVec2& a, const ImVec2& b, bool here) {
     ImDrawList* dl = ImGui::GetWindowDrawList();
-    const ImU32 ink = ink_of(c.tone);
+    const ImU32 ink = grid_ink(c.tone);
     dl->AddRectFilled(a, b, crt::kCellBgU32);
     dl->AddRect(a, b, here ? crt::kPhosphorU32 : crt::kCellEdgeU32, 0.0f, 0, here ? 2.0f : 1.0f);
     dl->PushClipRect(a, b, true);
@@ -98,6 +89,15 @@ void drag_cell(const GridState& st, const GridCell& c, int cell, GridHit& hit) {
     ImGui::EndDragDropTarget();
 }
 
+}
+
+std::uint32_t grid_ink(GridTone t) {
+    switch (t) {
+        case GridTone::Mark: return crt::kAmberU32;
+        case GridTone::Plain: return crt::kPhosphorU32;
+        case GridTone::Dim: break;
+    }
+    return crt::kPhosphorDimU32;
 }
 
 int grid_step(int place, int dx, int dy, int cols, int count) {

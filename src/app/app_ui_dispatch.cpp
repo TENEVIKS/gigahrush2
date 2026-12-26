@@ -12,6 +12,7 @@
 #include <cfloat>
 #include <cstdio>
 #include <cstring>
+#include <deque>
 #include <filesystem>
 #include <functional>
 #include <system_error>
@@ -32,6 +33,7 @@
 #include "game/damage.h"
 #include "game/effect.h"
 #include "game/equip.h"
+#include "game/faction.h"
 #include "game/fast_travel.h"
 #include "game/floor_registry.h"
 #include "game/focus.h"
@@ -347,142 +349,64 @@ void draw_elevator_modal(AppState& ctx) {
     if (!elevOpen) ctx.shell.close_window();
 }
 
-constexpr float kMenuBtnW = 260.0f;
-
-bool menu_back_pressed(const AppState& ctx) {
-    return ctx.rebindCapture < 0 && !ImGui::GetIO().WantTextInput && !ImGui::IsAnyItemActive() &&
-           (ImGui::IsKeyPressed(ImGuiKey_Escape, false) ||
-            ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false));
-}
-
-void menu_goto(AppState& ctx, int page) {
-    ctx.shell.menuPage = page;
-    ctx.shell.menuConfirm = 0;
-    ctx.rebindCapture = -1;
-}
-
-void begin_menu_window(const char* id) {
-    const ImVec2 ds = ImGui::GetIO().DisplaySize;
-    ImGui::SetNextWindowPos(ImVec2(ds.x * 0.5f, ds.y * 0.5f), ImGuiCond_Always,
-                            ImVec2(0.5f, 0.5f));
-    ImGui::SetNextWindowSizeConstraints(
-        ImVec2(0.0f, 0.0f),
-        ImVec2(std::max(kMenuBtnW, ds.x - 16.0f), std::max(kMenuBtnW, ds.y - 16.0f)));
-    ImGui::Begin(id, nullptr,
-                 ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoCollapse |
-                     ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoTitleBar |
-                     ImGuiWindowFlags_NoSavedSettings |
-                     ImGuiWindowFlags_NoBackground);
-}
-
 bool slot_playable(int slot) {
     if (!slot_occupied(slot)) return false;
     SlotMetaInfo sm{};
     return !(slot_read_meta(slot, sm) && sm.valid && sm.runDead);
 }
 
-bool slot_button(int slot, const char* tag, ImVec2 size) {
+// backdrop — число фона страницы: 0 — мир виден целиком, 255 — глухой
+struct ShellPage {
+    const char* id;
+    const char* title;
+    std::uint8_t backdrop;
+    float width;
+};
+
+constexpr ShellPage kMenuPage{"##mainmenu", "ГИГАХРУЩ 2", 255, 320.0f};
+constexpr ShellPage kPausePage{"##pausemenu", "", 96, 320.0f};
+constexpr ShellPage kDeathPage{"##death", "", 160, 560.0f};
+
+// deque: строки страницы держат указатели на тексты кадра, вектор при росте их бы сдвинул
+struct PageBook {
+    std::vector<PageRow> rows;
+    std::deque<std::string> text;
+
+    const char* keep(const char* s) {
+        text.emplace_back(s);
+        return text.back().c_str();
+    }
+    const char* cmd(const char* word, int n) {
+        char buf[48];
+        std::snprintf(buf, sizeof buf, "%s %d", word, n);
+        return keep(buf);
+    }
+    PageRow& act(const char* label, const char* command, bool off = false) {
+        PageRow r;
+        r.label = label;
+        r.command = command;
+        r.off = off;
+        rows.push_back(r);
+        return rows.back();
+    }
+    void show(const char* label, const char* value, GridTone tone = GridTone::Plain) {
+        PageRow r;
+        r.label = label;
+        r.value = value;
+        r.tone = tone;
+        rows.push_back(r);
+    }
+};
+
+const char* slot_label(PageBook& b, const char* word, int slot, bool withMeta = true) {
     char meta[96] = {};
-    format_slot_meta(slot, meta, sizeof meta);
+    if (withMeta) format_slot_meta(slot, meta, sizeof meta);
     char label[160];
-    std::snprintf(label, sizeof label, "Слот %d%s##%s_%d", slot, meta, tag, slot);
-    return ImGui::Button(label, size);
+    std::snprintf(label, sizeof label, "%s %d%s", word, slot, meta);
+    return b.keep(label);
 }
 
-void start_new_run(AppState& ctx, int slot) {
-    ctx.floorIo.saveSlot = slot;
-    ctx.newRunWanted = true;
-    ctx.newRunWipeSlot = true;
-    ctx.newRunEnterPlaying = true;
-    ctx.shell.menuConfirm = 0;
-}
-
-void menu_status_line(const AppState& ctx) {
-    if (!ctx.saveLine[0]) return;
-    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + kMenuBtnW);
-    ImGui::TextColored(crt::kAmber, "%s", ctx.saveLine);
-    ImGui::PopTextWrapPos();
-}
-
-void menu_settings_page(AppState& ctx, ImVec2 btn) {
-    if (ctx.drawSettings) ctx.drawSettings(ctx.settingsUser);
-    if (ImGui::Button("Назад", btn) || menu_back_pressed(ctx))
-        menu_goto(ctx, kMenuRoot);
-}
-
-void menu_load_page(AppState& ctx, ImVec2 btn) {
-    int& confirm = ctx.shell.menuConfirm;
-    if (confirm > 0) {
-        if (ImGui::Button("Отмена", btn) || menu_back_pressed(ctx)) {
-            confirm = 0;
-            return;
-        }
-        char label[64];
-        std::snprintf(label, sizeof label, "Удалить слот %d", confirm);
-        ImGui::PushStyleColor(ImGuiCol_Text, crt::kDanger);
-        if (ImGui::Button(label, btn)) {
-            std::error_code ec;
-            std::filesystem::remove_all(
-                fs_path_from_utf8(app_paths().slot_dir(confirm)), ec);
-            confirm = 0;
-        }
-        ImGui::PopStyleColor();
-        return;
-    }
-    const float delW = ImGui::GetFrameHeight();
-    for (int s = 1; s <= kMaxSaveSlots; ++s) {
-        if (!slot_occupied(s)) continue;
-        ImGui::BeginDisabled(!slot_playable(s));
-        if (slot_button(s, "load", btn)) {
-            ctx.floorIo.saveSlot = s;
-            ctx.loadWanted = true;
-        }
-        ImGui::EndDisabled();
-        ImGui::SameLine();
-        char del[24];
-        std::snprintf(del, sizeof del, "×##del_%d", s);
-        if (ImGui::Button(del, ImVec2(delW, 0.0f))) confirm = s;
-    }
-    menu_status_line(ctx);
-    if (ImGui::Button("Назад", btn) || menu_back_pressed(ctx))
-        menu_goto(ctx, kMenuRoot);
-}
-
-void menu_new_run_page(AppState& ctx, ImVec2 btn) {
-    int& confirm = ctx.shell.menuConfirm;
-    if (confirm > 0) {
-        if (ImGui::Button("Отмена", btn) || menu_back_pressed(ctx)) {
-            confirm = 0;
-            return;
-        }
-        char label[64];
-        std::snprintf(label, sizeof label, "Перезаписать слот %d", confirm);
-        ImGui::PushStyleColor(ImGuiCol_Text, crt::kDanger);
-        if (ImGui::Button(label, btn)) start_new_run(ctx, confirm);
-        ImGui::PopStyleColor();
-        return;
-    }
-    int mode = std::clamp(ui_runtime_config().deathMode, 0,
-                          static_cast<int>(game::kDeathModeCount) - 1);
-    const char* modes[game::kDeathModeCount];
-    for (std::uint8_t i = 0; i < game::kDeathModeCount; ++i)
-        modes[i] = death_mode_label_ru(static_cast<game::DeathMode>(i));
-    ImGui::SetNextItemWidth(btn.x);
-    if (ImGui::Combo("После смерти", &mode, modes,
-                     static_cast<int>(game::kDeathModeCount))) {
-        ui_runtime_config_mut().deathMode = mode;
-        (void)ui_cfg_save(app_paths().ui_config_file().c_str(), ui_runtime_config());
-    }
-    for (int s = 1; s <= kMaxSaveSlots; ++s) {
-        if (!slot_button(s, "new", btn)) continue;
-        if (slot_occupied(s)) confirm = s;
-        else start_new_run(ctx, s);
-    }
-    if (ImGui::Button("Назад", btn) || menu_back_pressed(ctx))
-        menu_goto(ctx, kMenuRoot);
-}
-
-void menu_root_page(AppState& ctx, ImVec2 btn) {
+void menu_root_rows(const AppState& ctx, PageBook& b) {
     int continueSlot = slot_playable(ctx.floorIo.saveSlot) ? ctx.floorIo.saveSlot : 0;
     bool anySave = false;
     for (int s = 1; s <= kMaxSaveSlots; ++s) {
@@ -490,72 +414,136 @@ void menu_root_page(AppState& ctx, ImVec2 btn) {
         anySave = true;
         if (continueSlot == 0 && slot_playable(s)) continueSlot = s;
     }
-    if (continueSlot > 0 && ImGui::Button("Продолжить", btn)) {
-        ctx.floorIo.saveSlot = continueSlot;
-        ctx.loadWanted = true;
-    }
-    if (ImGui::Button("Новая игра", btn)) menu_goto(ctx, kMenuNewRun);
-    ImGui::BeginDisabled(!anySave);
-    if (ImGui::Button("Загрузить", btn)) menu_goto(ctx, kMenuLoad);
-    ImGui::EndDisabled();
-    if (ImGui::Button("Настройки", btn)) menu_goto(ctx, kMenuSettings);
-    if (ImGui::Button("Выход", btn)) ctx.running = false;
+    if (continueSlot > 0) b.act("Продолжить", b.cmd("load", continueSlot));
+    b.act("Новая игра", "page new");
+    b.act("Загрузить", "page load", !anySave);
+    b.act("Настройки", "page settings");
+    b.act("Выход", "quit");
 }
 
-void draw_main_menu(AppState& ctx) {
-    const ImGuiIO& io = ImGui::GetIO();
-    ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0, 0), io.DisplaySize,
-                                                  crt::kBackdropU32);
-    const ImVec2 btn(kMenuBtnW, 0.0f);
-    begin_menu_window("##mainmenu");
-    if (ImFont* hf = gpu::imgui_font_heading()) ImGui::PushFont(hf);
-    const char* title = "ГИГАХРУЩ 2";
-    ImGui::SetCursorPosX(ImGui::GetCursorPosX() +
-                         std::max(0.0f, (kMenuBtnW - ImGui::CalcTextSize(title).x) * 0.5f));
-    ImGui::TextUnformatted(title);
-    if (gpu::imgui_font_heading()) ImGui::PopFont();
-    switch (ctx.shell.menuPage) {
-    case kMenuRoot:   menu_root_page(ctx, btn); break;
-    case kMenuLoad:   menu_load_page(ctx, btn); break;
-    case kMenuNewRun: menu_new_run_page(ctx, btn); break;
-    default:          menu_settings_page(ctx, btn); break;
-    }
-    ImGui::End();
-}
-
-void pause_root_page(AppState& ctx, ImVec2 btn) {
-    int& confirm = ctx.shell.menuConfirm;
-    if (confirm != 0) {
-        if (ImGui::Button("Отмена", btn) || menu_back_pressed(ctx)) {
-            confirm = 0;
-            return;
-        }
-        ImGui::PushStyleColor(ImGuiCol_Text, crt::kAmber);
-        if (ImGui::Button("Загрузить без сохранения", btn)) {
-            confirm = 0;
-            exec_shell_command(ctx, "load");
-        }
-        ImGui::PopStyleColor();
+void menu_load_rows(const AppState& ctx, PageBook& b) {
+    const int confirm = ctx.shell.menuConfirm;
+    if (confirm > 0) {
+        b.act("Отмена", "confirm 0");
+        b.act(slot_label(b, "Удалить слот", confirm), b.cmd("delslot", confirm)).tone =
+            GridTone::Mark;
         return;
     }
-    if (ImGui::Button("Продолжить", btn)) exec_shell_command(ctx, "menu");
-    if (ImGui::Button("Сохранить", btn)) exec_shell_command(ctx, "save");
-    ImGui::BeginDisabled(game::death_mode(ctx.core.tower.passport.ledger) == game::DeathMode::IronMan ||
-                         !slot_occupied(ctx.floorIo.saveSlot));
-    if (ImGui::Button("Загрузить", btn)) confirm = 1;
-    ImGui::EndDisabled();
-    if (ImGui::Button("Настройки", btn)) menu_goto(ctx, kMenuSettings);
-    if (ImGui::Button("В главное меню", btn)) ctx.pauseMenuReturnWanted = true;
-    if (ImGui::Button("Выход", btn)) exec_shell_command(ctx, "quit");
-    menu_status_line(ctx);
+    for (int s = 1; s <= kMaxSaveSlots; ++s) {
+        if (!slot_occupied(s)) continue;
+        b.act(slot_label(b, "Слот", s), b.cmd("load", s), !slot_playable(s));
+        b.act(slot_label(b, "Удалить слот", s, false), b.cmd("confirm", s)).tone = GridTone::Dim;
+    }
+    if (ctx.saveLine[0]) b.show(ctx.saveLine, "", GridTone::Mark);
+    b.act("Назад", "page root");
 }
 
-void draw_pause_menu(AppState& ctx) {
-    const ImVec2 btn(kMenuBtnW, 0.0f);
-    begin_menu_window("##pausemenu");
-    if (ctx.shell.menuPage == kMenuRoot) pause_root_page(ctx, btn);
-    else menu_settings_page(ctx, btn);
-    ImGui::End();
+void menu_new_rows(const AppState& ctx, PageBook& b) {
+    const int confirm = ctx.shell.menuConfirm;
+    if (confirm > 0) {
+        b.act("Отмена", "confirm 0");
+        b.act(slot_label(b, "Перезаписать слот", confirm), b.cmd("newgame", confirm)).tone =
+            GridTone::Mark;
+        return;
+    }
+    const int mode = std::clamp(ui_runtime_config().deathMode, 0,
+                                static_cast<int>(game::kDeathModeCount) - 1);
+    PageRow& after = b.act("После смерти", "deathmode");
+    after.value = death_mode_label_ru(static_cast<game::DeathMode>(mode));
+    after.at = mode;
+    after.of = static_cast<int>(game::kDeathModeCount);
+    after.ring = true;
+    for (int s = 1; s <= kMaxSaveSlots; ++s)
+        b.act(slot_label(b, "Слот", s), b.cmd(slot_occupied(s) ? "confirm" : "newgame", s));
+    b.act("Назад", "page root");
+}
+
+void pause_rows(const AppState& ctx, PageBook& b) {
+    if (ctx.shell.menuConfirm != 0) {
+        b.act("Отмена", "confirm 0");
+        b.act("Загрузить без сохранения", "load").tone = GridTone::Mark;
+        return;
+    }
+    b.act("Продолжить", "menu");
+    b.act("Сохранить", "save");
+    b.act("Загрузить", "confirm 1",
+          game::death_mode(ctx.core.tower.passport.ledger) == game::DeathMode::IronMan ||
+              !slot_occupied(ctx.floorIo.saveSlot));
+    b.act("Настройки", "page settings");
+    b.act("В главное меню", "mainmenu");
+    b.act("Выход", "quit");
+    if (ctx.saveLine[0]) b.show(ctx.saveLine, "", GridTone::Mark);
+}
+
+void death_rows(AppState& ctx, PageBook& b) {
+    DeathSummary& d = ctx.shell.death;
+    d.hasSavedRun = d.mode == game::DeathMode::Reload && !d.runDead &&
+                    slot_playable(ctx.floorIo.saveSlot);
+    const bool reincarnateReady =
+        d.mode == game::DeathMode::Reincarnate && d.canReincarnate && !d.runDead;
+    const bool lockedDead = d.mode == game::DeathMode::IronMan || d.houseExtinct || d.runDead;
+    char val[96];
+    if (d.prevName[0] != '\0') b.show("Погибший носитель", d.prevName, GridTone::Mark);
+    b.show("Режим забега", death_mode_label_ru(d.mode));
+    b.show("Причина гибели", death_cause_label_ru(d.cause), GridTone::Mark);
+    if (d.killer[0] != '\0') b.show("Кем убит", d.killer, GridTone::Mark);
+    std::snprintf(val, sizeof val, "этаж %d", d.floor);
+    b.show("Этаж гибели", b.keep(val));
+    std::snprintf(val, sizeof val, "этаж %d", d.deepestFloor);
+    b.show("Рекорд глубины", b.keep(val));
+    const std::uint64_t totalSec =
+        (d.survivedTicks * static_cast<std::uint64_t>(kSimStepMs)) / 1000ull;
+    const unsigned long long days = totalSec / 86400ull;
+    const unsigned long long hours = (totalSec / 3600ull) % 24ull;
+    const unsigned long long mins = (totalSec / 60ull) % 60ull;
+    const unsigned long long secs = totalSec % 60ull;
+    if (days > 0ull)
+        std::snprintf(val, sizeof val, "%llu д %02llu ч %02llu мин", days, hours, mins);
+    else if (hours > 0ull)
+        std::snprintf(val, sizeof val, "%llu ч %02llu мин %02llu с", hours, mins, secs);
+    else
+        std::snprintf(val, sizeof val, "%llu мин %02llu с", mins, secs);
+    b.show("Время вахты", b.keep(val));
+    if (d.playerDeaths > 1u || (d.mode == game::DeathMode::Reincarnate && d.playerDeaths > 0u)) {
+        std::snprintf(val, sizeof val, "%u", d.playerDeaths);
+        b.show("Потеряно тел", b.keep(val), GridTone::Mark);
+    }
+    if (reincarnateReady) {
+        std::snprintf(val, sizeof val, "%s, %s, этаж %d", d.nextHostName,
+                      game::faction_name(d.nextHostFaction), d.nextHostFloor);
+        b.show("Новый носитель", b.keep(val));
+    }
+    if (ctx.saveLine[0]) b.show(ctx.saveLine, "", GridTone::Mark);
+    if (reincarnateReady) b.act("Вселиться в соседа", "reincarnate");
+    else if (!lockedDead) b.act("Продолжить", "load", !d.hasSavedRun);
+    b.act("Новая игра", "newgame").key = ImGuiKey_N;
+    b.act("В главное меню", "mainmenu").key = ImGuiKey_Escape;
+}
+
+void run_row(AppState& ctx, const PageRow& r, int at) {
+    if (r.deed.verb != game::kVerbNone) {
+        ctx.consoleCtx.deeds.push_back(r.deed);
+        return;
+    }
+    if (r.command == nullptr) return;
+    char line[96];
+    if (r.of > 0) std::snprintf(line, sizeof line, "%s %d", r.command, at);
+    else std::snprintf(line, sizeof line, "%s", r.command);
+    exec_shell_command(ctx, line);
+}
+
+void draw_page(AppState& ctx, const ShellPage& page, PageBook& b) {
+    const bool settings = ctx.shell.menuPage == kMenuSettings &&
+                          ctx.shell.screen != AppScreen::RunOver;
+    page_begin({page.id, page.title, page.backdrop});
+    if (settings) {
+        if (ctx.drawSettings) ctx.drawSettings(ctx.settingsUser);
+        b.act("Назад", "page root");
+    }
+    const PageHit hit =
+        page_draw(b.rows.data(), static_cast<int>(b.rows.size()), page.width, ctx.page);
+    page_end();
+    if (hit.row >= 0) run_row(ctx, b.rows[static_cast<std::size_t>(hit.row)], hit.at);
 }
 
 void draw_screens(AppState& ctx) {
@@ -567,35 +555,32 @@ void draw_screens(AppState& ctx) {
             ctx.shell.enter_main_menu();
     }
 
-    if (ctx.shell.screen == AppScreen::Menu) draw_main_menu(ctx);
-    else if (ctx.shell.screen == AppScreen::Pause) draw_pause_menu(ctx);
-    else ctx.shell.menuConfirm = 0;
-
-    if (ctx.shell.screen == AppScreen::RunOver) {
-        const bool reloadMode =
-            ctx.shell.death.mode == game::DeathMode::Reload &&
-            !ctx.shell.death.runDead;
-        ctx.shell.death.hasSavedRun = reloadMode && slot_occupied(ctx.floorIo.saveSlot);
-        if (ctx.shell.death.hasSavedRun) {
-            SlotMetaInfo sm{};
-            if (slot_read_meta(ctx.floorIo.saveSlot, sm) && sm.valid && sm.runDead)
-                ctx.shell.death.hasSavedRun = false;
-        }
-        const DeathScreenAction da =
-            draw_death_screen_ui(ctx.shell, ctx.saveLine);
-        if (da == DeathScreenAction::Reincarnate) {
-            ctx.reincarnateWanted = true;
-        } else if (da == DeathScreenAction::ContinueFromSave) {
-            ctx.loadWanted = true;
-        } else if (da == DeathScreenAction::NewRun) {
-            ctx.newRunWanted = true;
-            ctx.newRunWipeSlot = true;
-            ctx.newRunEnterPlaying = true;
-        } else if (da == DeathScreenAction::MainMenu) {
-            ctx.newRunWanted = true;
-            ctx.newRunWipeSlot = false;
-            ctx.newRunEnterPlaying = false;
-        }
+    const int open = (static_cast<int>(ctx.shell.screen) << 8) | (ctx.shell.menuPage << 1) |
+                     (ctx.shell.menuConfirm != 0 ? 1 : 0);
+    if (open != ctx.pageOpen) {
+        ctx.pageOpen = open;
+        ctx.page.row = 0;
+    }
+    PageBook book;
+    const bool settings = ctx.shell.menuPage == kMenuSettings;
+    if (ctx.shell.screen == AppScreen::Menu) {
+        if (ctx.shell.menuPage == kMenuRoot) menu_root_rows(ctx, book);
+        else if (ctx.shell.menuPage == kMenuLoad) menu_load_rows(ctx, book);
+        else if (ctx.shell.menuPage == kMenuNewRun) menu_new_rows(ctx, book);
+        const bool back = ctx.rebindCapture < 0 && !ImGui::GetIO().WantTextInput &&
+                          (ImGui::IsKeyPressed(ImGuiKey_Escape, false) ||
+                           ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false));
+        if (back && ctx.shell.menuConfirm != 0) exec_shell_command(ctx, "confirm 0");
+        else if (back && ctx.shell.menuPage != kMenuRoot) exec_shell_command(ctx, "page root");
+        draw_page(ctx, kMenuPage, book);
+    } else if (ctx.shell.screen == AppScreen::Pause) {
+        if (!settings) pause_rows(ctx, book);
+        draw_page(ctx, kPausePage, book);
+    } else if (ctx.shell.screen == AppScreen::RunOver) {
+        death_rows(ctx, book);
+        draw_page(ctx, kDeathPage, book);
+    } else {
+        ctx.shell.menuConfirm = 0;
     }
 }
 

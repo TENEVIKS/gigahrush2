@@ -570,6 +570,7 @@ int main(int argc, char** argv) {
     app.settingsUser = &draw_settings_page;
     app.drawSettings = [](void* u) { (*static_cast<decltype(draw_settings_page)*>(u))(); };
     app.consoleCtx.godWanted = &app.godWanted;
+    app.consoleCtx.app = &app;
     auto project_god_onto_body = [&]() {
         if (app.godWanted && reg.valid(player) && !reg.all_of<game::GodMode>(player))
             reg.emplace<game::GodMode>(player);

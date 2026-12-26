@@ -68,14 +68,6 @@ struct DeathSummary {
     char nextHostName[64] = {};
 };
 
-enum class DeathScreenAction : std::uint8_t {
-    None = 0,
-    Reincarnate,
-    ContinueFromSave,
-    NewRun,
-    MainMenu,
-};
-
 struct UiShell {
     AppScreen screen = AppScreen::Intro;
     // осмысленно только в Playing
@@ -106,32 +98,6 @@ struct UiShell {
         menuPage = kMenuRoot;
         menuConfirm = 0;
     }
-
-    DeathScreenAction resolve_death_action(DeathScreenAction action) {
-        if (screen != AppScreen::RunOver) return DeathScreenAction::None;
-        switch (action) {
-        case DeathScreenAction::Reincarnate:
-            if (!death.canReincarnate || death.runDead)
-                return DeathScreenAction::None;
-            return DeathScreenAction::Reincarnate;
-        case DeathScreenAction::ContinueFromSave:
-            if (death.runDead || !death.hasSavedRun ||
-                death.mode != game::DeathMode::Reload)
-                return DeathScreenAction::None;
-            return DeathScreenAction::ContinueFromSave;
-        case DeathScreenAction::NewRun:
-            return DeathScreenAction::NewRun;
-        case DeathScreenAction::MainMenu:
-            enter_main_menu();
-            return DeathScreenAction::MainMenu;
-        case DeathScreenAction::None:
-            break;
-        }
-        return DeathScreenAction::None;
-    }
 };
-
-DeathScreenAction draw_death_screen_ui(UiShell& shell,
-                                       const char* statusLine = nullptr);
 
 }

@@ -9,8 +9,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <system_error>
 #include <utility>
 
+#include "app/app_floor_io.h"
 #include "app/app_paths.h"
 #include "app/settings_ui.h"
 #include "app/ui_shell.h"
@@ -56,16 +59,120 @@ constexpr std::uint32_t request_bit(ConsoleRequest r) {
     return 1u << static_cast<std::uint32_t>(r);
 }
 
-bool cmd_request(game::ConsoleContext& ctx, int, const char* const* argv, char* out,
+bool cmd_request(game::ConsoleContext& ctx, int argc, const char* const* argv, char* out,
                  std::size_t cap) {
     for (const RequestRow& row : kRequestRows) {
         if (!text_eq(argv[0], row.name)) continue;
-        static_cast<WindowConsole&>(ctx).requestBits |= request_bit(row.req);
+        WindowConsole& wc = static_cast<WindowConsole&>(ctx);
+        if (row.req == ConsoleRequest::Load && argc > 1 && wc.app != nullptr)
+            wc.app->floorIo.saveSlot = std::atoi(argv[1]);
+        wc.requestBits |= request_bit(row.req);
         std::snprintf(out, cap, "%s: requested", row.name);
         return true;
     }
     return false;
 }
+
+constexpr const char* kPageNames[] = {"root", "load", "new", "settings"};
+static_assert(kMenuSettings + 1 == static_cast<int>(sizeof kPageNames / sizeof kPageNames[0]));
+
+bool cmd_page(game::ConsoleContext& ctx, int argc, const char* const* argv, char* out,
+              std::size_t cap) {
+    AppState* app = static_cast<WindowConsole&>(ctx).app;
+    if (app == nullptr || argc < 2) return false;
+    for (int i = 0; i <= kMenuSettings; ++i) {
+        if (!text_eq(argv[1], kPageNames[i])) continue;
+        app->shell.menuPage = i;
+        app->shell.menuConfirm = 0;
+        app->rebindCapture = -1;
+        std::snprintf(out, cap, "page: %s", kPageNames[i]);
+        return true;
+    }
+    return false;
+}
+
+bool cmd_confirm(game::ConsoleContext& ctx, int argc, const char* const* argv, char* out,
+                 std::size_t cap) {
+    AppState* app = static_cast<WindowConsole&>(ctx).app;
+    if (app == nullptr || argc < 2) return false;
+    app->shell.menuConfirm = std::atoi(argv[1]);
+    std::snprintf(out, cap, "confirm: %d", app->shell.menuConfirm);
+    return true;
+}
+
+bool cmd_newgame(game::ConsoleContext& ctx, int argc, const char* const* argv, char* out,
+                 std::size_t cap) {
+    AppState* app = static_cast<WindowConsole&>(ctx).app;
+    if (app == nullptr) return false;
+    if (argc > 1) app->floorIo.saveSlot = std::atoi(argv[1]);
+    app->newRunWanted = true;
+    app->newRunWipeSlot = true;
+    app->newRunEnterPlaying = true;
+    app->shell.menuConfirm = 0;
+    std::snprintf(out, cap, "newgame: slot %d", app->floorIo.saveSlot);
+    return true;
+}
+
+bool cmd_delslot(game::ConsoleContext& ctx, int argc, const char* const* argv, char* out,
+                 std::size_t cap) {
+    AppState* app = static_cast<WindowConsole&>(ctx).app;
+    if (app == nullptr || argc < 2) return false;
+    const int slot = std::atoi(argv[1]);
+    std::error_code ec;
+    std::filesystem::remove_all(fs_path_from_utf8(app_paths().slot_dir(slot)), ec);
+    app->shell.menuConfirm = 0;
+    std::snprintf(out, cap, "delslot: %d", slot);
+    return !ec;
+}
+
+bool cmd_mainmenu(game::ConsoleContext& ctx, int, const char* const*, char* out, std::size_t cap) {
+    AppState* app = static_cast<WindowConsole&>(ctx).app;
+    if (app == nullptr) return false;
+    if (app->shell.screen == AppScreen::Pause) {
+        app->pauseMenuReturnWanted = true;
+    } else if (app->shell.screen == AppScreen::RunOver) {
+        app->shell.enter_main_menu();
+        app->newRunWanted = true;
+        app->newRunWipeSlot = false;
+        app->newRunEnterPlaying = false;
+    } else {
+        return false;
+    }
+    std::snprintf(out, cap, "mainmenu: requested");
+    return true;
+}
+
+bool cmd_reincarnate(game::ConsoleContext& ctx, int, const char* const*, char* out,
+                     std::size_t cap) {
+    AppState* app = static_cast<WindowConsole&>(ctx).app;
+    if (app == nullptr || app->shell.screen != AppScreen::RunOver ||
+        !app->shell.death.canReincarnate || app->shell.death.runDead)
+        return false;
+    app->reincarnateWanted = true;
+    std::snprintf(out, cap, "reincarnate: requested");
+    return true;
+}
+
+bool cmd_deathmode(game::ConsoleContext&, int argc, const char* const* argv, char* out,
+                   std::size_t cap) {
+    if (argc < 2) return false;
+    const int mode = std::atoi(argv[1]);
+    if (mode < 0 || mode >= static_cast<int>(game::kDeathModeCount)) return false;
+    ui_runtime_config_mut().deathMode = mode;
+    (void)ui_cfg_save(app_paths().ui_config_file().c_str(), ui_runtime_config());
+    std::snprintf(out, cap, "deathmode: %d", mode);
+    return true;
+}
+
+constexpr game::ConsoleCommand kPageCommands[] = {
+    {"page", "page <root|load|new|settings>", "open a menu page", cmd_page, nullptr},
+    {"confirm", "confirm <n>", "ask before a menu action; 0 cancels", cmd_confirm, nullptr},
+    {"newgame", "newgame [slot]", "start a new run in the slot", cmd_newgame, nullptr},
+    {"delslot", "delslot <slot>", "delete a save slot", cmd_delslot, nullptr},
+    {"mainmenu", "mainmenu", "leave the run for the main menu", cmd_mainmenu, nullptr},
+    {"reincarnate", "reincarnate", "wake up as the next host", cmd_reincarnate, nullptr},
+    {"deathmode", "deathmode <n>", "what follows death in a new run", cmd_deathmode, nullptr},
+};
 
 }
 
@@ -92,6 +199,7 @@ void register_shell_commands(game::Console& console) {
     bool ok = game::console_register_defaults(console);
     for (const RequestRow& row : kRequestRows)
         ok &= console.add({row.name, row.name, row.help, cmd_request, nullptr});
+    for (const game::ConsoleCommand& cmd : kPageCommands) ok &= console.add(cmd);
     if (!ok) std::fprintf(stderr, "[console] duplicate default command REFUSED\n");
 }
 

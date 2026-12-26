@@ -42,4 +42,7 @@ GridHit grid_draw(const GridView& v, float cellPx, bool focused, GridState& st);
 // Сетка — тор: ход за край выходит с другого края; список — сетка в один столбец
 int grid_step(int place, int dx, int dy, int cols, int count);
 
+// uint32 — ImU32 без заголовка ImGui
+std::uint32_t grid_ink(GridTone t);
+
 }

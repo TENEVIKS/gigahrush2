@@ -18,6 +18,7 @@
 #include "input/text/console.h"
 #include "render/intro_ui.h"
 #include "render/inventory_ui.h"
+#include "render/page_ui.h"
 #include "render/screenshot.h"
 #include "sim/camera.h"
 #include "world/level_stack.h"
@@ -53,9 +54,12 @@ class FloorIoState;
 class LightBridgeState;
 class ParticleBridgeState;
 
+struct AppState;
+
 // команды окна получают этот же объект по ссылке на основу: иного контекста у консоли окна нет
 struct WindowConsole : game::ConsoleContext {
     std::uint32_t requestBits = 0;
+    AppState* app = nullptr;
 };
 
 struct LiftRideState {
@@ -128,6 +132,8 @@ struct AppState {
     int rebindCapture = -1;
     InvUiState invUi;
     IntroFx introFx;
+    PageState page;
+    int pageOpen = -1;
 
     bool running = true;
     int exitCode = 0;
