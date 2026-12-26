@@ -254,6 +254,42 @@ struct Laid {
     bool held = false;
 };
 
+// Место вещи от якоря в шагах 1/16 кубика; вещь тоньше кубика стоит в одном кубике целиком
+bool seat_on_anchor(SubVoxelAnchor& anchor, PropId id, const vec3& pos, const quat& q) {
+    const auto& d = prop_def(id);
+    const float half[3] = {static_cast<float>(d.sizeXMm) * 0.0005f,
+                           static_cast<float>(d.sizeYMm) * 0.0005f,
+                           static_cast<float>(d.sizeZMm) * 0.0005f};
+    vec3 axis[3];
+    std::uint8_t face[3];
+    for (int k = 0; k < 3; ++k) {
+        vec3 unit{};
+        vec_axis(unit, k) = 1.0f;
+        axis[k] = quat_rotate(q, unit);
+        int lead = 0;
+        for (int i = 1; i < 3; ++i)
+            if (std::fabs(vec_axis(axis[k], i)) > std::fabs(vec_axis(axis[k], lead))) lead = i;
+        face[k] = anchor_face_pack(lead, vec_axis(axis[k], lead) < 0.0f ? -1 : 1);
+    }
+    const vec3 centre = anchor_cube_centre(anchor);
+    int step[3];
+    for (int i = 0; i < 3; ++i) {
+        step[i] = static_cast<int>(std::lround(
+            wrap_delta_f(vec_axis(centre, i), vec_axis(pos, i), kWorldExtent) / kSeatStepM));
+        float reach = 0.0f;
+        for (int k = 0; k < 3; ++k) reach += std::fabs(vec_axis(axis[k], i)) * half[k];
+        if (2.0f * reach <= kVoxelSize) {
+            const int cube = static_cast<int>(std::floor((static_cast<float>(step[i]) + 8.0f) / 16.0f));
+            const int room = 8 - static_cast<int>(std::ceil(reach / kSeatStepM));
+            step[i] = std::clamp(step[i], cube * 16 - room, cube * 16 + room);
+        }
+        if (step[i] < -127 || step[i] > 127) return false;
+    }
+    anchor.seat = AnchorSeat{static_cast<std::int8_t>(step[0]), static_cast<std::int8_t>(step[1]),
+                             static_cast<std::int8_t>(step[2]), turn_of(face[2], face[1])};
+    return anchor.seat.turn < kTurnCount;
+}
+
 // опору ищет спуск на одну клетку: до пола глубже вещь долетит сама
 Laid lay_under(const PutCall& c, const vec3& spot, const vec3& half, const quat& q) {
     Laid l{.pos = spot, .q = q};
@@ -352,9 +388,10 @@ bool put_props_of(const PutCall& c, PropId id, Dress&& dress) {
     std::uint32_t born = 0;
     vec3 first{};
     const std::uint32_t done = lay_things(c, id, c.count, [&](const Laid& l) {
-        const bool stands = l.held;
+        SubVoxelAnchor at = l.anchor;
+        const bool stands = l.held && seat_on_anchor(at, id, l.pos, l.q);
         const Entity e =
-            stands ? put_prop(reg, c.layer, id, l.anchor, l.pos, l.q)
+            stands ? put_prop(reg, c.layer, id, at)
                    : spawn_prop_body(reg, c.layer, BodyState{.pos = l.pos, .q = l.q}, id, 0.0f);
         dress(e);
         if (!stands) ++loose;

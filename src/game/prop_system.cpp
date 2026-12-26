@@ -465,26 +465,6 @@ static bool anchor_form_ok(const SubVoxelAnchor& a) {
            a.seat.turn < kTurnCount;
 }
 
-// Место вещи — кубик: та, что тоньше его, стоит в нём целиком, иначе её видимая часть висит в чужом
-static vec3 seat_in_atom(const SubVoxelAnchor& a, vec3 pos, const quat& q, const vec3& half) {
-    int front[3] = {a.cx * kSubDim + a.subX, a.cy * kSubDim + a.subY, a.cz * kSubDim + a.subZ};
-    front[anchor_face_axis(a.face)] += anchor_face_dir(a.face);
-    const AtomAxes ax = atom_axes(q);
-    for (int i = 0; i < 3; ++i) {
-        const float reach = std::fabs(vec_axis(ax.x, i)) * half.x +
-                            std::fabs(vec_axis(ax.y, i)) * half.y +
-                            std::fabs(vec_axis(ax.z, i)) * half.z;
-        if (2.0f * reach > kVoxelSize) continue;
-        const float at = vec_axis(pos, i);
-        const float gap =
-            wrap_delta_f(at, (static_cast<float>(front[i]) + 0.5f) * kVoxelSize, kWorldExtent);
-        // Середина на грани кубиков — ничья: берётся тот, что ближе к кубику перед опорой
-        const float lo = std::floor((at + std::copysign(kAtomTieM, gap)) / kVoxelSize) * kVoxelSize;
-        vec_axis(pos, i) = std::clamp(at, lo + reach, lo + kVoxelSize - reach);
-    }
-    return pos;
-}
-
 Entity put_prop(Registry& reg, LayerId layer, PropId id, const SubVoxelAnchor& anchor)
 {
     if (!prop_valid(id) || !anchor_form_ok(anchor)) return entt::null;
@@ -508,37 +488,6 @@ Entity put_prop(Registry& reg, LayerId layer, PropId id, const SubVoxelAnchor& a
     reg.emplace<PropOf>(prop, PropOf{id});
     reg.emplace<Mass>(prop, Mass{static_cast<float>(d.massG) * 0.001f});
     return prop;
-}
-
-static std::uint8_t face_of(const vec3& v) {
-    int axis = 0;
-    for (int i = 1; i < 3; ++i)
-        if (std::fabs(vec_axis(v, i)) > std::fabs(vec_axis(v, axis))) axis = i;
-    return anchor_face_pack(axis, vec_axis(v, axis) < 0.0f ? -1 : 1);
-}
-
-Entity put_prop(Registry& reg, LayerId layer, PropId id,
-                const SubVoxelAnchor& anchor, const vec3& pos, const quat& q)
-{
-    if (!prop_valid(id) || !anchor_form_ok(anchor) || !vec3_finite(pos) ||
-        !std::isfinite(q.x) || !std::isfinite(q.y) || !std::isfinite(q.z) ||
-        !std::isfinite(q.w))
-        return entt::null;
-    const AtomAxes ax = atom_axes(q);
-    SubVoxelAnchor at = anchor;
-    at.seat.turn = turn_of(face_of(ax.z), face_of(ax.y));
-    const vec3 off = wrap_delta3(anchor_cube_centre(anchor),
-                                 seat_in_atom(anchor, pos, q, prop_half(prop_def(id))),
-                                 kWorldExtent);
-    int step[3];
-    for (int i = 0; i < 3; ++i) {
-        step[i] = static_cast<int>(std::lround(vec_axis(off, i) / kSeatStepM));
-        if (step[i] < -127 || step[i] > 127) return entt::null;
-    }
-    at.seat.dx = static_cast<std::int8_t>(step[0]);
-    at.seat.dy = static_cast<std::int8_t>(step[1]);
-    at.seat.dz = static_cast<std::int8_t>(step[2]);
-    return put_prop(reg, layer, id, at);
 }
 
 Entity spawn_prop_body(Registry& reg, LayerId layer, const BodyState& at,
