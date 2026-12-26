@@ -220,10 +220,9 @@ Entity padic_stand(Registry& reg, const World& world, LayerId layer, int floorCx
     const AnchorUV uv = anchor_face_uv(floorFace, sub[0], sub[1], sub[2]);
     const SurfaceFace under =
         surface_column_at(grid, floorCx, floorCy, floorCz, floorFace, uv.u, uv.v);
-    SubVoxelAnchor anchor = anchor_from_surface(sff);
+    if (under.columns == 0) return entt::null;
+    const SubVoxelAnchor anchor = anchor_from_surface(under);
     if (!anchor_alive(world, anchor)) return entt::null;
-    if (under.columns > 0 && anchor_alive(world, anchor_from_surface(under)))
-        anchor = anchor_from_surface(under);
     vec3 up{};
     vec_axis(up, upAxis) = static_cast<float>(upSign);
     vec3 back{};
