@@ -21,6 +21,7 @@
 namespace giga::game {
 
 struct FloorEntityState;
+struct FoldSpare;
 struct Doors;
 class EventBus;
 
@@ -134,6 +135,7 @@ private:
     bool restored_[kMaxModules] = {};
     bool prebuildRestored_ = false;
     std::shared_future<void> fold_;
+    std::shared_ptr<FoldSpare> foldSpare_;
     std::vector<Entity> bodies_[kMaxModules];
     std::unique_ptr<AntourageBake> antourage_[kMaxModules];
     std::unique_ptr<SpawnPoints> points_[kMaxModules];

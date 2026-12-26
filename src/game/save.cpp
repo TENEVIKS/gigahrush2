@@ -1623,7 +1623,8 @@ std::shared_future<void> floor_fold(Registry& reg, World& w, LayerId layer,
                                     int floorNumber, const FloorRooms& rooms,
                                     const EventBus& bus,
                                     const FloorModuleKey& key, FloorDeltas& deltas,
-                                    bool leaving, std::uint64_t tick, const Doors* doors) {
+                                    bool leaving, std::uint64_t tick, const Doors* doors,
+                                    std::shared_ptr<FoldSpare> spare) {
     auto ents = std::make_shared<FloorEntityState>();
     gather_floor_entities(reg, layer, *ents, &rooms, !leaving, tick, doors);
     if (!leaving) {
@@ -1644,14 +1645,25 @@ std::shared_future<void> floor_fold(Registry& reg, World& w, LayerId layer,
         deltas.put(floorNumber, std::move(bytes));
         return {};
     }
-    auto types = std::make_shared<std::vector<CellType>>(w.grid().types());
-    auto masks = std::make_shared<std::vector<SubMask>>(w.grid().masks());
+    auto types = std::make_shared<std::vector<CellType>>();
+    auto masks = std::make_shared<std::vector<SubMask>>();
+    // запасные массивы того же размера встают в слой вместо забранных: слой до новой постройки читать можно
+    if (spare != nullptr && spare->types.size() == w.grid().types().size() &&
+        spare->masks.size() == w.grid().masks().size()) {
+        types->swap(spare->types);
+        masks->swap(spare->masks);
+        types->swap(w.grid().types_mut());
+        masks->swap(w.grid().masks_mut());
+    } else {
+        *types = w.grid().types();
+        *masks = w.grid().masks();
+    }
     std::shared_ptr<SubField<CellType>> mats;
     if (SubField<CellType>* f = w.subfields().find<CellType>(kSubMaterialName))
         mats = std::make_shared<SubField<CellType>>(std::move(*f));
     FloorDeltas* out = &deltas;
     return std::async(std::launch::async,
-                      [types, masks, mats, ents, key, floorNumber, out]() {
+                      [types, masks, mats, ents, key, floorNumber, out, spare]() {
                           World tmp;
                           tmp.grid().types_mut() = std::move(*types);
                           tmp.grid().masks_mut() = std::move(*masks);
@@ -1662,6 +1674,10 @@ std::shared_future<void> floor_fold(Registry& reg, World& w, LayerId layer,
                           std::vector<std::uint8_t> bytes;
                           floor_file_write(tmp, floorNumber, bytes, *ents, key);
                           out->put(floorNumber, std::move(bytes));
+                          if (spare != nullptr) {
+                              spare->types = std::move(tmp.grid().types_mut());
+                              spare->masks = std::move(tmp.grid().masks_mut());
+                          }
                       })
         .share();
 }

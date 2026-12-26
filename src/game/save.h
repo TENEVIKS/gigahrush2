@@ -5,6 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <future>
+#include <memory>
 #include <span>
 #include <vector>
 
@@ -251,6 +252,12 @@ inline constexpr std::size_t kFloorHeaderWire = 20;
 struct FloorRooms;
 struct Doors;
 
+// запасная пара массивов слоя: уходящий слой меняется с ней местами, копии 132 МиБ на тике нет
+struct FoldSpare {
+    std::vector<CellType> types;
+    std::vector<SubMask> masks;
+};
+
 // leaving: страницы вещества уводятся из w, кодировка идёт в фоне — w после этого только под выгрузку;
 // живые тела и окно деяний пишет только свёртка без ухода
 std::shared_future<void> floor_fold(Registry& reg, World& w, LayerId layer,
@@ -258,7 +265,8 @@ std::shared_future<void> floor_fold(Registry& reg, World& w, LayerId layer,
                                     const EventBus& bus,
                                     const FloorModuleKey& key, FloorDeltas& deltas,
                                     bool leaving, std::uint64_t tick,
-                                    const Doors* doors = nullptr);
+                                    const Doors* doors = nullptr,
+                                    std::shared_ptr<FoldSpare> spare = nullptr);
 
 bool floor_file_read(const std::uint8_t* bytes, std::size_t n, World& w,
                      SaveError* err, const FloorModuleKey* expect, FloorEntityState* entsOut);

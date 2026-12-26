@@ -437,8 +437,14 @@ bool FloorStreamer::prebuild_begin(LevelStack& stack, const FloorRegistry& reg,
     const int num = number;
     const FloorKind kind = row->kind;
     const std::uint32_t seed = row->seed;
-    outJob = [this, &w, num, kind, seed, slot, folding = fold_]() {
+    if (foldSpare_ == nullptr) foldSpare_ = std::make_shared<FoldSpare>();
+    outJob = [this, &w, num, kind, seed, slot, folding = fold_, spare = foldSpare_]() {
         if (folding.valid()) folding.wait();
+        // запасная пара под первую свёртку: выделяет воркер, тику подмены копировать слой не придётся
+        if (spare->masks.empty()) {
+            spare->types.assign(kMacroCells, kCellAir);
+            spare->masks.assign(kMacroCells, SubMask{});
+        }
         const auto t0 = std::chrono::steady_clock::now();
         std::shared_ptr<FloorEntityState> things;
         auto bake = build_world_half(w, num, kind, seed, things);
@@ -614,8 +620,9 @@ void FloorStreamer::fold(LevelStack& stack, const FloorRegistry& reg, Registry& 
     fold_wait();
     const FloorModuleKey key{static_cast<std::uint8_t>(row->kind), row->seed};
     const auto t0 = std::chrono::steady_clock::now();
+    if (foldSpare_ == nullptr) foldSpare_ = std::make_shared<FoldSpare>();
     fold_ = floor_fold(ecs, stack.layer(layer), layer, number, rooms, bus, key,
-                       *deltas_, leaving, tick, doors);
+                       *deltas_, leaving, tick, doors, foldSpare_);
     if (leaving)
         std::fprintf(stderr, "[lift] leave %d: сбор и увод страниц %.0f ms, свёртка в фоне\n",
                      number,
