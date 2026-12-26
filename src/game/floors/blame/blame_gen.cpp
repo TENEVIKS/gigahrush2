@@ -1985,6 +1985,16 @@ void bl_room_plan(int number, std::uint32_t seed, std::vector<BlRoomPlan>& out) 
 
 }
 
+// маска гермокомнаты — клетки её оболочки: стены, пол и потолок вокруг коробки; дверь в стене — такая же клетка
+static void bl_mask_shell(FloorRooms& out, const RoomBox& b) {
+    for (int dz = -1; dz <= static_cast<int>(b.sz); ++dz)
+        for (int dy = -1; dy <= static_cast<int>(b.sy); ++dy)
+            for (int dx = -1; dx <= static_cast<int>(b.sx); ++dx)
+                if (dx < 0 || dx >= static_cast<int>(b.sx) || dy < 0 || dy >= static_cast<int>(b.sy) ||
+                    dz < 0 || dz >= static_cast<int>(b.sz))
+                    mask_declare(out, b.x + dx, b.y + dy, b.z + dz);
+}
+
 std::uint32_t blame_rooms(int number, std::uint32_t seed, FloorRooms& out) {
     std::vector<BlRoomPlan> plan;
     bl_room_plan(number, seed, plan);
@@ -1993,6 +2003,7 @@ std::uint32_t blame_rooms(int number, std::uint32_t seed, FloorRooms& out) {
     for (const BlRoomPlan& z : plan) {
         const std::uint16_t owner = floor_room_owner(seed, number, idx++, z.tags);
         if (room_declare(out, &z.box, 1, z.tags, owner, z.verbs.data()) != kNoRoom) ++n;
+        if ((z.tags & kRoomTagHermetic) != 0u) bl_mask_shell(out, z.box);
     }
     return n;
 }

@@ -188,7 +188,8 @@ RoomId                       # khrushi,padic · мозг: beast,resident
 SpawnPoints                  # hub_zero,khrushi
 SpawnWho                     # hub_zero,khrushi
 kNoRoom                      # blame,khrushi,padic · мозг: beast,resident
-kRoomTagHermetic             # blame
+kRoomTagHermetic             # blame,khrushi,padic
+mask_declare                 # blame,khrushi,padic
 room_declare                 # blame,khrushi,padic
 spawn_cond                   # hub_zero
 spawn_fit                    # hub_zero,khrushi

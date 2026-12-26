@@ -32,9 +32,8 @@ void scrub_world_slot(World& w) {
 
 // суд входа — после маски зон: опёрт тот кусок, что дотянулся до тверди под маской.
 // Этаж из записи судим при рождении: повторный суд осыпал бы соседей прежней осыпи, слой за слоем
-void protect_and_judge(World& w, const FloorRooms& zones, int number, FloorKind kind,
-                       std::uint32_t seed, bool born) {
-    stamp_protection(w, zones, number, kind, seed);
+void protect_and_judge(World& w, const FloorRooms& zones, bool born) {
+    stamp_protection(w, zones);
     if (born) support_judge_entry(w);
 }
 
@@ -392,8 +391,7 @@ LoadResult FloorStreamer::ensure_loaded(LevelStack& stack, FloorRegistry& reg,
     points_[m] = std::make_unique<SpawnPoints>();
     zones_[m] = declare_zones(stack.layer(slot), *points_[m], number, row->kind,
                               row->seed);
-    protect_and_judge(stack.layer(slot), *zones_[m], number, row->kind, row->seed,
-                      things_[m] == nullptr);
+    protect_and_judge(stack.layer(slot), *zones_[m], things_[m] == nullptr);
     fields_[m] = bake_light_fields(stack.layer(slot));
     restored_[m] = things_by_seed(stack.layer(slot), *zones_[m], number, row->kind,
                                   row->seed, slot, things_[m]);
@@ -450,7 +448,7 @@ bool FloorStreamer::prebuild_begin(LevelStack& stack, const FloorRegistry& reg,
         auto bake = build_world_half(w, num, kind, seed, things);
         auto points = std::make_unique<SpawnPoints>();
         auto zones = declare_zones(w, *points, num, kind, seed);
-        protect_and_judge(w, *zones, num, kind, seed, things == nullptr);
+        protect_and_judge(w, *zones, things == nullptr);
         auto fields = bake_light_fields(w);
         prebuildRestored_ = things_by_seed(w, *zones, num, kind, seed, slot, things);
         prebuildWorldMs_ = std::chrono::duration<float, std::milli>(
@@ -502,8 +500,7 @@ LoadResult FloorStreamer::prebuild_finish(LevelStack& stack, FloorRegistry& reg,
         points_[m] = std::make_unique<SpawnPoints>();
         zones_[m] = declare_zones(stack.layer(slot), *points_[m], number, row.kind,
                                   row.seed);
-        protect_and_judge(stack.layer(slot), *zones_[m], number, row.kind, row.seed,
-                          things_[m] == nullptr);
+        protect_and_judge(stack.layer(slot), *zones_[m], things_[m] == nullptr);
     }
     if (!fields_[m]) fields_[m] = bake_light_fields(stack.layer(slot));
     if (!things_[m])

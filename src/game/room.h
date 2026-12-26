@@ -86,6 +86,7 @@ struct FloorRooms {
     std::vector<std::array<std::int32_t, kVerbCount>> supplies;
     // kMacroDim^3, u16; пуст до rooms_reset
     std::vector<RoomId> roomAt;
+    std::vector<std::uint32_t> masked;
     // Клетки, объявленные дважды. Гейт: 0. Первый объявивший владеет клеткой
     // (детерминизм); второй считается вслух, а не молчит.
     std::uint32_t overlapCells = 0;
@@ -140,6 +141,12 @@ void rooms_reset(FloorRooms& fr);
 // до первого пересчёта факт запаса не нужен: пересчёт прочтёт мир сам, а рождение этажа переполнило бы кольцо шины
 [[nodiscard]] inline bool supply_open(const FloorRooms* fr) noexcept {
     return fr == nullptr || fr->supplyCounted;
+}
+
+// клетка под маской: модуль объявляет, маску кладёт подъём этажа, когда вещество уже стоит
+inline void mask_declare(FloorRooms& fr, int x, int y, int z) {
+    fr.masked.push_back(
+        static_cast<std::uint32_t>(macro_index(wrap_macro(x), wrap_macro(y), wrap_macro(z))));
 }
 
 RoomId room_declare(FloorRooms& fr, const RoomBox* boxes, int boxCount,

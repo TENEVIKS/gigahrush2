@@ -148,10 +148,7 @@ void build_occ_from_classes(const std::vector<std::uint8_t>& classes,
     }
 }
 
-void build_shield_from_masks(const FloorMasks& masks,
-                             std::vector<std::uint32_t>& out,
-                             std::vector<MaskCell>& merged,
-                             bool* overflowLogged) {
+void build_shield_from_masks(const FloorMasks& masks, std::vector<std::uint32_t>& out) {
     out.assign(VoxelMirror::kShieldTotalWords, 0u);
     const std::uint32_t nonePair =
         static_cast<std::uint32_t>(VoxelMirror::kShieldNone) |
@@ -159,59 +156,16 @@ void build_shield_from_masks(const FloorMasks& masks,
     std::fill(out.begin() + static_cast<std::ptrdiff_t>(VoxelMirror::kShieldIdxOff),
               out.begin() + static_cast<std::ptrdiff_t>(VoxelMirror::kShieldPoolOff),
               nonePair);
-
-    merged.clear();
-    for (const MaskGroup& g : masks.groups) {
-        for (const MaskCell& mc : g.cells) {
-            if (mc.ci >= kMacroCells || mc.allow.empty()) continue;
-            merged.push_back(mc);
+    const std::vector<std::uint64_t>& cells = masks.cells();
+    for (std::uint32_t wi = 0; wi < static_cast<std::uint32_t>(cells.size()); ++wi)
+        for (std::uint64_t b = cells[wi]; b != 0ull; b &= b - 1ull) {
+            const std::uint32_t ci = wi * 64u + static_cast<std::uint32_t>(std::countr_zero(b));
+            out[ci >> 5u] |= std::uint32_t{1} << (ci & 31u);
+            std::uint32_t& idxWord = out[VoxelMirror::kShieldIdxOff + (ci >> 1u)];
+            const std::uint32_t shift = (ci & 1u) != 0u ? 16u : 0u;
+            idxWord = (idxWord & ~(0xFFFFu << shift)) |
+                      (static_cast<std::uint32_t>(VoxelMirror::kShieldFull) << shift);
         }
-    }
-    if (merged.empty()) return;
-
-    std::sort(merged.begin(), merged.end(),
-              [](const MaskCell& a, const MaskCell& b) { return a.ci < b.ci; });
-    std::size_t uniqueCount = 0;
-    for (std::size_t i = 0; i < merged.size(); ++i) {
-        if (uniqueCount > 0 && merged[uniqueCount - 1].ci == merged[i].ci) {
-            for (std::size_t wd = 0; wd < kSubMaskWords; ++wd)
-                merged[uniqueCount - 1].allow.words[wd] |=
-                    merged[i].allow.words[wd];
-        } else {
-            merged[uniqueCount++] = merged[i];
-        }
-    }
-    merged.resize(uniqueCount);
-
-    std::uint32_t nextSlot = 0;
-    for (const MaskCell& mc : merged) {
-        const std::uint32_t ci = mc.ci;
-        out[ci >> 5u] |= std::uint32_t{1} << (ci & 31u);
-        std::uint16_t code = VoxelMirror::kShieldFull;
-        if (!mc.allow.full()) {
-            if (nextSlot < VoxelMirror::kShieldSlotCap) {
-                code = static_cast<std::uint16_t>(nextSlot++);
-                std::memcpy(
-                    &out[VoxelMirror::kShieldPoolOff +
-                         static_cast<std::size_t>(code) * 16u],
-                    mc.allow.words, VoxelMirror::kMaskBytesPerCell);
-            } else {
-                // Fail-closed: защита клетки целиком при исчерпании пула частичных щитов
-                if (overflowLogged && !*overflowLogged) {
-                    *overflowLogged = true;
-                    std::fprintf(stderr,
-                                 "[mirror] shield partial slot pool full (%u): "
-                                 "promoting overflow cells to full-cell shield\n",
-                                 VoxelMirror::kShieldSlotCap);
-                }
-                code = VoxelMirror::kShieldFull;
-            }
-        }
-        std::uint32_t& idxWord = out[VoxelMirror::kShieldIdxOff + (ci >> 1u)];
-        const std::uint32_t shift = (ci & 1u) != 0u ? 16u : 0u;
-        idxWord = (idxWord & ~(0xFFFFu << shift)) |
-                  (static_cast<std::uint32_t>(code) << shift);
-    }
 }
 
 }
@@ -360,8 +314,6 @@ bool VoxelMirror::init(VulkanDevice& dev) {
     classCopies_.clear();
     classCopies_.reserve(1024);
     shieldScratch_.resize(kShieldTotalWords, 0u);
-    shieldMergeScratch_.reserve(256);
-    shieldOverflowLogged_ = false;
     markGen_.assign(kMacroCells, 0u);
     uploadGen_.assign(kMacroCells, 0u);
     baseOf_.assign(kMacroCells, kNoPage);
@@ -478,7 +430,6 @@ void VoxelMirror::destroy() {
     poolPages_ = 0;
     poolCap_ = 0;
     overflowEvents_ = 0;
-    shieldOverflowLogged_ = false;
     entryPending_ = false;
     entryPoolOff_ = 0;
     entryFrames_ = 0;
@@ -715,9 +666,7 @@ bool VoxelMirror::upload_wholesale_(World& world, bool darkIdx) {
     build_occ_from_classes(classScratch_, occScratch_);
     ok = ok && upload_via_staging(occ_, occScratch_.data(), kOccTotalBytes);
 
-    shieldOverflowLogged_ = false;
-    build_shield_from_masks(world.masks(), shieldScratch_, shieldMergeScratch_,
-                            &shieldOverflowLogged_);
+    build_shield_from_masks(world.masks(), shieldScratch_);
     ok = ok && upload_via_staging(shield_, shieldScratch_.data(),
                                   kShieldTotalBytes);
 
@@ -1325,8 +1274,7 @@ bool VoxelMirror::verify(const World& world) {
                               "page-pool", &m3) && ok;
 
     std::uint32_t m8 = 0;
-    build_shield_from_masks(world.masks(), shieldScratch_, shieldMergeScratch_,
-                            nullptr);
+    build_shield_from_masks(world.masks(), shieldScratch_);
     ok = readback_compare(shield_, shieldScratch_.data(), kShieldTotalBytes,
                           "shield", &m8) && ok;
     std::fprintf(stderr,

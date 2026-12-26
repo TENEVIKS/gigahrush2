@@ -236,8 +236,6 @@ private:
     std::uint8_t matFlags_[kMatCount] = {};
     std::vector<std::uint32_t> occScratch_;
     std::vector<std::uint32_t> shieldScratch_;
-    std::vector<MaskCell> shieldMergeScratch_;
-    bool shieldOverflowLogged_ = false;
 
     // >=1 чтобы первый флеш отличался от 0 в uploadGen_
     std::uint32_t flushGen_ = 1u;

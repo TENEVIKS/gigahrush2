@@ -1486,6 +1486,16 @@ std::uint32_t pd_mob_points(const World& world, const GravityFrame& f,
 
 }
 
+// маска гермокомнаты — клетки её оболочки: стены, пол и потолок вокруг коробки; дверь в стене — такая же клетка
+static void pd_mask_shell(FloorRooms& out, const RoomBox& b) {
+    for (int dz = -1; dz <= static_cast<int>(b.sz); ++dz)
+        for (int dy = -1; dy <= static_cast<int>(b.sy); ++dy)
+            for (int dx = -1; dx <= static_cast<int>(b.sx); ++dx)
+                if (dx < 0 || dx >= static_cast<int>(b.sx) || dy < 0 || dy >= static_cast<int>(b.sy) ||
+                    dz < 0 || dz >= static_cast<int>(b.sz))
+                    mask_declare(out, b.x + dx, b.y + dy, b.z + dz);
+}
+
 std::uint32_t padic_rooms(int number, std::uint32_t seed, FloorRooms& out) {
     Plan p;
     build_plan(p, seed, number);
@@ -1493,6 +1503,7 @@ std::uint32_t padic_rooms(int number, std::uint32_t seed, FloorRooms& out) {
     pd_room_plan(p, [&](const RoomBox& box, std::uint16_t tags, const std::int16_t* decl) {
         const std::uint16_t owner = floor_room_owner(seed, number, n, tags);
         if (room_declare(out, &box, 1, tags, owner, decl) != kNoRoom) ++n;
+        if ((tags & kRoomTagHermetic) != 0u) pd_mask_shell(out, box);
     });
     return n;
 }

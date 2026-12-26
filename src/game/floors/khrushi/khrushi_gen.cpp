@@ -1753,12 +1753,23 @@ void kh_room_plan(int number, std::uint32_t seed, Visit&& visit) {
 
 }
 
+// маска гермокомнаты — клетки её оболочки: стены, пол и потолок вокруг коробки; дверь в стене — такая же клетка
+static void kh_mask_shell(FloorRooms& out, const RoomBox& b) {
+    for (int dz = -1; dz <= static_cast<int>(b.sz); ++dz)
+        for (int dy = -1; dy <= static_cast<int>(b.sy); ++dy)
+            for (int dx = -1; dx <= static_cast<int>(b.sx); ++dx)
+                if (dx < 0 || dx >= static_cast<int>(b.sx) || dy < 0 || dy >= static_cast<int>(b.sy) ||
+                    dz < 0 || dz >= static_cast<int>(b.sz))
+                    mask_declare(out, b.x + dx, b.y + dy, b.z + dz);
+}
+
 std::uint32_t khrushi_rooms(int number, std::uint32_t seed, FloorRooms& out) {
     std::uint32_t n = 0;
     kh_room_plan(number, seed,
                  [&](const RoomBox& box, std::uint16_t tags, const std::int16_t* decl) {
                      const std::uint16_t owner = floor_room_owner(seed, number, n, tags);
                      if (room_declare(out, &box, 1, tags, owner, decl) != kNoRoom) ++n;
+                     if ((tags & kRoomTagHermetic) != 0u) kh_mask_shell(out, box);
                  });
     return n;
 }

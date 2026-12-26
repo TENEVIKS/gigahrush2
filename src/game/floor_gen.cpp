@@ -98,156 +98,30 @@ namespace {
 void shield_lift_shafts(World& world) {
     const GravityFrame frame = steer_frame_of(&world.gravity());
     FloorMasks& fm = world.masks();
-    fm.groups.reserve(fm.groups.size() + static_cast<std::size_t>(kFastHubsPerFloor));
-    SubMask full;
-    full.set_all();
     for (int node = 0; node < kFastHubsPerFloor; ++node) {
         std::uint8_t ca8 = 0, cb8 = 0;
         fast_hub_cell(node, ca8, cb8);
-        MaskGroup g;
-        g.cells.reserve(static_cast<std::size_t>(kMacroDim) * 9u);
-        int wa[3], wb[3];
-        for (int d = -1; d <= 1; ++d) {
-            wa[d + 1] = wrap_macro(static_cast<int>(ca8) + d);
-            wb[d + 1] = wrap_macro(static_cast<int>(cb8) + d);
-        }
         for (int h = 0; h < kMacroDim; ++h)
-            for (int ib = 0; ib < 3; ++ib)
-                for (int ia = 0; ia < 3; ++ia) {
+            for (int db = -1; db <= 1; ++db)
+                for (int da = -1; da <= 1; ++da) {
                     int c[3];
-                    c[frame.tanA] = wa[ia];
-                    c[frame.tanB] = wb[ib];
+                    c[frame.tanA] = wrap_macro(static_cast<int>(ca8) + da);
+                    c[frame.tanB] = wrap_macro(static_cast<int>(cb8) + db);
                     c[frame.axis] = h;
-                    g.cells.push_back(MaskCell{
-                        static_cast<std::uint32_t>(
-                            macro_index(c[0], c[1], c[2])),
-                        full});
+                    fm.put(macro_index(c[0], c[1], c[2]));
                 }
-        fm.groups.push_back(std::move(g));
     }
 }
 
-void shield_hermetic_zones(World& world, const FloorRooms& rooms,
-                           const std::vector<Doorway>& ways) {
-    bool anyHermetic = false;
-    for (const RoomFeature& feat : rooms.features) {
-        if ((feat.tags & kRoomTagHermetic) != 0) {
-            anyHermetic = true;
-            break;
-        }
-    }
-    if (!anyHermetic) return;
+}
 
+void stamp_protection(World& world, const FloorRooms& rooms) {
     FloorMasks& fm = world.masks();
-    const SubMask* gridMasks = world.grid().masks().data();
-    const bool useRoomAt =
-        !rooms.roomAt.empty() && rooms.overlapCells == 0u;
-    for (std::size_t ri = 0; ri < rooms.features.size(); ++ri) {
-        if ((rooms.features[ri].tags & kRoomTagHermetic) == 0) continue;
-        const RoomId rid = static_cast<RoomId>(ri + 1);
-        const auto rboxes = rooms.room_boxes(rid);
-        if (rboxes.empty()) continue;
-
-        auto in_room = [&](int wx, int wy, int wz) {
-            for (const RoomBox& ob : rboxes) {
-                if (wrap_macro(wx - static_cast<int>(ob.x)) <
-                        static_cast<int>(ob.sx) &&
-                    wrap_macro(wy - static_cast<int>(ob.y)) <
-                        static_cast<int>(ob.sy) &&
-                    wrap_macro(wz - static_cast<int>(ob.z)) <
-                        static_cast<int>(ob.sz))
-                    return true;
-            }
-            return false;
-        };
-
-        MaskGroup g;
-        std::size_t shellEst = 0u;
-        for (const RoomBox& b : rboxes) {
-            const std::size_t sx = b.sx, sy = b.sy, sz = b.sz;
-            shellEst += 2u * ((sx + 2u) * (sy + 2u) +
-                              (sx + 2u) * sz + sy * sz);
-        }
-        g.cells.reserve(shellEst);
-
-        const bool multiBox = rboxes.size() > 1u;
-        for (const RoomBox& b : rboxes) {
-            const int sx = static_cast<int>(b.sx);
-            const int sy = static_cast<int>(b.sy);
-            const int sz = static_cast<int>(b.sz);
-            for (int dz = -1; dz <= sz; ++dz) {
-                const int wz = wrap_macro(static_cast<int>(b.z) + dz);
-                const bool inZ = dz >= 0 && dz < sz;
-                for (int dy = -1; dy <= sy; ++dy) {
-                    const int wy = wrap_macro(static_cast<int>(b.y) + dy);
-                    const int stepX = (inZ && dy >= 0 && dy < sy) ? (sx + 1) : 1;
-                    for (int dx = -1; dx <= sx; dx += stepX) {
-                        const int wx = wrap_macro(static_cast<int>(b.x) + dx);
-                        const std::size_t ci = macro_index(wx, wy, wz);
-                        if (multiBox &&
-                            (useRoomAt ? (rooms.roomAt[ci] == rid)
-                                       : in_room(wx, wy, wz)))
-                            continue;
-                        const SubMask& m = gridMasks[ci];
-                        if (m.empty()) continue;
-                        g.cells.push_back(
-                            MaskCell{static_cast<std::uint32_t>(ci), m});
-                    }
-                }
-            }
-        }
-        if (!g.cells.empty()) fm.groups.push_back(std::move(g));
-    }
-
-    const GravityFrame frame = steer_frame_of(&world.gravity());
-    auto hermetic_side = [&](int cx, int cy, int cz) {
-        const RoomId rid = room_at(rooms, cx, cy, cz);
-        return (rooms.room_tags(rid) & kRoomTagHermetic) != 0;
-    };
-    for (const Doorway& w : ways) {
-        if (w.leaf.empty() || w.h == 0) continue;
-        const int wallAxis = w.axis == 0 ? frame.tanA : frame.tanB;
-        int sideA[3] = {w.cx, w.cy, w.cz};
-        int sideB[3] = {w.cx, w.cy, w.cz};
-        sideA[wallAxis] -= 1;
-        sideB[wallAxis] += 1;
-        const bool herm = hermetic_side(sideA[0], sideA[1], sideA[2]) ||
-                          hermetic_side(sideB[0], sideB[1], sideB[2]);
-        if (!herm) continue;
-        MaskGroup g;
-        g.cells.reserve(static_cast<std::size_t>(w.h));
-        const int base[3] = {wrap_macro(w.cx), wrap_macro(w.cy), wrap_macro(w.cz)};
-        for (int dh = 0; dh < static_cast<int>(w.h); ++dh) {
-            int c[3] = {base[0], base[1], base[2]};
-            c[frame.axis] = wrap_macro(base[frame.axis] + dh * frame.upSign);
-            const std::uint32_t ci = static_cast<std::uint32_t>(
-                macro_index(c[0], c[1], c[2]));
-            g.cells.push_back(MaskCell{ci, w.leaf});
-        }
-        fm.groups.push_back(std::move(g));
-    }
-}
-
-}
-
-static void stamp_protection(World& world, const FloorRooms& rooms,
-                      const std::vector<Doorway>& ways) {
-    world.masks().clear_all();
+    fm.clear_all();
     shield_lift_shafts(world);
-    const std::size_t shafts = world.masks().groups.size();
-    shield_hermetic_zones(world, rooms, ways);
-    world.masks().rebuild_shield_cache();
-    std::size_t cells = 0;
-    for (const MaskGroup& g : world.masks().groups) cells += g.cells.size();
-    std::fprintf(stderr, "[щит] гермозон %zu (шахт %zu), клеток %zu\n",
-                 world.masks().groups.size(), shafts, cells);
-}
-
-void stamp_protection(World& world, const FloorRooms& rooms, int number,
-                      FloorKind kind, unsigned seed) {
-    std::vector<Doorway> ways;
-    floor_doorways(number, kind, seed, ways);
-    stamp_protection(world, rooms, ways);
+    for (const std::uint32_t ci : rooms.masked) fm.put(ci);
+    std::fprintf(stderr, "[маска] клеток модуля %zu, шахт лифта %d\n", rooms.masked.size(),
+                 kFastHubsPerFloor);
 }
 
 static void stamp_lift_pillars(World& world, FloorKind kind) {

@@ -254,7 +254,7 @@ bool each_neighbour(const World& w, const SubField<CellType>* mats, SupportParts
     const std::uint32_t ci = node >> 8;
     std::uint64_t cw[8];
     node_words(s, cell_partition(w, mats, s, ci), node, cw);
-    if (w.masks().shielded_cell(ci) && w.masks().shield_overlap(ci, cw)) return true;
+    if (w.masks().shielded_cell(ci)) return true;
     const int cx = static_cast<int>(ci & 127u);
     const int cy = static_cast<int>((ci >> 7) & 127u);
     const int cz = static_cast<int>((ci >> 14) & 127u);
@@ -278,7 +278,7 @@ bool each_neighbour(const World& w, const SubField<CellType>* mats, SupportParts
 
 bool crumble_atoms(World& w, SubField<CellType>*& mats, std::uint32_t ci,
                    const std::uint64_t words[8]) {
-    const bool cellShielded = w.masks().shielded_cell(ci);
+    if (w.masks().shielded_cell(ci)) return false;
     const SubMask& m = w.grid().masks()[ci];
     CellType* pg = mats ? mats->page(ci) : nullptr;
     bool wrote = false;
@@ -288,7 +288,6 @@ bool crumble_atoms(World& w, SubField<CellType>*& mats, std::uint32_t ci,
         while (bits != 0) {
             const int bit = wi * 64 + std::countr_zero(bits);
             bits &= bits - 1;
-            if (cellShielded && w.masks().shielded(ci, bit)) continue;
             const CellType src = pg ? pg[bit] : w.grid().types()[ci];
             const CellType dst = material_detach_product(src);
             if (dst == src) continue;

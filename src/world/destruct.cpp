@@ -22,7 +22,7 @@ void dedup_dirty_tail(std::vector<std::uint32_t>& dirty, std::size_t from) {
 inline bool remove_key_raw(World& w, SubField<CellType>*& mats,
                            std::uint32_t ci, int bit, bool cellShielded,
                            std::vector<std::uint32_t>& dirty) {
-    if (cellShielded && w.masks().shielded(ci, bit)) return false;
+    if (cellShielded) return false;
     MacroGrid& grid = w.grid();
     SubMask& m = grid.masks_mut()[ci];
     const bool wasUniformMedium =
@@ -84,7 +84,7 @@ inline bool write_matter_atom_impl(
     cz = wrap_macro(cz);
     const std::size_t ci = macro_index(cx, cy, cz);
     const int bit = sub_bit(sx, sy, sz);
-    if (w.masks().shielded(ci, bit)) return false;
+    if (w.masks().shielded_cell(ci)) return false;
     MacroGrid& grid = w.grid();
     const SubMask& mask = grid.masks()[ci];
     const bool hadBit = mask.test(bit);
