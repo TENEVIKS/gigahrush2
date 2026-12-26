@@ -4,9 +4,12 @@
 #include <imgui.h>
 
 #include "app/app_state.h"
+#include "app/settings_ui.h"
+#include "audio/audio_system.h"
 #include "render/crt_style.h"
 #include "render/gpu_timer.h"
 #include "render/imgui_layer.h"
+#include "render/material_textures.h"
 #include "render/vk_renderer.h"
 
 namespace giga::app {
@@ -39,6 +42,26 @@ void draw_loading_frame(gpu::VulkanRenderer& renderer, gpu::ImGuiLayer& hud,
     hud.render(lcmd);
     renderer.timer.pass_end(lcmd, gpu::GpuPass::Hud);
     renderer.end_frame(window);
+}
+
+void apply_settings(AppState& ctx) {
+    const UiConfig& c = ui_runtime_config();
+    ctx.renderer.crtEnabled = c.crtEnabled && !ctx.cli.noCrt;
+    ctx.renderer.scanlineIntensity = c.crtScanline;
+    ctx.renderer.crtCurvature = c.crtCurvature;
+    ctx.renderer.vignettePower = c.crtVignette;
+    audio::AudioConfig& gains = ctx.audio.mixer().config();
+    gains.masterGain = c.volMaster;
+    gains.sfxGain = c.volSfx;
+    if (c.fullscreen != ctx.fullscreenOn && !ctx.shotPath) {
+        ctx.fullscreenOn = c.fullscreen;
+        SDL_SetWindowFullscreen(ctx.window, c.fullscreen);
+    }
+    if (c.texQuality != ctx.texQualityOn) {
+        ctx.texQualityOn = c.texQuality;
+        (void)ctx.materialTex.apply_quality_setting(ctx.device, c.texQuality);
+    }
+    ctx.materialTex.set_auto_governor(c.texQuality == kTexQualityAuto);
 }
 
 void apply_mouse_capture(AppState& ctx) {

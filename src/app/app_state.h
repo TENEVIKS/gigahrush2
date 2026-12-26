@@ -183,7 +183,6 @@ struct AppState {
     std::uint64_t mediumSubstepsDone = 0;
     std::vector<std::uint32_t> seamSyncMasks;
     std::vector<std::uint32_t> seamSyncPages;
-    int texMipSkipState = 0;
 
     float frameDt = 0.0f;
     int fbw = 0;
@@ -191,8 +190,9 @@ struct AppState {
     vec3 worldUp{};
     bool simFrozen = false;
 
-    void* settingsUser = nullptr;
-    void (*drawSettings)(void*) = nullptr;
+    int settingsTab = 0;
+    bool fullscreenOn = false;
+    int texQualityOn = 0;
 
     bool hands_free() const {
         return shell.playing() && shell.window == UiWindow::None && !showConsole;

@@ -448,7 +448,7 @@ void menu_new_rows(const AppState& ctx, PageBook& b) {
     }
     const int mode = std::clamp(ui_runtime_config().deathMode, 0,
                                 static_cast<int>(game::kDeathModeCount) - 1);
-    PageRow& after = b.act("После смерти", "deathmode");
+    PageRow& after = b.act("После смерти", "turn death_mode");
     after.value = death_mode_label_ru(static_cast<game::DeathMode>(mode));
     after.at = mode;
     after.of = static_cast<int>(game::kDeathModeCount);
@@ -501,6 +501,37 @@ void death_rows(AppState& ctx, PageBook& b) {
     b.act("В главное меню", "mainmenu").key = ImGuiKey_Escape;
 }
 
+void settings_rows(const AppState& ctx, PageBook& b) {
+    PageRow& tab = b.act("Раздел", "settab");
+    tab.value = settings_tab_name(ctx.settingsTab);
+    tab.at = ctx.settingsTab;
+    tab.of = kSettingsTabs;
+    tab.ring = true;
+    SettingView view[32];
+    const int n = settings_view(ctx.settingsTab, view, 32);
+    for (int i = 0; i < n; ++i) {
+        char line[64];
+        std::snprintf(line, sizeof line, "turn %s", view[i].key);
+        PageRow& r = b.act(view[i].label, b.keep(line));
+        r.value = b.keep(view[i].value);
+        r.at = view[i].at;
+        r.of = view[i].of;
+        r.ring = view[i].ring;
+    }
+    if (ctx.settingsTab == 2) {
+        for (std::size_t i = 0; i < ctx.binds.count(); ++i) {
+            const game::KeyBind& kb = ctx.binds.at(i);
+            const bool waits = ctx.rebindCapture == static_cast<int>(i);
+            const char* key = SDL_GetScancodeName(static_cast<SDL_Scancode>(kb.scancode));
+            PageRow& r = b.act(bind_action_label(kb.action), b.cmd("rebind", static_cast<int>(i)));
+            r.value = waits ? "нажмите клавишу" : ((key && *key) ? key : "—");
+            if (waits || ctx.binds.conflicts(kb.action) > 0) r.tone = GridTone::Mark;
+        }
+    }
+    if (ctx.settingsTab == kSettingsTabs - 1) b.act("Открыть папку журналов", "logs");
+    b.act("Назад", "page root");
+}
+
 void run_row(AppState& ctx, const PageRow& r, int at) {
     if (r.deed.verb != game::kVerbNone) {
         ctx.consoleCtx.deeds.push_back(r.deed);
@@ -514,13 +545,7 @@ void run_row(AppState& ctx, const PageRow& r, int at) {
 }
 
 void draw_page(AppState& ctx, const ShellPage& page, PageBook& b) {
-    const bool settings = ctx.shell.menuPage == kMenuSettings &&
-                          ctx.shell.screen != AppScreen::RunOver;
     page_begin({page.id, page.title, page.backdrop});
-    if (settings) {
-        if (ctx.drawSettings) ctx.drawSettings(ctx.settingsUser);
-        b.act("Назад", "page root");
-    }
     const PageHit hit =
         page_draw(b.rows.data(), static_cast<int>(b.rows.size()), page.width, ctx.page);
     page_end();
@@ -542,12 +567,14 @@ void draw_screens(AppState& ctx) {
         ctx.pageOpen = open;
         ctx.page.row = 0;
     }
+    if (ctx.rebindCapture >= 0) ctx.page.hold = true;
     PageBook book;
     const bool settings = ctx.shell.menuPage == kMenuSettings;
     if (ctx.shell.screen == AppScreen::Menu) {
         if (ctx.shell.menuPage == kMenuRoot) menu_root_rows(ctx, book);
         else if (ctx.shell.menuPage == kMenuLoad) menu_load_rows(ctx, book);
         else if (ctx.shell.menuPage == kMenuNewRun) menu_new_rows(ctx, book);
+        else settings_rows(ctx, book);
         const bool back = ctx.rebindCapture < 0 && !ImGui::GetIO().WantTextInput &&
                           (ImGui::IsKeyPressed(ImGuiKey_Escape, false) ||
                            ImGui::IsKeyPressed(ImGuiKey_GamepadFaceRight, false));
@@ -555,7 +582,8 @@ void draw_screens(AppState& ctx) {
         else if (back && ctx.shell.menuPage != kMenuRoot) exec_shell_command(ctx, "page root");
         draw_page(ctx, kMenuPage, book);
     } else if (ctx.shell.screen == AppScreen::Pause) {
-        if (!settings) pause_rows(ctx, book);
+        if (settings) settings_rows(ctx, book);
+        else pause_rows(ctx, book);
         draw_page(ctx, kPausePage, book);
     } else if (ctx.shell.screen == AppScreen::RunOver) {
         death_rows(ctx, book);

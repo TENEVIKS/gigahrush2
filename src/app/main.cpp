@@ -246,12 +246,10 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    const std::string uiCfgPathEarly = giga::app::app_paths().ui_config_file();
-    UiConfig uiCfg{};
-    const bool uiCfgLoaded = ui_cfg_load(uiCfgPathEarly.c_str(), uiCfg);
-    if (uiCfg.hasTexMipSkip) {
+    (void)settings_load(giga::app::app_paths().ui_config_file().c_str());
+    if (ui_runtime_config().texQuality != kTexQualityAuto) {
         char skipBuf[8];
-        std::snprintf(skipBuf, sizeof skipBuf, "%d", uiCfg.texMipSkip);
+        std::snprintf(skipBuf, sizeof skipBuf, "%d", ui_runtime_config().texQuality - 1);
         SDL_setenv_unsafe("GIGA_TEX_MIP_SKIP", skipBuf, 0);
     }
 
@@ -501,74 +499,9 @@ int main(int argc, char** argv) {
     }
     app.input.set_move_binds(game::keybind_move_binds(app.binds));
 
-    const std::string uiCfgPath = uiCfgPathEarly;
-    bool fullscreenState = false;
-    int texQualityState = uiCfg.hasTexQuality
-                              ? clamp_tex_quality(uiCfg.texQuality)
-                              : (uiCfg.hasTexMipSkip
-                                     ? clamp_tex_quality(uiCfg.texMipSkip + 1)
-                                     : kTexQualityAuto);
-    app.texMipSkipState =
-        uiCfg.hasTexMipSkip ? uiCfg.texMipSkip : static_cast<int>(materialTex.mip_skip());
-    materialTex.set_auto_governor(texQualityState == kTexQualityAuto);
-    auto save_ui_cfg = [&, uiCfgPath]() {
-        UiConfig out{};
-        out.crtEnabled = renderer.crtEnabled;
-        out.fullscreen = fullscreenState;
-        out.texMipSkip = app.texMipSkipState;
-        out.texQuality = texQualityState;
-        out.hasTexQuality = true;
-        out.crtScanline = renderer.scanlineIntensity;
-        out.crtCurvature = renderer.crtCurvature;
-        out.crtVignette = renderer.vignettePower;
-        const audio::AudioConfig& ac = audioSys.mixer().config();
-        out.volMaster = ac.masterGain;
-        out.volSfx = ac.sfxGain;
-        (void)ui_cfg_save(uiCfgPath.c_str(), out);
-    };
-    if (uiCfgLoaded) {
-        if (uiCfg.hasCrt && !noCrt) renderer.crtEnabled = uiCfg.crtEnabled;
-        if (uiCfg.hasFullscreen) fullscreenState = uiCfg.fullscreen;
-        renderer.scanlineIntensity = uiCfg.crtScanline;
-        renderer.crtCurvature = uiCfg.crtCurvature;
-        renderer.vignettePower = uiCfg.crtVignette;
-        if (uiCfg.hasVolMaster) audioSys.mixer().config().masterGain = uiCfg.volMaster;
-        if (uiCfg.hasVolSfx) audioSys.mixer().config().sfxGain = uiCfg.volSfx;
-        if (fullscreenState && shotPath) {
-            std::fprintf(stderr,
-                         "[shot] fullscreen из gigahrush2.ui ОТКЛОНЁН — "
-                         "замер держит окно %dx%d\n",
-                         kWinW, kWinH);
-        } else if (fullscreenState) {
-            SDL_SetWindowFullscreen(window, true);
-        }
-    }
-    game::set_death_mode(ledger, game::death_mode_from_int(uiCfg.deathMode));
-    auto draw_settings_page = [&]() {
-        SettingsCtx sctx;
-        sctx.binds = &app.binds;
-        sctx.rebindCapture = &app.rebindCapture;
-        sctx.crtEnabled = &renderer.crtEnabled;
-        sctx.fullscreen = &fullscreenState;
-        sctx.audio = &audioSys.mixer().config();
-        sctx.texMipSkip = &app.texMipSkipState;
-        sctx.texQuality = &texQualityState;
-        sctx.crtScanline = &renderer.scanlineIntensity;
-        sctx.crtCurvature = &renderer.crtCurvature;
-        sctx.crtVignette = &renderer.vignettePower;
-        const SettingsRequest sreq = settings_ui_draw(sctx);
-        if (sreq.texQualityChanged) {
-            if (materialTex.apply_quality_setting(device, texQualityState)) {
-                app.texMipSkipState = static_cast<int>(materialTex.mip_skip());
-            }
-        }
-        if (sreq.uiChanged) {
-            SDL_SetWindowFullscreen(window, fullscreenState);
-            save_ui_cfg();
-        }
-    };
-    app.settingsUser = &draw_settings_page;
-    app.drawSettings = [](void* u) { (*static_cast<decltype(draw_settings_page)*>(u))(); };
+    app.texQualityOn = ui_runtime_config().texQuality;
+    giga::app::apply_settings(app);
+    game::set_death_mode(ledger, game::death_mode_from_int(ui_runtime_config().deathMode));
     app.consoleCtx.godWanted = &app.godWanted;
     app.consoleCtx.app = &app;
     auto project_god_onto_body = [&]() {

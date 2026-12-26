@@ -231,8 +231,7 @@ void render_frame_prep_physics(RenderFrameState& st, AppState& ctx) {
         ctx.running = false;
     }
     if (!ctx.shotPath && !ctx.renderer.deviceLost) {
-        if (ctx.materialTex.check_vram_governor(ctx.device, ctx.simFrozen))
-            ctx.texMipSkipState = static_cast<int>(ctx.materialTex.mip_skip());
+        (void)ctx.materialTex.check_vram_governor(ctx.device, ctx.simFrozen);
     }
 }
 
@@ -531,11 +530,11 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
     }
     const bool isShot = (ctx.shotPath != nullptr && *ctx.shotPath != '\0');
     const giga::UiConfig& uic = giga::ui_runtime_config();
-    const float uiScanline = uic.crtScanlines ? 1.0f : 0.0f;
+    const float uiScanline = uic.crtScanline > 0.0f ? 1.0f : 0.0f;
     const float uiAberration = std::clamp(
         uic.crtAberration / giga::crt::CrtConfigLimits::kChromaticAberrationDef,
         0.0f, 4.0f);
-    const float uiVignette = uic.crtVignetteEnabled ? 1.0f : 0.0f;
+    const float uiVignette = uic.crtVignette > 0.0f ? 1.0f : 0.0f;
     const float uiGamma = std::clamp(1.0f + uic.gammaLift, 0.70f, 1.45f);
     const bool noFlicker = uic.safeNoFlicker;
     ctx.renderer.shotCleanMode = isShot;

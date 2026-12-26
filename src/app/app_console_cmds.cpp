@@ -2,10 +2,12 @@
 
 #include "app/app_state.h"
 #include "app/app_ui_dispatch.h"
+#include "app/app_window.h"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -163,14 +165,51 @@ bool cmd_reincarnate(game::ConsoleContext& ctx, int, const char* const*, char* o
     return true;
 }
 
-bool cmd_deathmode(game::ConsoleContext&, int argc, const char* const* argv, char* out,
-                   std::size_t cap) {
-    if (argc < 2) return false;
-    const int mode = std::atoi(argv[1]);
-    if (mode < 0 || mode >= static_cast<int>(game::kDeathModeCount)) return false;
-    ui_runtime_config_mut().deathMode = mode;
-    (void)ui_cfg_save(app_paths().ui_config_file().c_str(), ui_runtime_config());
-    std::snprintf(out, cap, "deathmode: %d", mode);
+bool settings_changed(game::ConsoleContext& ctx, bool ok, const char* key, char* out,
+                      std::size_t cap) {
+    AppState* app = static_cast<WindowConsole&>(ctx).app;
+    if (!ok || app == nullptr) return false;
+    apply_settings(*app);
+    (void)settings_save(app_paths().ui_config_file().c_str());
+    std::snprintf(out, cap, "set: %s", key);
+    return true;
+}
+
+bool cmd_set(game::ConsoleContext& ctx, int argc, const char* const* argv, char* out,
+             std::size_t cap) {
+    if (argc < 3) return false;
+    return settings_changed(ctx, settings_set(argv[1], argv[2]), argv[1], out, cap);
+}
+
+bool cmd_turn(game::ConsoleContext& ctx, int argc, const char* const* argv, char* out,
+              std::size_t cap) {
+    if (argc < 3) return false;
+    return settings_changed(ctx, settings_turn(argv[1], std::atoi(argv[2])), argv[1], out, cap);
+}
+
+bool cmd_settab(game::ConsoleContext& ctx, int argc, const char* const* argv, char* out,
+                std::size_t cap) {
+    AppState* app = static_cast<WindowConsole&>(ctx).app;
+    if (app == nullptr || argc < 2) return false;
+    app->settingsTab = std::clamp(std::atoi(argv[1]), 0, kSettingsTabs - 1);
+    app->rebindCapture = -1;
+    std::snprintf(out, cap, "settab: %d", app->settingsTab);
+    return true;
+}
+
+bool cmd_rebind(game::ConsoleContext& ctx, int argc, const char* const* argv, char* out,
+                std::size_t cap) {
+    AppState* app = static_cast<WindowConsole&>(ctx).app;
+    if (app == nullptr || argc < 2) return false;
+    const int row = std::atoi(argv[1]);
+    app->rebindCapture = app->rebindCapture == row ? -1 : row;
+    std::snprintf(out, cap, "rebind: %d", app->rebindCapture);
+    return true;
+}
+
+bool cmd_logs(game::ConsoleContext&, int, const char* const*, char* out, std::size_t cap) {
+    settings_open_logs();
+    std::snprintf(out, cap, "logs: opened");
     return true;
 }
 
@@ -182,7 +221,11 @@ constexpr game::ConsoleCommand kPageCommands[] = {
     {"mainmenu", "mainmenu", "leave the run for the main menu", cmd_mainmenu, nullptr},
     {"pause", "pause [0|1]", "stop or resume the world", cmd_pause, nullptr},
     {"reincarnate", "reincarnate", "wake up as the next host", cmd_reincarnate, nullptr},
-    {"deathmode", "deathmode <n>", "what follows death in a new run", cmd_deathmode, nullptr},
+    {"set", "set <key> <value>", "change a setting, as a line of the settings file", cmd_set, nullptr},
+    {"turn", "turn <key> <n>", "pick the n-th value of a setting", cmd_turn, nullptr},
+    {"settab", "settab <n>", "open a tab of the settings page", cmd_settab, nullptr},
+    {"rebind", "rebind <n>", "wait for a key for the n-th bind; again cancels", cmd_rebind, nullptr},
+    {"logs", "logs", "open the logs folder", cmd_logs, nullptr},
 };
 
 }
@@ -276,6 +319,7 @@ void poll_sdl_events(AppState& ctx) {
         }
         if (e.type == SDL_EVENT_KEY_DOWN && !e.key.repeat) {
             if (ctx.rebindCapture >= 0) {
+                ctx.page.hold = true;
                 if (e.key.scancode != SDL_SCANCODE_ESCAPE) {
                     ctx.binds.rebind(
                         ctx.binds.at(static_cast<std::size_t>(ctx.rebindCapture))

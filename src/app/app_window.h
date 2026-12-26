@@ -18,4 +18,6 @@ void draw_loading_frame(gpu::VulkanRenderer& renderer, gpu::ImGuiLayer& hud,
 
 void apply_mouse_capture(AppState& ctx);
 
+void apply_settings(AppState& ctx);
+
 }

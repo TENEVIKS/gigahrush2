@@ -18,9 +18,7 @@ bool live(const PageRow& r) {
 }
 
 int held(ImGuiKey key, ImGuiKey pad) {
-    return !ImGui::GetIO().WantTextInput && (ImGui::IsKeyPressed(key, true) || ImGui::IsKeyPressed(pad, true))
-               ? 1
-               : 0;
+    return ImGui::IsKeyPressed(key, true) || ImGui::IsKeyPressed(pad, true) ? 1 : 0;
 }
 
 int next_row(const PageRow* rows, int n, int row, int dy) {
@@ -43,14 +41,18 @@ PageHit page_draw(const PageRow* rows, int n, float width, PageState& st) {
     const ImGuiIO& io = ImGui::GetIO();
     st.row = std::clamp(st.row, 0, n - 1);
     if (!live(rows[st.row])) st.row = next_row(rows, n, st.row, 1);
-    const int dy = held(ImGuiKey_DownArrow, ImGuiKey_GamepadDpadDown) -
-                   held(ImGuiKey_UpArrow, ImGuiKey_GamepadDpadUp);
+    const bool keys = !st.hold && !io.WantTextInput;
+    st.hold = false;
+    const int dy = keys ? held(ImGuiKey_DownArrow, ImGuiKey_GamepadDpadDown) -
+                              held(ImGuiKey_UpArrow, ImGuiKey_GamepadDpadUp)
+                        : 0;
     if (dy != 0) st.row = next_row(rows, n, st.row, dy);
-    const int dx = held(ImGuiKey_RightArrow, ImGuiKey_GamepadDpadRight) -
-                   held(ImGuiKey_LeftArrow, ImGuiKey_GamepadDpadLeft);
-    const bool go = !io.WantTextInput && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
-                                          ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false) ||
-                                          ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown, false));
+    const int dx = keys ? held(ImGuiKey_RightArrow, ImGuiKey_GamepadDpadRight) -
+                              held(ImGuiKey_LeftArrow, ImGuiKey_GamepadDpadLeft)
+                        : 0;
+    const bool go = keys && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
+                             ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false) ||
+                             ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown, false));
     const bool mouseMoved = io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f;
     const float h = ImGui::GetFrameHeight();
     const float textY = (h - ImGui::GetFontSize()) * 0.5f;
@@ -94,8 +96,7 @@ PageHit page_draw(const PageRow* rows, int n, float width, PageState& st) {
             if (r.value[0] != '\0') dl->AddText(ImVec2(a.x + valueX, a.y + textY), ink, r.value);
             if (on && (clicked || (go && i == st.row))) hit.row = i;
         }
-        if (on && r.key != 0 && !io.WantTextInput &&
-            ImGui::IsKeyPressed(static_cast<ImGuiKey>(r.key), false))
+        if (on && r.key != 0 && keys && ImGui::IsKeyPressed(static_cast<ImGuiKey>(r.key), false))
             hit.row = i;
         ImGui::PopID();
     }

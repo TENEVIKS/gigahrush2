@@ -1,94 +1,58 @@
 #pragma once
 
-#include <algorithm>
-#include <cmath>
-#include <cstdint>
-
-#include "input/keybind.h"
 #include "render/crt_style.h"
 
 namespace giga {
 
-namespace audio { struct AudioConfig; }
-
 inline constexpr int kTexQualityAuto = 0;
-inline constexpr int kTexQualityLow = 3;
-
-inline constexpr int clamp_tex_quality(int v) noexcept {
-    return std::clamp(v, kTexQualityAuto, kTexQualityLow);
-}
-
-inline constexpr int kRenderScalePctMin = 50;
-inline constexpr int kRenderScalePctMax = 100;
-inline constexpr int kRenderScalePctStep = 5;
-
-inline float clamp_render_scale(float v) noexcept {
-    const long pct = std::lround(v * 100.0f / kRenderScalePctStep) * kRenderScalePctStep;
-    return static_cast<float>(std::clamp<long>(pct, kRenderScalePctMin, kRenderScalePctMax)) *
-           0.01f;
-}
 
 struct UiConfig {
-    bool crtEnabled = true;
-    bool fullscreen = false;
-    int texMipSkip = crt::CrtConfigLimits::kTexMipSkipDef;
     int texQuality = kTexQualityAuto;
+    bool fullscreen = false;
+    float renderScale = 1.0f;
+    int fpsCap = 0;
+    float gammaLift = 0.0f;
+    bool crtEnabled = true;
     float crtScanline = crt::CrtConfigLimits::kScanlineDef;
-    float crtCurvature = crt::CrtConfigLimits::kCurvatureDef;
     float crtVignette = crt::CrtConfigLimits::kVignetteDef;
+    float crtAberration = crt::CrtConfigLimits::kChromaticAberrationDef;
+    float crtCurvature = crt::CrtConfigLimits::kCurvatureDef;
     float volMaster = 0.8f;
     float volSfx = 1.0f;
-    bool hasCrt = false;
-    bool hasFullscreen = false;
-    bool hasTexMipSkip = false;
-    bool hasTexQuality = false;
-    bool hasVolMaster = false;
-    bool hasVolSfx = false;
-
-    // Расширенные ПК/Deck/Доступность/Шейдер настройки (дефолты обратно совместимы с main.cpp)
     float mouseSensitivity = 0.0025f;
     bool invertY = false;
-    float uiScale = 1.0f;
-    float renderScale = 1.0f;
-    float gammaLift = 0.0f;
-    bool safeNoFlicker = false;
-    bool crtScanlines = true;
-    float crtAberration = crt::CrtConfigLimits::kChromaticAberrationDef;
-    bool crtVignetteEnabled = true;
-    int colorblindMode = 0;
-    int fpsCap = 0;
-    bool pauseOnFocusLost = true;
-    float gamepadDeadzone = 0.15f;
     float gamepadSensitivity = 1.0f;
+    float gamepadDeadzone = 0.15f;
+    float uiScale = 1.0f;
+    int colorblindMode = 0;
+    bool safeNoFlicker = false;
+    bool pauseOnFocusLost = true;
     int deathMode = 0;
-    bool hasExtended = false;
 };
 
 const UiConfig& ui_runtime_config() noexcept;
-UiConfig& ui_runtime_config_mut() noexcept;
 
-struct SettingsCtx {
-    game::KeybindTable* binds = nullptr;
-    // Индекс ждущей клавиши (-1 покой): захват выполняет event-loop, чтобы не ломать порядок ввода.
-    int* rebindCapture = nullptr;
-    bool* crtEnabled = nullptr;
-    bool* fullscreen = nullptr;
-    audio::AudioConfig* audio = nullptr;
-    int* texMipSkip = nullptr;
-    int* texQuality = nullptr;
-    float* crtScanline = nullptr;
-    float* crtCurvature = nullptr;
-    float* crtVignette = nullptr;
+inline constexpr int kSettingsTabs = 4;
+const char* settings_tab_name(int tab);
+
+struct SettingView {
+    char key[40] = {};
+    const char* label = "";
+    char value[48] = {};
+    int at = 0;
+    int of = 0;
+    bool ring = false;
 };
 
-struct SettingsRequest {
-    bool uiChanged = false;
-    bool texQualityChanged = false;
-};
+int settings_view(int tab, SettingView* out, int cap);
 
-bool ui_cfg_load(const char* uiCfgPath, UiConfig& out);
-bool ui_cfg_save(const char* uiCfgPath, const UiConfig& cfg);
+bool settings_set(const char* key, const char* value);
+bool settings_turn(const char* key, int index);
 
-SettingsRequest settings_ui_draw(SettingsCtx& ctx);
+bool settings_load(const char* path);
+bool settings_save(const char* path);
+
+const char* bind_action_label(const char* action);
+void settings_open_logs();
 
 }
