@@ -90,7 +90,6 @@ void mark_run_dead_on_disk(AppState& ctx, LiftRideState& lift) {
         if (FloorIoState::read_run(deadSnap, runPath, err)) {
             game::set_death_mode(deadSnap.passport.ledger, game::death_mode(ctx.core.tower.passport.ledger));
             game::set_run_dead(deadSnap.passport.ledger, true);
-            deadSnap.passport.ledger.deathCount = ctx.core.tower.passport.ledger.deathCount;
             (void)ctx.floorIo.commit_run(deadSnap, ctx.core.tower.deltas);
             std::vector<std::uint8_t> deadBytes;
             game::save_write(deadSnap, deadBytes);
@@ -371,8 +370,6 @@ void reset_to_new_run(AppState& ctx, LiftRideState& lift, bool wipeSlot,
     game::set_death_mode(ctx.core.tower.passport.ledger,
                          game::death_mode_from_int(ui_runtime_config().deathMode));
     game::set_run_dead(ctx.core.tower.passport.ledger, false);
-    ctx.core.tower.passport.ledger.deathCount = 0u;
-    game::record_floor(ctx.core.tower.passport.ledger, ctx.core.floor.number);
     ctx.simAccum = 0.0f;
     ctx.core.floor.triggers.init();
     ctx.core.tower.fastTravel.unlock(ctx.startFloor);
@@ -548,7 +545,6 @@ void perform_load_run(AppState& ctx, LiftRideState& lift) {
 
 void handle_player_death(AppState& ctx, LiftRideState& lift,
                          const game::InputDeath& info) {
-    game::record_host_death(ctx.core.tower.passport.ledger);
     ctx.reincarnateWanted = false;
 
     ctx.core.floor.nav.cancel();
@@ -565,9 +561,6 @@ void handle_player_death(AppState& ctx, LiftRideState& lift,
     ds.cause = info.cause;
     std::snprintf(ds.killer, sizeof ds.killer, "%s", info.killer);
     ds.floor = ctx.core.floor.number;
-    ds.deepestFloor = ctx.core.tower.passport.ledger.deepestFloor;
-    ds.playerDeaths = ctx.core.tower.passport.ledger.deathCount;
-    ds.survivedTicks = ctx.core.tower.passport.tick;
     ds.prevNpcId = info.id;
     std::snprintf(ds.prevName, sizeof ds.prevName, "%s", info.name);
 
@@ -665,7 +658,6 @@ bool perform_reincarnate(AppState& ctx, LiftRideState& lift) {
         }
         const LayerId nl = ctx.core.floor.layer;
         ctx.core.tower.fastTravel.unlock(dstFloor);
-        game::record_floor(ctx.core.tower.passport.ledger, dstFloor);
         game::noise_clear(ctx.core.floor.noise);
         stop_spatial_audio(ctx);
         ctx.lightBridge.floor_entered();
@@ -688,17 +680,11 @@ bool perform_reincarnate(AppState& ctx, LiftRideState& lift) {
                   hostName[0] != '\0' ? hostName : "Жилец Дома",
                   facName, ctx.core.floor.number);
     ctx.deedNoteAt = ctx.core.tower.passport.tick;
-    std::snprintf(ctx.saveLine, sizeof ctx.saveLine,
-                  "Переселение #%u: %s (этаж %d)",
-                  static_cast<unsigned>(ctx.core.tower.passport.ledger.deathCount),
-                  hostName[0] != '\0' ? hostName : "Жилец Дома",
-                  ctx.core.floor.number);
-    std::fprintf(stderr,
-                 "[jg1] reincarnated into npc=%u (%s, faction=%u, floor=%d, "
-                 "deaths=%u)\n",
-                 static_cast<unsigned>(res.hostId), hostName,
-                 static_cast<unsigned>(fac), ctx.core.floor.number,
-                 static_cast<unsigned>(ctx.core.tower.passport.ledger.deathCount));
+    std::snprintf(ctx.saveLine, sizeof ctx.saveLine, "Переселение: %s (этаж %d)",
+                  hostName[0] != '\0' ? hostName : "Жилец Дома", ctx.core.floor.number);
+    std::fprintf(stderr, "[jg1] reincarnated into npc=%u (%s, faction=%u, floor=%d)\n",
+                 static_cast<unsigned>(res.hostId), hostName, static_cast<unsigned>(fac),
+                 ctx.core.floor.number);
 
     menu_start_playing(ctx);
     if (!ctx.autoStand && !ctx.shotPath)
@@ -778,7 +764,6 @@ void step_lift_ride_machine(AppState& ctx, LiftRideState& lift) {
     }
     if (l.phase == game::LiftPhase::Upload && !l.uploaded) {
         const auto tS = std::chrono::steady_clock::now();
-        game::record_floor(ctx.core.tower.passport.ledger, ctx.core.floor.number);
         stop_spatial_audio(ctx);
         crash_log_set_floor_seed(ctx.core.tower.floors.seed_of(ctx.core.floor.number));
         arrive_upload(ctx, lift, ctx.core.floor.layer, true);

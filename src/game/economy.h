@@ -46,10 +46,6 @@ inline void set_run_dead(RunLedger& led, bool dead) noexcept {
     else      led.runFlags = static_cast<std::uint8_t>(led.runFlags & ~kRunFlagRunDead);
 }
 
-inline void record_host_death(RunLedger& led) noexcept {
-    if (led.deathCount < kDeathCountMax) ++led.deathCount;
-}
-
 inline std::uint16_t pack_run_meta_u16(const RunLedger& led) noexcept {
     const std::uint16_t modeBits =
         static_cast<std::uint16_t>(death_mode(led)) & 0x0003u;
@@ -68,7 +64,5 @@ inline bool unpack_run_meta_u16(RunLedger& led, std::uint16_t bits) noexcept {
     led.deathCount = static_cast<std::uint16_t>((bits >> 4) & kDeathCountMax);
     return true;
 }
-
-void record_floor(RunLedger& led, int floorZ);
 
 }

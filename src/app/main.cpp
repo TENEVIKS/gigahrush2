@@ -465,7 +465,6 @@ int main(int argc, char** argv) {
 
     gpu::write_device_report(device, "после подъёма пассов");
 
-    game::record_floor(ledger, currentFloor);
     app.shell.screen = autoStand ? AppScreen::Playing : AppScreen::Intro;
     if (app.shell.sim_frozen()) {
         app.input.set_mouselook(false);

@@ -489,25 +489,6 @@ void death_rows(AppState& ctx, PageBook& b) {
     if (d.killer[0] != '\0') b.show("Кем убит", d.killer, GridTone::Mark);
     std::snprintf(val, sizeof val, "этаж %d", d.floor);
     b.show("Этаж гибели", b.keep(val));
-    std::snprintf(val, sizeof val, "этаж %d", d.deepestFloor);
-    b.show("Рекорд глубины", b.keep(val));
-    const std::uint64_t totalSec =
-        (d.survivedTicks * static_cast<std::uint64_t>(kSimStepMs)) / 1000ull;
-    const unsigned long long days = totalSec / 86400ull;
-    const unsigned long long hours = (totalSec / 3600ull) % 24ull;
-    const unsigned long long mins = (totalSec / 60ull) % 60ull;
-    const unsigned long long secs = totalSec % 60ull;
-    if (days > 0ull)
-        std::snprintf(val, sizeof val, "%llu д %02llu ч %02llu мин", days, hours, mins);
-    else if (hours > 0ull)
-        std::snprintf(val, sizeof val, "%llu ч %02llu мин %02llu с", hours, mins, secs);
-    else
-        std::snprintf(val, sizeof val, "%llu мин %02llu с", mins, secs);
-    b.show("Время вахты", b.keep(val));
-    if (d.playerDeaths > 1u || (d.mode == game::DeathMode::Reincarnate && d.playerDeaths > 0u)) {
-        std::snprintf(val, sizeof val, "%u", d.playerDeaths);
-        b.show("Потеряно тел", b.keep(val), GridTone::Mark);
-    }
     if (reincarnateReady) {
         std::snprintf(val, sizeof val, "%s, %s, этаж %d", d.nextHostName,
                       game::faction_name(d.nextHostFaction), d.nextHostFloor);

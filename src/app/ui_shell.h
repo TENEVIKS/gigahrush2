@@ -52,9 +52,6 @@ struct DeathSummary {
     game::DeathMode mode = game::DeathMode::Reload;
     game::DeathCause cause = game::DeathCause::Unknown;
     std::int32_t floor = 0;
-    std::int32_t deepestFloor = 0;
-    std::uint32_t playerDeaths = 0;
-    std::uint64_t survivedTicks = 0;
     bool hasSavedRun = false;
     bool runDead = false;
     bool houseExtinct = false;
