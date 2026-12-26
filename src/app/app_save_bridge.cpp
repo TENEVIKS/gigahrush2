@@ -8,7 +8,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
-#include <cstring>
 #include <filesystem>
 #include <system_error>
 
@@ -91,10 +90,6 @@ void mark_run_dead_on_disk(AppState& ctx, LiftRideState& lift) {
             game::set_death_mode(deadSnap.passport.ledger, game::death_mode(ctx.core.tower.passport.ledger));
             game::set_run_dead(deadSnap.passport.ledger, true);
             (void)ctx.floorIo.commit_run(deadSnap, ctx.core.tower.deltas);
-            std::vector<std::uint8_t> deadBytes;
-            game::save_write(deadSnap, deadBytes);
-            (void)slot_backup_quicksave(slot, deadBytes);
-            (void)slot_write_clean_exit(slot, deadBytes);
         }
     }
     SlotMetaInfo meta{};
@@ -226,36 +221,6 @@ bool save_run_now(AppState& ctx, LiftRideState& lift,
     const LayerId pl = ctx.core.floor.reg.get<const Transform>(ctx.core.floor.player).layer;
     sync_seam(ctx, pl, true);
     const auto tFill1 = std::chrono::steady_clock::now();
-
-    std::vector<std::uint8_t> runBytes;
-    if (reason == AutosaveReason::CleanExit ||
-        reason == AutosaveReason::Manual) {
-        game::save_write(ctx.runState, runBytes);
-    }
-
-    if (reason == AutosaveReason::CleanExit) {
-        (void)slot_write_clean_exit(ctx.floorIo.saveSlot, runBytes);
-        const bool hasRun = slot_occupied(ctx.floorIo.saveSlot);
-        SlotMetaInfo prevMeta{};
-        const bool hasMeta = slot_read_meta(ctx.floorIo.saveSlot, prevMeta);
-        const bool manualProtected =
-            hasMeta && std::strcmp(prevMeta.reason, "manual") == 0;
-        const game::NpcId seatId = game::npc_handle_id(ctx.runState.passport.seat);
-        const int seatHp = ctx.core.tower.pool.hp(seatId);
-        const int seatMaxHp = game::max_hp(ctx.core.tower.pool.rpg(seatId), ctx.core.tower.pool.body(seatId));
-        const bool criticallyHurt = seatMaxHp > 0 && seatHp * 100 <= seatMaxHp * 35;
-        if (hasRun && (manualProtected || criticallyHurt)) {
-            std::fprintf(
-                stderr,
-                "[save] CleanExit записан в clean_exit.sav; основной run.sav "
-                "слота %d защищён (manual=%d hurt=%d)\n",
-                ctx.floorIo.saveSlot, manualProtected ? 1 : 0,
-                criticallyHurt ? 1 : 0);
-            crash_log_breadcrumb("save", "clean_exit_guarded");
-            return true;
-        }
-    }
-
     game::core_floor_fold(ctx.core, false);
     std::fprintf(stderr, "[save] run: fill %.0f | свёртка этажа %.0f ms\n",
                  elapsed_ms(tFill0, tFill1),
@@ -265,9 +230,6 @@ bool save_run_now(AppState& ctx, LiftRideState& lift,
         const char* metaTag = reason == AutosaveReason::Manual
                                   ? "manual"
                                   : autosave_reason_tag(reason);
-        if (reason == AutosaveReason::Manual && !runBytes.empty()) {
-            (void)slot_backup_quicksave(ctx.floorIo.saveSlot, runBytes);
-        }
         (void)slot_write_meta(ctx.floorIo.saveSlot,
                               build_slot_meta(ctx.runState, metaTag));
         crash_log_breadcrumb("save", autosave_reason_tag(reason));
@@ -445,32 +407,15 @@ void perform_load_run(AppState& ctx, LiftRideState& lift) {
     game::SaveError err = game::SaveError::None;
     bool readOk = FloorIoState::read_run(in, runPath, err);
     if (!readOk) {
-        const std::string qsBak = slot_quicksave_backup_path(ctx.floorIo.saveSlot);
-        const std::string prevBak = slot_prev_run_path(ctx.floorIo.saveSlot);
-        const std::string exitBak = slot_clean_exit_path(ctx.floorIo.saveSlot);
-        struct FallbackCand {
-            const char* path;
-            const char* tag;
-        };
-        const FallbackCand cands[] = {
-            {qsBak.c_str(), "quicksave.sav.bak"},
-            {prevBak.c_str(), "run.sav.prev"},
-            {exitBak.c_str(), "clean_exit.sav"},
-        };
-        for (const FallbackCand& c : cands) {
-            game::SaveError bakErr = game::SaveError::None;
-            game::SaveState bakIn;
-            if (FloorIoState::read_run(bakIn, c.path, bakErr)) {
-                in = std::move(bakIn);
-                readOk = true;
-                std::fprintf(
-                    stderr,
-                    "[load] ВНИМАНИЕ: основной %s недоступен (%s), слот %d "
-                    "восстановлен из резервной копии %s\n",
-                    runPath, game::save_error_text(err), ctx.floorIo.saveSlot,
-                    c.tag);
-                break;
-            }
+        game::SaveError prevErr = game::SaveError::None;
+        game::SaveState prev;
+        if (FloorIoState::read_run(prev, slot_prev_run_path(ctx.floorIo.saveSlot).c_str(), prevErr)) {
+            in = std::move(prev);
+            readOk = true;
+            std::fprintf(stderr,
+                         "[load] ВНИМАНИЕ: основной %s недоступен (%s), слот %d восстановлен из "
+                         "резервной копии run.sav.prev\n",
+                         runPath, game::save_error_text(err), ctx.floorIo.saveSlot);
         }
     }
     if (!readOk) {

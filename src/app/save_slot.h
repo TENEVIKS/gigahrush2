@@ -43,11 +43,7 @@ bool slot_continue(int slot);
 bool slot_new_run(int slot);
 
 std::string slot_meta_path(int slot);
-std::string slot_quicksave_backup_path(int slot);
 std::string slot_prev_run_path(int slot);
-std::string slot_clean_exit_path(int slot);
-bool slot_backup_quicksave(int slot, const std::vector<std::uint8_t>& runBytes);
-bool slot_write_clean_exit(int slot, const std::vector<std::uint8_t>& runBytes);
 bool slot_write_meta(int slot, const SlotMetaInfo& meta);
 bool slot_read_meta(int slot, SlotMetaInfo& out);
 

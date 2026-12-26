@@ -341,26 +341,8 @@ std::string slot_meta_path(int slot) {
     return join_slot_leaf(slot, "slot_meta.txt");
 }
 
-std::string slot_quicksave_backup_path(int slot) {
-    return join_slot_leaf(slot, "quicksave.sav.bak");
-}
-
 std::string slot_prev_run_path(int slot) {
     return join_slot_leaf(slot, "run.sav.prev");
-}
-
-std::string slot_clean_exit_path(int slot) {
-    return join_slot_leaf(slot, "clean_exit.sav");
-}
-
-bool slot_backup_quicksave(int slot, const std::vector<std::uint8_t>& runBytes) {
-    const std::string path = slot_quicksave_backup_path(slot);
-    return write_bytes_file(runBytes, path.c_str());
-}
-
-bool slot_write_clean_exit(int slot, const std::vector<std::uint8_t>& runBytes) {
-    const std::string path = slot_clean_exit_path(slot);
-    return write_bytes_file(runBytes, path.c_str());
 }
 
 namespace {
