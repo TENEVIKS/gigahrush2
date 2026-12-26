@@ -33,14 +33,9 @@ struct Projectile {
 inline constexpr std::uint16_t kProjTtlMs = 4000;
 
 void spawn_projectile(Registry& reg, const MacroGrid& grid, LayerId layer,
-                      const vec3& from, const vec3& to, float kg,
+                      const vec3& from, const vec3& dir, float kg,
                       float speedMps, Entity source, ActionId action,
-                      std::uint8_t projType, const GravityField* gravity);
-
-void spawn_projectile_dir(Registry& reg, const MacroGrid& grid, LayerId layer,
-                          const vec3& from, const vec3& dir, float kg,
-                          float speedMps, Entity source, ActionId action,
-                          LightId light);
+                      std::uint8_t projType, LightId light);
 
 Entity spawn_grenade(Registry& reg, LayerId layer, const Frame& at, PropId prop,
                      const vec3& vel, Entity source, std::uint16_t fuseMs,

@@ -81,9 +81,6 @@ void hand_switch_step(Registry& reg, const NpcPool& pool, std::uint64_t tick);
 
 void equip_forget_step(Registry& reg, const NpcPool& pool);
 
-void mob_attack_step(Registry& reg, const MacroGrid& grid, LayerId layer, std::uint64_t tick,
-                     const GravityField* gravity);
-
 void throw_step(Registry& reg, NpcPool& pool, LayerId layer, std::uint64_t tick,
                 const GravityField* gravity);
 

@@ -40,6 +40,8 @@ struct BrainBody {
     vec3 pos{0.0f, 0.0f, 0.0f};
     vec3 eye{0.0f, 0.0f, 0.0f};
     vec3 half{0.0f, 0.0f, 0.0f};
+    // тяжесть в месте тела, м/с²
+    vec3 gravity{0.0f, 0.0f, 0.0f};
     float speed = 0.0f;
     float run = 0.0f;
     float reach = 0.0f;

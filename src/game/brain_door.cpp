@@ -60,6 +60,7 @@ void brain_face(const BrainCtx& c, BrainSelf& s) {
     const AABB* box = reg.try_get<const AABB>(e);
     b.half = box != nullptr ? box->half : vec3{0.4f, 0.4f, 0.4f};
     b.eye = body_sight(reg, e).pos;
+    b.gravity = c.gravity != nullptr ? c.gravity->at(b.pos) : vec3{0.0f, 0.0f, 0.0f};
     b.map = c.zones.built();
     b.zones = c.zones.dist.zones;
     b.zone = zone_of_body(c.zones, cx, cy, cz);
@@ -155,6 +156,7 @@ BrainHand brain_hand(const BrainCtx& c, const BrainSelf& s, int socket) {
             h.verb = HandVerb::Shoot;
             h.reach = static_cast<float>(def.shotRangeMm) * 0.001f;
             h.nearest = static_cast<float>(def.minRangeMm) * 0.001f;
+            h.shotMps = proj_speed_mps(def.projSpeedDmps);
         } else {
             h.reach = body_blow(def, socket, nullptr, nullptr).reach;
         }
@@ -169,6 +171,8 @@ BrainHand brain_hand(const BrainCtx& c, const BrainSelf& s, int socket) {
         h.item = inv.slots[cell].item;
     }
     h.verb = hand_verb(h.item);
+    if (const RangedDef* gun = ranged_for_item(h.item); gun != nullptr)
+        h.shotMps = proj_speed_mps(gun->projSpeedDmps);
     if (const ItemId unit = item_charge_fill(h.item); item_valid(unit)) {
         h.charge = charge_of(inv.slots[h.cell]);
         h.limit = item_charge_max(h.item);

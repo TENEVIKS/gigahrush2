@@ -726,11 +726,6 @@ void step_drop_carried(Core& c) {
     for (const Drop& d : drops) drop_carried(reg, d.body, d.dir, kMotorSpeedMps, d.hand);
 }
 
-void step_mob_attack(Core& c) {
-    World& w = world_of(c);
-    mob_attack_step(c.floor.reg, w.grid(), c.floor.layer, tick_of(c), &w.gravity());
-}
-
 void step_projectile(Core& c) {
     projectile_step(
         c.floor.reg, c.tower.pool, c.floor.bus, c.floor.stack, c.floor.layer, kSimDt,
@@ -959,7 +954,6 @@ constexpr FloorStepRow kFloorSteps[] = {
     {"hurl", step_hurl},
     {"swing", step_swing},
     {"drop_carried", step_drop_carried},
-    {"mob_attack", step_mob_attack},
     {"projectile", step_projectile},
     {"charge", step_charge},
     {"combat_carve", step_combat_carve},

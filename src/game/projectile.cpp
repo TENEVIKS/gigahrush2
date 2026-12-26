@@ -35,65 +35,9 @@ float ricochet_steel(CellType mat) {
 }
 
 void spawn_projectile(Registry& reg, const MacroGrid& grid, LayerId layer,
-                      const vec3& from, const vec3& to, float kg,
+                      const vec3& from, const vec3& dir, float kg,
                       float speedMps, Entity source, ActionId action,
-                      std::uint8_t projType, const GravityField* gravity) {
-    if (action >= kActionCount || !vec3_finite(from) || !vec3_finite(to)) return;
-    float speed = (std::isfinite(speedMps) && speedMps >= 1.0f) ? speedMps : 12.0f;
-
-    vec3 up{0.0f, 0.0f, 1.0f};
-    float gMag = 0.0f;
-    const vec3 g = gravity->at(from);
-    const float gLen = length(g);
-    if (std::isfinite(gLen) && gLen > 1e-6f) {
-        up = g * (-1.0f / gLen);
-        gMag = gLen;
-    }
-
-    const vec3 delta{wrap_delta_f(from.x, to.x, kWorldExtent),
-                     wrap_delta_f(from.y, to.y, kWorldExtent),
-                     wrap_delta_f(from.z, to.z, kWorldExtent)};
-    const float dUp = dot(delta, up);
-    const vec3 across = delta - up * dUp;
-    const float flat = length(across);
-
-    const vec3 fwd = (flat >= 1e-3f) ? across * (1.0f / flat)
-                                     : (dUp >= 0.0f ? up : up * -1.0f);
-    // For steep shots (|dUp| > flat), derive flight time from 3D range and
-    // scale horizontal velocity down so vertical speed cannot spike to >2 km/s.
-    const vec3 muzzle = from;
-    const float out = shot_birth(reg, grid, layer, source, muzzle, fwd);
-    const bool steep = std::abs(dUp) > flat;
-    const float dist3 = std::sqrt(flat * flat + dUp * dUp);
-    const float travel = (steep ? dist3 : flat) - out;
-    const float tof = (travel > 0.1f ? travel : 0.1f) / speed;
-    const float vHoriz = steep ? (flat / tof) : speed;
-    const float vUp = dUp / tof + 0.5f * gMag * tof;
-    const vec3 v0 = fwd * vHoriz + up * vUp;
-    if (!vec3_finite(v0)) return;
-
-    Entity e = reg.create();
-    Transform tr;
-    const vec3 launch = v0 * (1.0f / length(v0));
-    tr.pos = wrap_pos(muzzle + launch * shot_birth(reg, grid, layer, source, muzzle, launch),
-                      kWorldExtent);
-    tr.layer = layer;
-    reg.emplace<Transform>(e, tr);
-    reg.emplace<Velocity>(e, Velocity{v0});
-    reg.emplace<Mass>(e, Mass{kg});
-    reg.emplace<AABB>(e, AABB{vec3{0.10f, 0.10f, 0.10f}});
-    // projectile_step owns this entity's motion; keep physics_step off it.
-    reg.emplace<SelfIntegrating>(e);
-    const bool web = static_cast<ProjType>(projType) == ProjType::Web;
-    reg.emplace<Renderable>(e, Renderable{web ? vec3{0.72f, 0.86f, 0.74f}
-                                              : vec3{1.00f, 0.95f, 0.70f}});
-    reg.emplace<Projectile>(e, Projectile{source, kProjTtlMs, projType, action, kNoLight});
-}
-
-void spawn_projectile_dir(Registry& reg, const MacroGrid& grid, LayerId layer,
-                          const vec3& from, const vec3& dir, float kg,
-                          float speedMps, Entity source, ActionId action,
-                          LightId light) {
+                      std::uint8_t projType, LightId light) {
     if (action >= kActionCount || !vec3_finite(from) || !vec3_finite(dir)) return;
     float speed = (std::isfinite(speedMps) && speedMps >= 1.0f) ? speedMps : 12.0f;
     const float len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
@@ -111,11 +55,12 @@ void spawn_projectile_dir(Registry& reg, const MacroGrid& grid, LayerId layer,
                                            dir.z * inv * speed}});
     reg.emplace<Mass>(e, Mass{kg});
     reg.emplace<AABB>(e, AABB{vec3{0.10f, 0.10f, 0.10f}});
+    // projectile_step owns this entity's motion; keep physics_step off it.
     reg.emplace<SelfIntegrating>(e);
-    reg.emplace<Renderable>(e, Renderable{vec3{1.00f, 0.95f, 0.70f}});
-    reg.emplace<Projectile>(
-        e, Projectile{source, kProjTtlMs,
-                      static_cast<std::uint8_t>(ProjType::Bullet), action, light});
+    const bool web = static_cast<ProjType>(projType) == ProjType::Web;
+    reg.emplace<Renderable>(e, Renderable{web ? vec3{0.72f, 0.86f, 0.74f}
+                                              : vec3{1.00f, 0.95f, 0.70f}});
+    reg.emplace<Projectile>(e, Projectile{source, kProjTtlMs, projType, action, light});
 }
 
 Entity spawn_grenade(Registry& reg, LayerId layer, const Frame& at, PropId prop,

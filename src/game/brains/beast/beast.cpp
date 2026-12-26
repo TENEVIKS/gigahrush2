@@ -62,6 +62,10 @@ void sense(BrainCtx& c, BrainSelf& s) {
         brain_aim(c, s, s.body.eye + t.bearing);
         s.words.w[kBeastWordFoeCell] = cell_word(pos + t.bearing);
         s.words.w[kBeastWordFoeTick] = s.tick;
+        const vec3 at = s.body.eye + t.bearing;
+        word_f32_set(s.words, kBeastWordFoeX, at.x);
+        word_f32_set(s.words, kBeastWordFoeY, at.y);
+        word_f32_set(s.words, kBeastWordFoeZ, at.z);
         if (s.body.rooted) return;
         brain_go(c, s, SteerRank::Chase, go_toward(t.bearing, t.bearing, speed));
         return;
@@ -128,11 +132,30 @@ void walk(BrainCtx& c, BrainSelf& s, WordLeg& wt) {
     brain_go(c, s, SteerRank::Walk, go_zone(wt.zone, speed));
 }
 
+// Навес: под каким углом снаряд со скоростью mps долетит до точки to при тяжести g; ложь — не добросить
+bool lob(const vec3& to, float mps, const vec3& g, vec3& aim) {
+    aim = to;
+    const float gm = length(g);
+    if (!(gm > 1e-3f) || !(mps > 0.0f)) return true;
+    const vec3 up = g * (-1.0f / gm);
+    const float y = dot(to, up);
+    const vec3 flat = to - up * y;
+    const float x = length(flat);
+    if (!(x > 1e-3f)) return true;
+    const float v2 = mps * mps;
+    const float disc = v2 * v2 - gm * (gm * x * x + 2.0f * y * v2);
+    if (disc < 0.0f) return false;
+    const vec3 dir = flat * (1.0f / x) + up * ((v2 - std::sqrt(disc)) / (gm * x));
+    aim = dir * (length(to) / length(dir));
+    return true;
+}
+
 // Дальность меряет мозг: замах мимо стоит того же темпа, что попавший. Вблизи — касание, иначе выстрел
 void strike(BrainCtx& c, BrainSelf& s) {
     if (s.claim.what.verb != kVerbStrike) return;
-    vec3 at{0.0f, 0.0f, 0.0f};
-    if (!brain_aimed(c, s, static_cast<std::uint32_t>(kPerceivePeriod), at)) return;
+    if (s.tick - s.words.w[kBeastWordFoeTick] >= static_cast<std::uint32_t>(kPerceivePeriod)) return;
+    const vec3 at{word_f32(s.words, kBeastWordFoeX), word_f32(s.words, kBeastWordFoeY),
+                  word_f32(s.words, kBeastWordFoeZ)};
     const vec3 to = wrap_delta3(s.body.eye, at, kWorldExtent);
     const float d2 = dot(to, to);
     std::uint8_t shot = 0;
@@ -144,8 +167,13 @@ void strike(BrainCtx& c, BrainSelf& s) {
             if (s.sensed.age == 0u) brain_hands(c, s, static_cast<std::uint8_t>(1u << i));
             return;
         }
-        if (h.verb == HandVerb::Shoot && shot == 0 && d2 >= h.nearest * h.nearest)
+        // выстрел идёт по взгляду: выше цели целит мозг, каждый тик, пока держит спуск
+        if (vec3 aim{0.0f, 0.0f, 0.0f};
+            h.verb == HandVerb::Shoot && shot == 0 && d2 >= h.nearest * h.nearest &&
+            lob(to, h.shotMps, s.body.gravity, aim)) {
+            brain_aim(c, s, s.body.eye + aim);
             shot = static_cast<std::uint8_t>(1u << i);
+        }
     }
     if (shot != 0) brain_hands(c, s, shot);
 }

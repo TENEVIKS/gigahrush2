@@ -131,6 +131,8 @@ struct BrainHand {
     ItemId item = kInvalidItem;
     float reach = 0.0f;
     float nearest = 0.0f;
+    // скорость снаряда гнезда, м/с; ноль — гнездо не стреляет
+    float shotMps = 0.0f;
     HandVerb verb = HandVerb::Swing;
     std::uint8_t cell = kBagNone;
     std::uint16_t charge = 0;
