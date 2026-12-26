@@ -9,16 +9,11 @@
 
 #include <algorithm>
 #include <array>
-#include <cfloat>
 #include <cstdio>
-#include <cstring>
 #include <deque>
-#include <filesystem>
 #include <functional>
-#include <system_error>
 
 #include "app/app_floor_io.h"
-#include "app/app_paths.h"
 #include "app/console_ui.h"
 #include "app/hud_ui.h"
 #include "app/save_slot.h"
@@ -31,20 +26,15 @@
 #include "game/container_kind.h"
 #include "game/core.h"
 #include "game/damage.h"
-#include "game/effect.h"
 #include "game/equip.h"
 #include "game/faction.h"
 #include "game/fast_travel.h"
 #include "game/floor_registry.h"
 #include "game/focus.h"
-#include "input/input.h"
 #include "input/keybind.h"
 #include "render/crt_style.h"
-#include "render/gpu_timer.h"
-#include "render/imgui_layer.h"
 #include "render/intro_ui.h"
 #include "render/inventory_ui.h"
-#include "render/vk_renderer.h"
 
 namespace giga::app {
 
@@ -148,201 +138,6 @@ void draw_inventory_modal(AppState& ctx) {
     inventory_ui_draw(ctx.invUi, sides, count, ctx.consoleCtx.deeds);
 }
 
-void draw_elevator_modal(AppState& ctx) {
-    if (ctx.shell.window != UiWindow::Elevator || !ctx.core.floor.reg.valid(ctx.core.floor.player))
-        return;
-    const Transform& et = ctx.core.floor.reg.get<const Transform>(ctx.core.floor.player);
-    const int ecx = wrap_macro(static_cast<int>(et.pos.x / kCellSize));
-    const int ecy = wrap_macro(static_cast<int>(et.pos.y / kCellSize));
-    const int shaft = game::fast_hub_near(ecx, ecy);
-    const ImGuiViewport* vp = ImGui::GetMainViewport();
-    const ImGuiStyle& elevSt = ImGui::GetStyle();
-    const float maxElevW = std::max(300.0f, vp->WorkSize.x - 16.0f);
-    const float maxElevH = std::max(260.0f, vp->WorkSize.y - 16.0f);
-    const float minRouteColW =
-        ImGui::CalcTextSize("[ВЫЗОВ] Эт. 16 · Закрытый корпус").x +
-        elevSt.FramePadding.x * 2.0f + elevSt.WindowPadding.x * 2.0f +
-        elevSt.ScrollbarSize + 18.0f;
-    const float winW = std::min(std::max(820.0f, minRouteColW * 2.15f), maxElevW);
-    const float winH = std::min(580.0f, maxElevH);
-    ImGui::SetNextWindowPos(
-        ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f,
-               vp->WorkPos.y + vp->WorkSize.y * 0.5f),
-        ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
-    ImGui::SetNextWindowSize(ImVec2(winW, winH), ImGuiCond_Appearing);
-    ImGui::SetNextWindowSizeConstraints(
-        ImVec2(std::min(320.0f, maxElevW), std::min(260.0f, maxElevH)),
-        ImVec2(maxElevW, maxElevH));
-
-    static int s_previewFloor = game::kStartFloorNumber;
-    static int s_lastOpenedFloor = -9999;
-    if (s_lastOpenedFloor != ctx.core.floor.number) {
-        s_lastOpenedFloor = ctx.core.floor.number;
-        s_previewFloor = ctx.core.floor.number;
-    }
-
-    bool elevOpen = true;
-    if (ImGui::Begin("ЭВМ-86 · ЛИФТ И ВЫБОР ЭТАЖА###elev_win", &elevOpen,
-                     ImGuiWindowFlags_NoCollapse)) {
-        if (shaft < 0) {
-            ImGui::TextColored(crt::kDanger, "[ВНЕ КАБИНЫ ЛИФТА]");
-            ImGui::TextWrapped(
-                "Встаньте внутрь кабины лифта — на каждом этаже работают "
-                "четыре шахты вертикальной связи.");
-        } else {
-            if (ImFont* hf = gpu::imgui_font_heading()) ImGui::PushFont(hf);
-            ImGui::TextColored(crt::kPhosphor, "ЛИФТ %d  |  ЭТАЖ %d: %s",
-                               shaft, ctx.core.floor.number,
-                               floor_title_for_no(ctx.core.floor.number));
-            if (gpu::imgui_font_heading()) ImGui::PopFont();
-
-            const int cabin = game::fast_hub_at(ecx, ecy);
-            if (cabin < 0)
-                ImGui::TextColored(
-                    crt::kAmber,
-                    "[ПРОЁМ ЗАНЯТ] войдите в кабину — двери не закроются");
-            ImGui::Separator();
-
-            std::array<int, game::kFloorClaimCount> sortedFloors{};
-            std::size_t listedCount = 0u;
-            for (std::size_t i = 0; i < game::kFloorClaimCount; ++i) {
-                const int fno = game::kFloorClaims[i].number;
-                if (ctx.core.tower.registry.module_at(fno) != game::kInvalidModule)
-                    sortedFloors[listedCount++] = fno;
-            }
-            std::sort(sortedFloors.begin(),
-                      sortedFloors.begin() + static_cast<std::ptrdiff_t>(listedCount),
-                      std::greater<int>());
-
-            const int dstDown =
-                game::next_labelled_floor(ctx.core.tower.registry, ctx.core.floor.number, -1);
-            const int dstUp =
-                game::next_labelled_floor(ctx.core.tower.registry, ctx.core.floor.number, +1);
-
-            const auto ride = [&](int floor) {
-                if (cabin < 0 || floor == ctx.core.floor.number) return;
-                if (floor != dstDown && floor != dstUp &&
-                    game::fast_travel_gate(ctx.core.tower.fastTravel, ctx.core.tower.registry, ctx.core.floor.number,
-                                           floor, ecx, ecy, nullptr) !=
-                        game::FastTravelGate::Ok)
-                    return;
-                if (!start_lift_ride(ctx, floor, cabin)) return;
-                ctx.shell.close_window();
-            };
-
-            bool keyNavMoved = false;
-            if (!ImGui::GetIO().WantTextInput && !ImGui::IsAnyItemActive() &&
-                listedCount > 0u) {
-                std::size_t curIdx = 0u;
-                bool foundIdx = false;
-                for (std::size_t i = 0; i < listedCount; ++i) {
-                    if (sortedFloors[i] == s_previewFloor) {
-                        curIdx = i;
-                        foundIdx = true;
-                        break;
-                    }
-                }
-                if (!foundIdx) s_previewFloor = sortedFloors[0];
-                if (ImGui::IsKeyPressed(ImGuiKey_UpArrow, true) ||
-                    ImGui::IsKeyPressed(ImGuiKey_W, true) ||
-                    ImGui::IsKeyPressed(ImGuiKey_GamepadDpadUp, true)) {
-                    curIdx = static_cast<std::size_t>(grid_step(
-                        static_cast<int>(curIdx), 0, -1, 1, static_cast<int>(listedCount)));
-                    s_previewFloor = sortedFloors[curIdx];
-                    keyNavMoved = true;
-                } else if (ImGui::IsKeyPressed(ImGuiKey_DownArrow, true) ||
-                           ImGui::IsKeyPressed(ImGuiKey_S, true) ||
-                           ImGui::IsKeyPressed(ImGuiKey_GamepadDpadDown, true)) {
-                    curIdx = static_cast<std::size_t>(grid_step(
-                        static_cast<int>(curIdx), 0, 1, 1, static_cast<int>(listedCount)));
-                    s_previewFloor = sortedFloors[curIdx];
-                    keyNavMoved = true;
-                } else if (ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
-                           ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false) ||
-                           ImGui::IsKeyPressed(ImGuiKey_GamepadFaceDown, false)) {
-                    ride(s_previewFloor);
-                }
-            }
-
-            if (ImGui::BeginChild("##elev_routes", ImVec2(0.0f, 0.0f), true)) {
-                char downLabel[192];
-                if (dstDown != ctx.core.floor.number)
-                    std::snprintf(downLabel, sizeof downLabel, "▼ ВНИЗ · этаж %d %s##dn", dstDown,
-                                  floor_title_known(ctx, dstDown));
-                else
-                    std::snprintf(downLabel, sizeof downLabel,
-                                  "▼ ВНИЗ (конечная)##dn");
-                downLabel[utf8_fit(downLabel)] = '\0';
-                char upLabel[192];
-                if (dstUp != ctx.core.floor.number)
-                    std::snprintf(upLabel, sizeof upLabel, "▲ ВВЕРХ · этаж %d %s##up", dstUp,
-                                  floor_title_known(ctx, dstUp));
-                else
-                    std::snprintf(upLabel, sizeof upLabel,
-                                  "▲ ВВЕРХ (конечная)##up");
-                upLabel[utf8_fit(upLabel)] = '\0';
-
-                ImGui::BeginDisabled(cabin < 0 || dstDown == ctx.core.floor.number);
-                if (ImGui::Button(downLabel, ImVec2(-FLT_MIN, 0))) ride(dstDown);
-                if (dstDown != ctx.core.floor.number && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                    s_previewFloor = dstDown;
-                ImGui::EndDisabled();
-
-                ImGui::BeginDisabled(cabin < 0 || dstUp == ctx.core.floor.number);
-                if (ImGui::Button(upLabel, ImVec2(-FLT_MIN, 0))) ride(dstUp);
-                if (dstUp != ctx.core.floor.number && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                    s_previewFloor = dstUp;
-                ImGui::EndDisabled();
-
-                ImGui::Separator();
-                ImGui::PushTextWrapPos(0.0f);
-                ImGui::TextColored(crt::kAmber, "ЭТАЖИ СТОЯКА (W/S — выбор, Enter — ехать)");
-                ImGui::PopTextWrapPos();
-
-                for (std::size_t i = 0; i < listedCount; ++i) {
-                    const int f = sortedFloors[i];
-                    const bool isHere = (f == ctx.core.floor.number);
-                    const bool isAdj = (f == dstDown || f == dstUp);
-                    const bool unlocked = isHere || ctx.core.tower.fastTravel.unlocked(f);
-                    const bool isSelected = (f == s_previewFloor);
-                    const char* badge = isHere     ? "[ЗДЕСЬ]"
-                                      : unlocked   ? "[ВЫЗОВ]"
-                                      : isAdj      ? "[СОСЕД]"
-                                                   : "[ЗАКРЫТ]";
-                    char row[224];
-                    std::snprintf(row, sizeof row, "%s%s%s Эт. %d %s##ft%d",
-                                  isSelected ? "> " : "  ",
-                                  f == game::kStartFloorNumber ? "[СТАРТ] " : "",
-                                  badge,
-                                  f, floor_title_known(ctx, f), f);
-                    row[utf8_fit(row)] = '\0';
-                    const bool canJump = !isHere && (unlocked || isAdj) && cabin >= 0;
-                    ImGui::PushStyleColor(
-                        ImGuiCol_Text,
-                        isHere     ? crt::kAmber
-                        : unlocked ? crt::kPhosphor
-                        : isAdj    ? crt::kAmber
-                                   : crt::kMuted);
-                    if (isSelected)
-                        ImGui::PushStyleColor(ImGuiCol_Button, crt::kFrameActive);
-                    ImGui::BeginDisabled(!canJump);
-                    if (ImGui::Button(row, ImVec2(-FLT_MIN, 0))) ride(f);
-                    if (isSelected && keyNavMoved)
-                        ImGui::SetScrollHereY(0.5f);
-                    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
-                        s_previewFloor = f;
-                    ImGui::EndDisabled();
-                    if (isSelected) ImGui::PopStyleColor();
-                    ImGui::PopStyleColor();
-                }
-            }
-            ImGui::EndChild();
-        }
-    }
-    ImGui::End();
-    if (!elevOpen) ctx.shell.close_window();
-}
-
 bool slot_playable(int slot) {
     if (!slot_occupied(slot)) return false;
     SlotMetaInfo sm{};
@@ -360,6 +155,7 @@ struct ShellPage {
 constexpr ShellPage kMenuPage{"##mainmenu", "ГИГАХРУЩ 2", 255, 320.0f};
 constexpr ShellPage kPausePage{"##pausemenu", "", 96, 320.0f};
 constexpr ShellPage kDeathPage{"##death", "", 160, 560.0f};
+constexpr ShellPage kLiftPage{"##lift", "ЛИФТ И ВЫБОР ЭТАЖА", 0, 520.0f};
 
 // deque: строки страницы держат указатели на тексты кадра, вектор при росте их бы сдвинул
 struct PageBook {
@@ -526,6 +322,74 @@ void settings_rows(const AppState& ctx, PageBook& b) {
     b.act("Назад", "page root");
 }
 
+struct LiftSpot {
+    int cx = 0;
+    int cy = 0;
+    int shaft = -1;
+    int cabin = -1;
+};
+
+LiftSpot lift_spot(const AppState& ctx) {
+    const Transform& t = ctx.core.floor.reg.get<const Transform>(ctx.core.floor.player);
+    LiftSpot at;
+    at.cx = wrap_macro(static_cast<int>(t.pos.x / kCellSize));
+    at.cy = wrap_macro(static_cast<int>(t.pos.y / kCellSize));
+    at.shaft = game::fast_hub_near(at.cx, at.cy);
+    at.cabin = game::fast_hub_at(at.cx, at.cy);
+    return at;
+}
+
+void lift_rows(const AppState& ctx, PageBook& b) {
+    const LiftSpot at = lift_spot(ctx);
+    const int here = ctx.core.floor.number;
+    char line[224];
+    if (at.shaft < 0) {
+        b.show("[ВНЕ КАБИНЫ ЛИФТА]", "", GridTone::Mark);
+        b.show("Встаньте внутрь кабины лифта", "");
+        b.act("Закрыть", "menu");
+        return;
+    }
+    std::snprintf(line, sizeof line, "ЛИФТ %d  |  ЭТАЖ %d %s", at.shaft, here,
+                  floor_title_for_no(here));
+    b.show(b.keep(line), "");
+    if (at.cabin < 0)
+        b.show("[ПРОЁМ ЗАНЯТ] войдите в кабину — двери не закроются", "", GridTone::Mark);
+    const int down = game::next_labelled_floor(ctx.core.tower.registry, here, -1);
+    const int up = game::next_labelled_floor(ctx.core.tower.registry, here, +1);
+    const struct {
+        const char* word;
+        int floor;
+    } next[] = {{"▼ ВНИЗ", down}, {"▲ ВВЕРХ", up}};
+    for (const auto& n : next) {
+        if (n.floor == here) std::snprintf(line, sizeof line, "%s (конечная)", n.word);
+        else
+            std::snprintf(line, sizeof line, "%s · этаж %d %s", n.word, n.floor,
+                          floor_title_known(ctx, n.floor));
+        b.act(b.keep(line), b.cmd("ride", n.floor), at.cabin < 0 || n.floor == here);
+    }
+    std::array<int, game::kFloorClaimCount> floors{};
+    std::size_t count = 0;
+    for (std::size_t i = 0; i < game::kFloorClaimCount; ++i) {
+        const int f = game::kFloorClaims[i].number;
+        if (ctx.core.tower.registry.module_at(f) != game::kInvalidModule) floors[count++] = f;
+    }
+    std::sort(floors.begin(), floors.begin() + static_cast<std::ptrdiff_t>(count),
+              std::greater<int>());
+    for (std::size_t i = 0; i < count; ++i) {
+        const int f = floors[i];
+        const bool isHere = f == here;
+        const bool isNext = f == down || f == up;
+        const bool open = isHere || ctx.core.tower.fastTravel.unlocked(f);
+        std::snprintf(line, sizeof line, "%s%s Эт. %d %s",
+                      f == game::kStartFloorNumber ? "[СТАРТ] " : "",
+                      isHere ? "[ЗДЕСЬ]" : open ? "[ВЫЗОВ]" : isNext ? "[СОСЕД]" : "[ЗАКРЫТ]", f,
+                      floor_title_known(ctx, f));
+        b.act(b.keep(line), b.cmd("ride", f), isHere || !(open || isNext) || at.cabin < 0).tone =
+            isHere || (isNext && !open) ? GridTone::Mark : open ? GridTone::Plain : GridTone::Dim;
+    }
+    b.act("Закрыть", "menu");
+}
+
 void run_row(AppState& ctx, const PageRow& r, int at) {
     if (r.deed.verb != game::kVerbNone) {
         ctx.consoleCtx.deeds.push_back(r.deed);
@@ -546,6 +410,15 @@ void draw_page(AppState& ctx, const ShellPage& page, PageBook& b) {
     if (hit.row >= 0) run_row(ctx, b.rows[static_cast<std::size_t>(hit.row)], hit.at);
 }
 
+void draw_lift_page(AppState& ctx) {
+    if (ctx.shell.window != UiWindow::Elevator ||
+        !ctx.core.floor.reg.valid(ctx.core.floor.player))
+        return;
+    PageBook book;
+    lift_rows(ctx, book);
+    draw_page(ctx, kLiftPage, book);
+}
+
 void draw_screens(AppState& ctx) {
     if (ctx.shell.screen == AppScreen::Intro) {
         const ImGuiIO& io = ImGui::GetIO();
@@ -555,12 +428,6 @@ void draw_screens(AppState& ctx) {
             ctx.shell.enter_main_menu();
     }
 
-    const int open = (static_cast<int>(ctx.shell.screen) << 8) | (ctx.shell.menuPage << 1) |
-                     (ctx.shell.menuConfirm != 0 ? 1 : 0);
-    if (open != ctx.pageOpen) {
-        ctx.pageOpen = open;
-        ctx.page.row = 0;
-    }
     if (ctx.rebindCapture >= 0) ctx.page.hold = true;
     PageBook book;
     const bool settings = ctx.shell.menuPage == kMenuSettings;
@@ -612,6 +479,21 @@ void draw_fps_line(const AppState& ctx) {
 
 }
 
+bool lift_ride(AppState& ctx, int floor) {
+    if (!ctx.core.floor.reg.valid(ctx.core.floor.player)) return false;
+    const LiftSpot at = lift_spot(ctx);
+    const int here = ctx.core.floor.number;
+    if (at.cabin < 0 || floor == here) return false;
+    const bool next = floor == game::next_labelled_floor(ctx.core.tower.registry, here, -1) ||
+                      floor == game::next_labelled_floor(ctx.core.tower.registry, here, +1);
+    if (!next && game::fast_travel_gate(ctx.core.tower.fastTravel, ctx.core.tower.registry, here,
+                                        floor, at.cx, at.cy, nullptr) != game::FastTravelGate::Ok)
+        return false;
+    if (!start_lift_ride(ctx, floor, at.cabin)) return false;
+    ctx.shell.close_window();
+    return true;
+}
+
 void draw_game_ui_dispatch(AppState& ctx) {
     if (ctx.shell.screen == AppScreen::Playing) draw_playing_hud(ctx);
     if (ctx.showHud && (ctx.shell.screen == AppScreen::Playing ||
@@ -627,7 +509,14 @@ void draw_game_ui_dispatch(AppState& ctx) {
 
     draw_inventory_modal(ctx);
 
-    draw_elevator_modal(ctx);
+    const int open = (static_cast<int>(ctx.shell.screen) << 16) |
+                     (static_cast<int>(ctx.shell.window) << 8) | (ctx.shell.menuPage << 1) |
+                     (ctx.shell.menuConfirm != 0 ? 1 : 0);
+    if (open != ctx.pageOpen) {
+        ctx.pageOpen = open;
+        ctx.page.row = 0;
+    }
+    draw_lift_page(ctx);
     draw_screens(ctx);
 }
 

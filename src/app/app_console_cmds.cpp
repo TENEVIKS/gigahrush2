@@ -154,6 +154,16 @@ bool cmd_pause(game::ConsoleContext& ctx, int argc, const char* const* argv, cha
     return true;
 }
 
+bool cmd_ride(game::ConsoleContext& ctx, int argc, const char* const* argv, char* out,
+              std::size_t cap) {
+    AppState* app = static_cast<WindowConsole&>(ctx).app;
+    if (app == nullptr || argc < 2) return false;
+    const int floor = std::atoi(argv[1]);
+    if (!lift_ride(*app, floor)) return false;
+    std::snprintf(out, cap, "ride: floor %d", floor);
+    return true;
+}
+
 bool cmd_reincarnate(game::ConsoleContext& ctx, int, const char* const*, char* out,
                      std::size_t cap) {
     AppState* app = static_cast<WindowConsole&>(ctx).app;
@@ -220,6 +230,7 @@ constexpr game::ConsoleCommand kPageCommands[] = {
     {"delslot", "delslot <slot>", "delete a save slot", cmd_delslot, nullptr},
     {"mainmenu", "mainmenu", "leave the run for the main menu", cmd_mainmenu, nullptr},
     {"pause", "pause [0|1]", "stop or resume the world", cmd_pause, nullptr},
+    {"ride", "ride <floor>", "ride the lift from the cabin to the floor", cmd_ride, nullptr},
     {"reincarnate", "reincarnate", "wake up as the next host", cmd_reincarnate, nullptr},
     {"set", "set <key> <value>", "change a setting, as a line of the settings file", cmd_set, nullptr},
     {"turn", "turn <key> <n>", "pick the n-th value of a setting", cmd_turn, nullptr},

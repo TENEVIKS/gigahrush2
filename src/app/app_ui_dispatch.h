@@ -26,6 +26,8 @@ struct AppState;
 
 void draw_game_ui_dispatch(AppState& ctx);
 
+bool lift_ride(AppState& ctx, int floor);
+
 void deed_on(std::vector<game::Deed>& queue, Entity at, game::VerbId verb,
              std::uint32_t amount = 0, std::uint8_t slot = 0);
 template <class Ctx>
