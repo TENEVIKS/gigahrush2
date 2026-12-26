@@ -19,7 +19,7 @@ set(GIGA_BOARD_WORDMANY_CEILING 0)
 set(GIGA_BOARD_STATE_CEILING 2)
 set(GIGA_BOARD_SCRATCH_CEILING 37)
 # Заголовки ядра, которые клиенты включают мимо стыков.
-set(GIGA_BOARD_JOINTS_CEILING 226)
+set(GIGA_BOARD_JOINTS_CEILING 217)
 
 # Гейт source_rules. Комментарии: храповик числа строк в ядре и в оболочке; PER_1024 — доля «одна на 32
 # строки кода», она судит только рост сверх храповика.
@@ -36,7 +36,7 @@ set(GIGA_CORE_PRINTS_CEILING 87)
 set(GIGA_PLACE_COPIES_CEILING 3)
 
 # Гейт isotropy, tools/check_isotropy.py: векторы {0,0,±1} в роли вертикали в ядре и оболочке.
-set(GIGA_ISOTROPY_LITERALS_CEILING 18)
+set(GIGA_ISOTROPY_LITERALS_CEILING 16)
 
 # Гейт docs. Строк AGENTS.md — грубый потолок с запасом; упоминаний доков контента в документах ядра.
 set(GIGA_AGENTS_LINES_CEILING 560)
