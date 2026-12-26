@@ -37,7 +37,6 @@
 #include "game/fast_travel.h"
 #include "game/floor_registry.h"
 #include "game/focus.h"
-#include "game/item_need.h"
 #include "input/input.h"
 #include "input/keybind.h"
 #include "render/crt_style.h"
@@ -88,6 +87,12 @@ const char* floor_title_for_no(int floorNo) {
     return claim ? floor_title_ru(claim->kind) : "";
 }
 
+const char* floor_title_known(const AppState& ctx, int floorNo) {
+    const bool known = floorNo == ctx.core.floor.number ||
+                       ctx.core.tower.fastTravel.unlocked(floorNo);
+    return known ? floor_title_for_no(floorNo) : "";
+}
+
 const char* bind_key_name(const game::KeybindTable& binds, const char* action) {
     const game::KeyBind* kb = binds.find(action);
     const char* name =
@@ -109,17 +114,8 @@ void draw_playing_hud(const AppState& ctx) {
     if (ctx.shell.playing() && ctx.core.floor.reg.valid(ctx.core.floor.player) &&
         ctx.core.floor.layer != kInvalidLayer) {
         if (const char* what = game::focus_prompt(ctx.focus, &ctx.core.floor.reg)) {
-            const game::ItemId need =
-                ctx.focus.valid()
-                    ? game::need_item_of(ctx.core.floor.reg, ctx.focus.entity)
-                    : game::kInvalidItem;
-            if (need != game::kInvalidItem && game::item_valid(need))
-                std::snprintf(interactBuf, sizeof interactBuf, "[%s]  %s (нужен: %s)",
-                              bind_key_name(ctx.binds, "interact"), what,
-                              game::item_name(need));
-            else
-                std::snprintf(interactBuf, sizeof interactBuf, "[%s]  %s",
-                              bind_key_name(ctx.binds, "interact"), what);
+            std::snprintf(interactBuf, sizeof interactBuf, "[%s]  %s",
+                          bind_key_name(ctx.binds, "interact"), what);
             interactBuf[utf8_fit(interactBuf)] = '\0';
             hctx.interactPrompt = interactBuf;
         }
@@ -271,18 +267,16 @@ void draw_elevator_modal(AppState& ctx) {
             if (ImGui::BeginChild("##elev_routes", ImVec2(0.0f, 0.0f), true)) {
                 char downLabel[192];
                 if (dstDown != ctx.core.floor.number)
-                    std::snprintf(downLabel, sizeof downLabel,
-                                  "▼ ВНИЗ · этаж %d (%s)##dn", dstDown,
-                                  floor_title_for_no(dstDown));
+                    std::snprintf(downLabel, sizeof downLabel, "▼ ВНИЗ · этаж %d %s##dn", dstDown,
+                                  floor_title_known(ctx, dstDown));
                 else
                     std::snprintf(downLabel, sizeof downLabel,
                                   "▼ ВНИЗ (конечная)##dn");
                 downLabel[utf8_fit(downLabel)] = '\0';
                 char upLabel[192];
                 if (dstUp != ctx.core.floor.number)
-                    std::snprintf(upLabel, sizeof upLabel,
-                                  "▲ ВВЕРХ · этаж %d (%s)##up", dstUp,
-                                  floor_title_for_no(dstUp));
+                    std::snprintf(upLabel, sizeof upLabel, "▲ ВВЕРХ · этаж %d %s##up", dstUp,
+                                  floor_title_known(ctx, dstUp));
                 else
                     std::snprintf(upLabel, sizeof upLabel,
                                   "▲ ВВЕРХ (конечная)##up");
@@ -316,11 +310,11 @@ void draw_elevator_modal(AppState& ctx) {
                                       : isAdj      ? "[СОСЕД]"
                                                    : "[ЗАКРЫТ]";
                     char row[224];
-                    std::snprintf(row, sizeof row, "%s%s%s Эт. %d · %s##ft%d",
+                    std::snprintf(row, sizeof row, "%s%s%s Эт. %d %s##ft%d",
                                   isSelected ? "> " : "  ",
                                   f == game::kStartFloorNumber ? "[СТАРТ] " : "",
                                   badge,
-                                  f, floor_title_for_no(f), f);
+                                  f, floor_title_known(ctx, f), f);
                     row[utf8_fit(row)] = '\0';
                     const bool canJump = !isHere && (unlocked || isAdj) && cabin >= 0;
                     ImGui::PushStyleColor(
