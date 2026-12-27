@@ -816,36 +816,28 @@ void main() {
     if (!h.ok) {
         float timeSec = ub.timeParams.x;
         vec3 miss = vec3(0.0);
-        if (gMedium.depth > 0.0) {
+        if (gMedium.depth > 0.0)
             miss = shade_medium_and_liquid(miss, gMedium, ro, rd,
                                            gLiqHit && (skip & kSkipRmMed) == 0u,
                                            gLiqT, gLiqN, gGasT, timeSec, skip,
                                            vec3(0.0));
-            if (gMedium.depth > kMediumOpaque) {
-                vec3 pOp = ro + rd * h.t;
-                vec4 clipOp = pc.viewProj * vec4(pOp, 1.0);
-                gl_FragDepth = abs(clipOp.w) > 1e-6
-                                   ? clamp(clipOp.z / clipOp.w, 0.0, 1.0)
-                                   : 1.0;
-                outColor = vec4(eye_encode(miss, pOp, pc.camPos.xyz, pc.fog.x,
-                                           pc.fog.y),
-                                1.0);
-                return;
-            }
-            if (!gGlassHit) miss = display_encode(miss);
-        }
-        if (gGlassHit && (skip & kSkipRmMed) == 0u) {
-            vec3 pGlass = ro + rd * gGlassT;
-            miss = shade_glass(miss, rd, pGlass, gGlassN, gGlassMat, gGlassT,
-                               gGlassDepth, skip);
-            outColor = vec4(eye_encode(miss, pGlass, pc.camPos.xyz, pc.fog.x,
-                                       pc.fog.y),
-                            1.0);
-            gl_FragDepth = 1.0;
-            return;
-        }
-        outColor = vec4(miss, 1.0);
+        bool opaqueMedium = gMedium.depth > kMediumOpaque;
+        vec3 pSeen = ro + rd * h.t;
         gl_FragDepth = 1.0;
+        if (opaqueMedium) {
+            vec4 clipOp = pc.viewProj * vec4(pSeen, 1.0);
+            if (abs(clipOp.w) > 1e-6) gl_FragDepth = clamp(clipOp.z / clipOp.w, 0.0, 1.0);
+        }
+        bool glass = gGlassHit && (skip & kSkipRmMed) == 0u;
+        if (glass) {
+            pSeen = ro + rd * gGlassT;
+            miss = shade_glass(miss, rd, pSeen, gGlassN, gGlassMat, gGlassT,
+                               gGlassDepth, skip);
+        }
+        outColor = vec4(opaqueMedium || glass
+                            ? eye_encode(miss, pSeen, pc.camPos.xyz, pc.fog.x, pc.fog.y)
+                            : display_encode(miss),
+                        1.0);
         return;
     }
 

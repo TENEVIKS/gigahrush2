@@ -2,7 +2,6 @@
 
 #include <array>
 #include <cstdint>
-#include <utility>
 #include <vector>
 
 #include "core/math.h"
@@ -43,7 +42,6 @@ private:
     };
 
     std::vector<game::BakedLight> mobileLightsScratch_;
-    std::vector<std::pair<std::uint32_t, std::uint32_t>> mobileMergeScratch_;
     std::vector<DynLightCandidate> dynCandidatesScratch_;
     std::array<std::uint64_t, 8> prevTopDynKeys_{};
     std::uint32_t prevTopDynCount_ = 0u;

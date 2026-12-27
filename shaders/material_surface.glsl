@@ -72,7 +72,7 @@
 //     при воздухе 1.204: тонет и стелется по полу; diffusion 0.5 = тяжёлый
 //     газ ползёт вдвое медленней воздуха-референса; твёрдость 0:
 //     рассеивается любым касанием карва; свету не преграда; emissive_e3
-//     105 даёт мягкую читаемую дымку в темноте без лишних ламп light_grid
+//     105 даёт мягкую читаемую дымку в темноте
 //  19 asphalt              smooth   asphalt_02               CV 0.1997
 //     AUTHORED: дорожное полотно хрущей: тёмный асфальт с широкими
 //     латками; твёрдость 224 между slab_tan 192 и concrete 256: битум
@@ -99,9 +99,8 @@
 //     материя», первый контент света текучего); электролит ~37% H2SO4:
 //     плотность ~1280 кг/м³, вязкость ~2.5 мПа·с → flow = 1/2.5 = 0.40 по
 //     закону воды, diffusion = flow*0.5; свечение: та же система, что у
-//     неона (emissive/радиус/яркость строки), тусклее вывески: пик лампы
-//     выводит бейк из числа атомов лужи; свет идёт за текущей жидкостью
-//     (долг MediumMatter)
+//     неона, тусклее вывески: пик лампы выводит бейк из числа атомов лужи;
+//     свет идёт за текущей жидкостью (долг MediumMatter)
 //  24 smoke                generic  authored                 CV 0.0000
 //     дым: горячий газ автомата: плотность ~0.6 кг/м³ (воздух 1.204 при
 //     ~300°C: 1.204*288/573): легче воздуха, поднимается тем же законом
@@ -301,7 +300,7 @@
 //     when=detach) меняет строку куска, автомат роняет; вид исходника,
 //     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
 //     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
+//     1000), светится как исходник
 //  65 rubble_glass         smooth   glass_wired_grimy        CV 0.1831
 //     рыхлый двойник строки glass: отрыв (transitions.csv, when=detach)
 //     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
@@ -1126,17 +1125,17 @@ const float kMatEmissive[90] = float[90](
     0.000,  // 13 rust
     0.000,  // 14 rubble
     0.000,  // 15 pipe_metal
-    1.150,  // 16 neon_tube
+    1.500,  // 16 neon_tube
     0.000,  // 17 glass
     0.105,  // 18 toxic_gas
     0.000,  // 19 asphalt
     0.000,  // 20 door_steel
     0.000,  // 21 door_hermetic
     0.000,  // 22 urine
-    0.600,  // 23 acid
+    0.800,  // 23 acid
     0.000,  // 24 smoke
     0.000,  // 25 blood
-    1.500,  // 26 fire
+    1.400,  // 26 fire
     0.000,  // 27 fuel
     0.000,  // 28 tnt
     0.000,  // 29 wood
@@ -1174,7 +1173,7 @@ const float kMatEmissive[90] = float[90](
     0.000,  // 61 rubble_tread
     0.000,  // 62 rubble_rust
     0.000,  // 63 rubble_pipe_metal
-    0.000,  // 64 rubble_neon_tube
+    1.500,  // 64 rubble_neon_tube
     0.000,  // 65 rubble_glass
     0.000,  // 66 rubble_asphalt
     0.000,  // 67 rubble_door_steel
@@ -1271,7 +1270,7 @@ const uint kMatLightPass[90] = uint[90](
     0u,  // 61 rubble_tread
     0u,  // 62 rubble_rust
     0u,  // 63 rubble_pipe_metal
-    0u,  // 64 rubble_neon_tube
+    1u,  // 64 rubble_neon_tube
     0u,  // 65 rubble_glass
     0u,  // 66 rubble_asphalt
     0u,  // 67 rubble_door_steel
@@ -2544,7 +2543,7 @@ const uint kMatDigestFlags[90] = uint[90](
     0u,  // 15 pipe_metal
     4u,  // 16 neon_tube
     0u,  // 17 glass
-    1u,  // 18 toxic_gas
+    5u,  // 18 toxic_gas
     0u,  // 19 asphalt
     0u,  // 20 door_steel
     0u,  // 21 door_hermetic
@@ -2560,7 +2559,7 @@ const uint kMatDigestFlags[90] = uint[90](
     0u,  // 31 ceramic
     0u,  // 32 plastic
     0u,  // 33 tin
-    1u,  // 34 methane
+    5u,  // 34 methane
     1u,  // 35 alcohol
     1u,  // 36 napalm
     0u,  // 37 flesh
@@ -2590,7 +2589,7 @@ const uint kMatDigestFlags[90] = uint[90](
     1u,  // 61 rubble_tread
     1u,  // 62 rubble_rust
     1u,  // 63 rubble_pipe_metal
-    1u,  // 64 rubble_neon_tube
+    5u,  // 64 rubble_neon_tube
     1u,  // 65 rubble_glass
     1u,  // 66 rubble_asphalt
     1u,  // 67 rubble_door_steel
@@ -2615,7 +2614,7 @@ const uint kMatDigestFlags[90] = uint[90](
     1u,  // 86 rubble_asbestos_slate
     1u,  // 87 rubble_white_ceramic_tile
     1u,  // 88 rubble_wallpaper
-    1u   // 89 samosbor_fog
+    5u   // 89 samosbor_fog
 );
 
 const uint kMatHarm[90] = uint[90](

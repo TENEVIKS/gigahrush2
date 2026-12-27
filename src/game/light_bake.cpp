@@ -67,7 +67,7 @@ struct SubLookup {
             pageTab ? pageTab[idx] : SubField<CellType>::kNoPage;
         if (pg == SubField<CellType>::kNoPage) {
             const CellType t = types[idx];
-            if (!material_emits_light(t) || kMatPhase[t] != 0u) return 0;
+            if (!material_emits_light(t) || material_is_medium(t)) return 0;
             if (out) *out = occ;
             return t;
         }
@@ -82,7 +82,7 @@ struct SubLookup {
                 bits &= bits - 1ull;
                 const int b = static_cast<int>(w << 6) + tz;
                 const CellType a = atoms[b];
-                if (!material_emits_light(a) || kMatPhase[a] != 0u) continue;
+                if (!material_emits_light(a) || material_is_medium(a)) continue;
                 m.words[w] |= 1ull << tz;
                 if (first == 0) first = a;
             }
@@ -94,73 +94,41 @@ struct SubLookup {
     CellType mobile_scan(std::uint32_t idx, MobileEmitterCell* out) const {
         const std::uint32_t pg =
             pageTab ? pageTab[idx] : SubField<CellType>::kNoPage;
-        if (pg == SubField<CellType>::kNoPage) {
-            const CellType t = types[idx];
-            if (!material_emits_light(t) || kMatPhase[t] == 0u) return 0;
-            if (out) {
-                out->cell = idx;
-                out->mat = t;
-                out->atoms = static_cast<std::uint16_t>(kSubVoxels);
-                out->sumX =
-                    static_cast<std::uint16_t>(kSubVoxels * (kSubDim - 1) / 2);
-                out->sumY = out->sumX;
-                out->sumZ = out->sumX;
-                out->loX = out->loY = out->loZ = 0;
-                out->hiX = out->hiY = out->hiZ =
-                    static_cast<std::uint8_t>(kSubDim - 1);
-            }
-            return t;
-        }
         const CellType* atoms =
-            pages + static_cast<std::size_t>(pg) * kSubVoxels;
+            pg == SubField<CellType>::kNoPage
+                ? nullptr
+                : pages + static_cast<std::size_t>(pg) * kSubVoxels;
+        const auto shines = [](CellType t) {
+            return material_emits_light(t) && material_is_medium(t);
+        };
+        if (atoms == nullptr && !shines(types[idx])) return 0;
+        const SubMask& occ = masks[idx];
         CellType best = 0;
-        std::uint16_t bestIntensity = 0;
-        std::uint16_t count = 0;
-        std::uint32_t sx = 0, sy = 0, sz = 0;
-        std::uint8_t loX = kSubDim, loY = kSubDim, loZ = kSubDim;
-        std::uint8_t hiX = 0, hiY = 0, hiZ = 0;
+        MobileEmitterCell c;
+        c.cell = idx;
+        c.loX = c.loY = c.loZ = kSubDim;
         for (int b = 0; b < kSubVoxels; ++b) {
-            const CellType a = atoms[b];
-            if (!material_emits_light(a) || kMatPhase[a] == 0u) continue;
-            ++count;
-            const std::uint16_t inten = kMatLightIntensityE3[a];
-            if (best == 0 || inten > bestIntensity) {
-                best = a;
-                bestIntensity = inten;
-            }
-            if (out) {
-                const std::uint8_t x =
-                    static_cast<std::uint8_t>(b & (kSubDim - 1));
-                const std::uint8_t y =
-                    static_cast<std::uint8_t>((b / kSubDim) & (kSubDim - 1));
-                const std::uint8_t z =
-                    static_cast<std::uint8_t>(b / (kSubDim * kSubDim));
-                sx += x;
-                sy += y;
-                sz += z;
-                if (x < loX) loX = x;
-                if (y < loY) loY = y;
-                if (z < loZ) loZ = z;
-                if (x > hiX) hiX = x;
-                if (y > hiY) hiY = y;
-                if (z > hiZ) hiZ = z;
-            }
+            const CellType a = atoms != nullptr ? atoms[b] : types[idx];
+            if (!shines(a)) continue;
+            // выбитое твёрдое снимает бит маски, а вещество в странице остаётся прежним
+            if (kMatPhase[a] == 0u && !occ.test(b)) continue;
+            if (best == 0 || kMatEmissiveE3[a] > kMatEmissiveE3[best]) best = a;
+            const std::uint8_t x = static_cast<std::uint8_t>(b & (kSubDim - 1));
+            const std::uint8_t y = static_cast<std::uint8_t>((b / kSubDim) & (kSubDim - 1));
+            const std::uint8_t z = static_cast<std::uint8_t>(b / (kSubDim * kSubDim));
+            ++c.atoms;
+            c.sumX = static_cast<std::uint16_t>(c.sumX + x);
+            c.sumY = static_cast<std::uint16_t>(c.sumY + y);
+            c.sumZ = static_cast<std::uint16_t>(c.sumZ + z);
+            c.loX = std::min(c.loX, x);
+            c.loY = std::min(c.loY, y);
+            c.loZ = std::min(c.loZ, z);
+            c.hiX = std::max(c.hiX, x);
+            c.hiY = std::max(c.hiY, y);
+            c.hiZ = std::max(c.hiZ, z);
         }
-        if (count == 0) return 0;
-        if (out) {
-            out->cell = idx;
-            out->mat = best;
-            out->atoms = count;
-            out->sumX = static_cast<std::uint16_t>(sx);
-            out->sumY = static_cast<std::uint16_t>(sy);
-            out->sumZ = static_cast<std::uint16_t>(sz);
-            out->loX = loX;
-            out->loY = loY;
-            out->loZ = loZ;
-            out->hiX = hiX;
-            out->hiY = hiY;
-            out->hiZ = hiZ;
-        }
+        c.mat = best;
+        if (best != 0 && out) *out = c;
         return best;
     }
 
@@ -172,6 +140,17 @@ struct SubLookup {
                      static_cast<std::size_t>(bit)];
     }
 };
+
+// N/r² = 1/(r/√N)²: у куска в N полных клеток тот же пик, что у одной, а дальность в √N раз больше;
+// 5,5 м — наименьшие квадраты по трём прежним строкам: кислота 4 м при 0,8, огонь 6 при 1,4, неон 8 при 1,5
+constexpr float kGlowReachM = 5.5f;
+// 4 клетки = 8 м: туман на весь зал — десятки источников, а не сотни
+constexpr int kGlowBlockShift = 2;
+
+float glow_of(CellType t) { return static_cast<float>(kMatEmissiveE3[t]) * 0.001f; }
+float glow_reach_m(CellType t, float cubes) {
+    return kGlowReachM * std::sqrt(glow_of(t) * cubes);
+}
 
 inline bool same_mask(const SubMask& a, const SubMask& b) {
     return std::memcmp(a.words, b.words, sizeof(a.words)) == 0;
@@ -197,16 +176,10 @@ BakedLight make_cluster_light(CellType mat, std::uint32_t atomCount,
                     static_cast<float>(spanZ) * 0.5f * kVoxelSize};
     const float halfDiag =
         std::sqrt(half.x * half.x + half.y * half.y + half.z * half.z);
-    const float tableR =
-        static_cast<float>(kMatLightRadiusMm[mat]) * 0.001f;
-    l.radiusM = tableR + halfDiag;
+    l.radiusM = halfDiag + glow_reach_m(mat, static_cast<float>(atomCount) /
+                                                 static_cast<float>(kSubVoxels));
     l.color = display_to_linear(vec3{kMatAlbedoR[mat], kMatAlbedoG[mat], kMatAlbedoB[mat]});
-    const float r1 = tableR + std::sqrt(3.0f) * (kCellSize * 0.5f);
-    const float rr = l.radiusM > 1e-6f ? (r1 / l.radiusM) : 0.0f;
-    l.intensity = static_cast<float>(kMatLightIntensityE3[mat]) * 0.001f *
-                  (static_cast<float>(atomCount) /
-                   static_cast<float>(kSubVoxels)) *
-                  rr * rr * rr;
+    l.intensity = glow_of(mat);
     l.id = id;
     return l;
 }
@@ -539,6 +512,7 @@ void collect_mobile_emitter_lights(const MobileEmitterField& f,
          !std::isfinite(cullCenter.z) || !std::isfinite(cullRadiusM)))
         return;
 
+    constexpr int kBlockCells = 1 << kGlowBlockShift;
     constexpr std::size_t kCap = kMaxMobileLightClusters;
     constexpr std::size_t kHashSize = 1024;
     static_assert((kHashSize & (kHashSize - 1)) == 0);
@@ -576,15 +550,15 @@ void collect_mobile_emitter_lights(const MobileEmitterField& f,
             const float dz = wrap_delta_f(cullCenter.z, czM, kWorldExtent);
             const float reach =
                 cullRadiusM +
-                static_cast<float>(kMatLightRadiusMm[e.mat]) * 0.001f +
-                kCellSize;
+                glow_reach_m(e.mat, kBlockCells * kBlockCells * kBlockCells) +
+                kBlockCells * kCellSize;
             if (dx * dx + dy * dy + dz * dz > reach * reach) continue;
         }
 
         static_assert(kMacroDim == 128, "blockIdx packs 6 bits per axis");
-        const std::uint32_t bx = static_cast<std::uint32_t>(cx >> 1);
-        const std::uint32_t by = static_cast<std::uint32_t>(cy >> 1);
-        const std::uint32_t bz = static_cast<std::uint32_t>(cz >> 1);
+        const std::uint32_t bx = static_cast<std::uint32_t>(cx >> kGlowBlockShift);
+        const std::uint32_t by = static_cast<std::uint32_t>(cy >> kGlowBlockShift);
+        const std::uint32_t bz = static_cast<std::uint32_t>(cz >> kGlowBlockShift);
         const std::uint32_t blockIdx = bx | (by << 6) | (bz << 12);
         const std::uint64_t key =
             (static_cast<std::uint64_t>(blockIdx) << 16) | e.mat;

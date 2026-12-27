@@ -192,87 +192,12 @@ void LightBridgeState::collect_scene_lights(gpu::GpuLightGrid& grid,
         mobileLightsScratch_.clear();
         game::collect_mobile_emitter_lights(lights.mobile, camPos,
                                             kFogRadius, mobileLightsScratch_);
-        if (mobileLightsScratch_.size() > 12u) {
-            mobileMergeScratch_.clear();
-            mobileMergeScratch_.reserve(mobileLightsScratch_.size());
-            auto q5 = [](float v) noexcept -> std::uint32_t {
-                return static_cast<std::uint32_t>(
-                    std::clamp(v, 0.0f, 1.0f) * 31.0f + 0.5f) & 31u;
-            };
-            for (std::uint32_t i = 0; i < mobileLightsScratch_.size(); ++i) {
-                const game::BakedLight& ml = mobileLightsScratch_[i];
-                const std::uint32_t sx =
-                    static_cast<std::uint32_t>(
-                        static_cast<int>(std::floor(ml.pos.x * 0.125f))) & 31u;
-                const std::uint32_t sy =
-                    static_cast<std::uint32_t>(
-                        static_cast<int>(std::floor(ml.pos.y * 0.125f))) & 31u;
-                const std::uint32_t sz =
-                    static_cast<std::uint32_t>(
-                        static_cast<int>(std::floor(ml.pos.z * 0.125f))) & 31u;
-                const std::uint32_t colKey =
-                    q5(ml.color.x) | (q5(ml.color.y) << 5u) |
-                    (q5(ml.color.z) << 10u);
-                const std::uint32_t cellKey =
-                    sx | (sy << 5u) | (sz << 10u) | (colKey << 15u);
-                mobileMergeScratch_.emplace_back(cellKey, i);
-            }
-            std::sort(mobileMergeScratch_.begin(), mobileMergeScratch_.end());
-            std::size_t run = 0;
-            while (run < mobileMergeScratch_.size()) {
-                const std::uint32_t key0 = mobileMergeScratch_[run].first;
-                const game::BakedLight& first =
-                    mobileLightsScratch_[mobileMergeScratch_[run].second];
-                vec3 sumDelta{0.0f, 0.0f, 0.0f};
-                vec3 sumCol{0.0f, 0.0f, 0.0f};
-                float sumW = 0.0f;
-                float maxI = 0.0f;
-                float maxR = 0.0f;
-                float maxSpan2 = 0.0f;
-                std::uint32_t minId = first.id;
-                std::uint32_t count = 0u;
-                while (run < mobileMergeScratch_.size() &&
-                       mobileMergeScratch_[run].first == key0) {
-                    const game::BakedLight& ml =
-                        mobileLightsScratch_[mobileMergeScratch_[run].second];
-                    const vec3 d = wrap_delta3(first.pos, ml.pos, kWorldExtent);
-                    const float w = std::max(ml.intensity, 0.01f);
-                    sumDelta += d * w;
-                    sumCol += ml.color * w;
-                    sumW += w;
-                    if (ml.intensity > maxI) maxI = ml.intensity;
-                    if (ml.radiusM > maxR) maxR = ml.radiusM;
-                    const float span2 = dot(d, d);
-                    if (span2 > maxSpan2) maxSpan2 = span2;
-                    if (ml.id < minId) minId = ml.id;
-                    ++count;
-                    ++run;
-                }
-                const float invW = sumW > 0.0f ? (1.0f / sumW) : 0.0f;
-                const vec3 pos = wrap_pos(first.pos + sumDelta * invW, kWorldExtent);
-                const vec3 col = sumCol * invW;
-                const float radiusM =
-                    std::min(maxR + 0.5f * std::sqrt(maxSpan2), 18.0f);
-                const float boost =
-                    count > 1u
-                        ? std::min(1.0f + 0.14f * std::log2(static_cast<float>(count)),
-                                   1.45f)
-                        : 1.0f;
-                const float intensity = maxI * boost;
-                float d2 = 0.0f;
-                if (!light_reaches_view(pos, radiusM, d2)) continue;
-                const std::uint64_t key =
-                    (3ull << 56u) | static_cast<std::uint64_t>(minId);
-                push_dyn(3u, key, pos, radiusM, col, intensity, d2);
-            }
-        } else {
-            for (const game::BakedLight& ml : mobileLightsScratch_) {
-                float d2 = 0.0f;
-                if (!light_reaches_view(ml.pos, ml.radiusM, d2)) continue;
-                const std::uint64_t key =
-                    (3ull << 56u) | static_cast<std::uint64_t>(ml.id);
-                push_dyn(3u, key, ml.pos, ml.radiusM, ml.color, ml.intensity, d2);
-            }
+        for (const game::BakedLight& ml : mobileLightsScratch_) {
+            float d2 = 0.0f;
+            if (!light_reaches_view(ml.pos, ml.radiusM, d2)) continue;
+            const std::uint64_t key =
+                (3ull << 56u) | static_cast<std::uint64_t>(ml.id);
+            push_dyn(3u, key, ml.pos, ml.radiusM, ml.color, ml.intensity, d2);
         }
     }
 

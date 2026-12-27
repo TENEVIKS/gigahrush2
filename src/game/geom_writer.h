@@ -10,8 +10,8 @@ namespace giga::game {
 
 constexpr bool material_mobile_emitter_any() {
     for (std::size_t t = 1; t < kMatCount; ++t)
-        if (kMatPhase[t] != 0u && kMatLightRadiusMm[t] != 0 &&
-            kMatLightIntensityE3[t] != 0)
+        if (material_is_medium(static_cast<CellType>(t)) &&
+            material_emits_light(static_cast<CellType>(t)))
             return true;
     return false;
 }

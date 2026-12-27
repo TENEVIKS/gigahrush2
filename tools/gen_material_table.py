@@ -212,8 +212,6 @@ def main():
             "density": fnum(r, "density_kg_m3", i, 0),
             "chip_mps": fnum(r, "chip_mps", i, 0.0, 1000.0),
             "emissive_e3": int(fnum(r, "emissive_e3", i, 0, 4000)),
-            "light_radius_mm": int(fnum(r, "light_radius_mm", i, 0, 65535)),
-            "light_intensity_e3": int(fnum(r, "light_intensity_e3", i, 0, 65535)),
             "phase": r["phase"].strip(),
             "flow": fnum(r, "flow", i, 0, 1),
             "diffusion": fnum(r, "diffusion", i, 0, 1),
@@ -253,15 +251,12 @@ def main():
                 % (i, r["name"], mats[-1]["chip_mps"]))
         # Скорость продуктов взрыва, м/с: энергия наполнения ½·m·v², импульс m·v
         mats[-1]["blast_mps"] = fnum(r, "blast_mps", i, 0.0, 10000.0)
-        if (mats[-1]["light_radius_mm"] == 0) != (mats[-1]["light_intensity_e3"] == 0):
-            die("row %d (%s): light_radius_mm and light_intensity_e3 must be "
-                "both zero or both set" % (i, r["name"]))
         # ПРОЗРАЧНОСТЬ ДЛЯ СВЕТА:
         # колонка light_transparent руками ставится только стеклу; воздух и
         # эмиттеры прозрачны ПО ПОСТРОЕНИЮ (эмиттер не преграда своему свету,
         # воздух не преграда ничему) — их значение ВЫВОДИТСЯ, не назначается.
         mats[-1]["light_pass"] = 1 if (i == 0 or
-                                       mats[-1]["light_radius_mm"] != 0 or
+                                       mats[-1]["emissive_e3"] != 0 or
                                        mats[-1]["light_transparent"]) else 0
         # Label and parameters must not be able to disagree (CANON S16.2): the
         # gameplay label promises behaviour the movement parameters deliver.
@@ -490,7 +485,7 @@ inline MatPhase material_phase(CellType t) {
 // воздух. ЕДИНСТВЕННАЯ выписка закона: класс-байт 3 зеркала
 // (render/voxel_mirror.cpp), агностичный карв (world/destruct.cpp) и
 // GPU-двойник (shaders/medium_sim.comp, mobile()) обязаны совпадать с ней.
-inline bool material_is_medium(CellType t) {
+constexpr bool material_is_medium(CellType t) {
     return t != 0 && t < kMatCount &&
            (kMatFlow[t] > 0.0f || kMatDiffusion[t] > 0.0f);
 }
@@ -513,16 +508,10 @@ inline CellType material_detach_product(CellType t) {
     return t < kMatCount ? kMatDetachProduct[t] : t;
 }
 
-// СВЕТОМАТЕРИАЛЫ: light_radius_mm != 0 — ячейки этого
-// материала излучают; бейк этажа кластеризует их в статические эмиттеры
-// (game/light_bake.h). Цвет источника = альбедо материала, переведённое в
-// линейный (core/colour.h): нарисованный неон светит тем цветом, каким
-// покрашен. Единицы — мм и x1000, как в data/lights.csv.
-inline constexpr std::uint16_t kMatLightRadiusMm[kMatCount] = {
-%(light_radius)s};
-
-inline constexpr std::uint16_t kMatLightIntensityE3[kMatCount] = {
-%(light_intensity)s};
+// СВЕЧЕНИЕ, x1000: одно число и у вида поверхности, и у света вокруг неё;
+// силу и дальность источника выводит game/light_bake.cpp, цвет — альбедо.
+inline constexpr std::uint16_t kMatEmissiveE3[kMatCount] = {
+%(emissive)s};
 
 // Альбедо строки как записано — дисплейное; свет и тень переводят его в
 // линейный один раз (core/colour.h, GIGA_GAMMA).
@@ -533,8 +522,8 @@ inline constexpr float kMatAlbedoG[kMatCount] = {
 inline constexpr float kMatAlbedoB[kMatCount] = {
 %(albedo_b)s};
 
-inline bool material_emits_light(CellType t) {
-    return t < kMatCount && kMatLightRadiusMm[t] != 0 && kMatLightIntensityE3[t] != 0;
+constexpr bool material_emits_light(CellType t) {
+    return t < kMatCount && kMatEmissiveE3[t] != 0;
 }
 
 // ПРОЗРАЧНОСТЬ ДЛЯ СВЕТА (data/materials.csv light_transparent): теневой луч и бейк видимости прощают
@@ -620,8 +609,7 @@ inline std::uint16_t material_sight_att_e3(CellType t) {
             "phase": elements(["%d" % PHASE[m["phase"]] for m in mats], names),
             "flow": elements(["%.3ff" % m["flow"] for m in mats], names),
             "diffusion": elements(["%.3ff" % m["diffusion"] for m in mats], names),
-            "light_radius": elements(["%d" % m["light_radius_mm"] for m in mats], names),
-            "light_intensity": elements(["%d" % m["light_intensity_e3"] for m in mats], names),
+            "emissive": elements(["%d" % m["emissive_e3"] for m in mats], names),
             "light_pass": elements(["%d" % m["light_pass"] for m in mats], names),
             "dmg_channel": elements(["%d" % m["dmg_channel"] for m in mats], names),
             "dmg_mhps": elements(["%du" % dmg_mhps(m) for m in mats], names),
@@ -940,7 +928,7 @@ inline constexpr int kTextureSetCount = %d;
             if m["id"] != 0 and (lit3(m["flow"]) > 0.0 or
                                  lit3(m["diffusion"]) > 0.0):
                 f |= 1
-            if m["light_radius_mm"] != 0 and m["light_intensity_e3"] != 0:
+            if m["emissive_e3"] != 0:
                 f |= 4
             return f
         fh.write("// Флаги разбора страницы для пака шва: бит 0 — подвижное\n"

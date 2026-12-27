@@ -523,7 +523,7 @@ inline MatPhase material_phase(CellType t) {
 // воздух. ЕДИНСТВЕННАЯ выписка закона: класс-байт 3 зеркала
 // (render/voxel_mirror.cpp), агностичный карв (world/destruct.cpp) и
 // GPU-двойник (shaders/medium_sim.comp, mobile()) обязаны совпадать с ней.
-inline bool material_is_medium(CellType t) {
+constexpr bool material_is_medium(CellType t) {
     return t != 0 && t < kMatCount &&
            (kMatFlow[t] > 0.0f || kMatDiffusion[t] > 0.0f);
 }
@@ -636,105 +636,9 @@ inline CellType material_detach_product(CellType t) {
     return t < kMatCount ? kMatDetachProduct[t] : t;
 }
 
-// СВЕТОМАТЕРИАЛЫ: light_radius_mm != 0 — ячейки этого
-// материала излучают; бейк этажа кластеризует их в статические эмиттеры
-// (game/light_bake.h). Цвет источника = альбедо материала, переведённое в
-// линейный (core/colour.h): нарисованный неон светит тем цветом, каким
-// покрашен. Единицы — мм и x1000, как в data/lights.csv.
-inline constexpr std::uint16_t kMatLightRadiusMm[kMatCount] = {
-    0   ,  //  0 air
-    0   ,  //  1 concrete
-    0   ,  //  2 soil
-    0   ,  //  3 water
-    0   ,  //  4 slab_tan
-    0   ,  //  5 door
-    0   ,  //  6 hub_pad
-    0   ,  //  7 plaster
-    0   ,  //  8 parquet
-    0   ,  //  9 shop_shutter
-    0   ,  // 10 lino
-    0   ,  // 11 factory_wall
-    0   ,  // 12 tread
-    0   ,  // 13 rust
-    0   ,  // 14 rubble
-    0   ,  // 15 pipe_metal
-    8000,  // 16 neon_tube
-    0   ,  // 17 glass
-    0   ,  // 18 toxic_gas
-    0   ,  // 19 asphalt
-    0   ,  // 20 door_steel
-    0   ,  // 21 door_hermetic
-    0   ,  // 22 urine
-    4000,  // 23 acid
-    0   ,  // 24 smoke
-    0   ,  // 25 blood
-    6000,  // 26 fire
-    0   ,  // 27 fuel
-    0   ,  // 28 tnt
-    0   ,  // 29 wood
-    0   ,  // 30 fabric
-    0   ,  // 31 ceramic
-    0   ,  // 32 plastic
-    0   ,  // 33 tin
-    0   ,  // 34 methane
-    0   ,  // 35 alcohol
-    0   ,  // 36 napalm
-    0   ,  // 37 flesh
-    0   ,  // 38 rubber
-    0   ,  // 39 skin
-    0   ,  // 40 brick
-    0   ,  // 41 terrazzo
-    0   ,  // 42 dirty_concrete
-    0   ,  // 43 ceramic_tile
-    0   ,  // 44 burlap
-    0   ,  // 45 painted_concrete
-    0   ,  // 46 painted_wood
-    0   ,  // 47 rubber_floor
-    0   ,  // 48 asbestos_slate
-    0   ,  // 49 white_ceramic_tile
-    0   ,  // 50 wallpaper
-    0   ,  // 51 rubble_concrete
-    0   ,  // 52 rubble_soil
-    0   ,  // 53 rubble_slab_tan
-    0   ,  // 54 rubble_door
-    0   ,  // 55 rubble_hub_pad
-    0   ,  // 56 rubble_plaster
-    0   ,  // 57 rubble_parquet
-    0   ,  // 58 rubble_shop_shutter
-    0   ,  // 59 rubble_lino
-    0   ,  // 60 rubble_factory_wall
-    0   ,  // 61 rubble_tread
-    0   ,  // 62 rubble_rust
-    0   ,  // 63 rubble_pipe_metal
-    0   ,  // 64 rubble_neon_tube
-    0   ,  // 65 rubble_glass
-    0   ,  // 66 rubble_asphalt
-    0   ,  // 67 rubble_door_steel
-    0   ,  // 68 rubble_door_hermetic
-    0   ,  // 69 rubble_tnt
-    0   ,  // 70 rubble_wood
-    0   ,  // 71 rubble_fabric
-    0   ,  // 72 rubble_ceramic
-    0   ,  // 73 rubble_plastic
-    0   ,  // 74 rubble_tin
-    0   ,  // 75 rubble_flesh
-    0   ,  // 76 rubble_rubber
-    0   ,  // 77 rubble_skin
-    0   ,  // 78 rubble_brick
-    0   ,  // 79 rubble_terrazzo
-    0   ,  // 80 rubble_dirty_concrete
-    0   ,  // 81 rubble_ceramic_tile
-    0   ,  // 82 rubble_burlap
-    0   ,  // 83 rubble_painted_concrete
-    0   ,  // 84 rubble_painted_wood
-    0   ,  // 85 rubble_rubber_floor
-    0   ,  // 86 rubble_asbestos_slate
-    0   ,  // 87 rubble_white_ceramic_tile
-    0   ,  // 88 rubble_wallpaper
-    0      // 89 samosbor_fog
-};
-
-inline constexpr std::uint16_t kMatLightIntensityE3[kMatCount] = {
+// СВЕЧЕНИЕ, x1000: одно число и у вида поверхности, и у света вокруг неё;
+// силу и дальность источника выводит game/light_bake.cpp, цвет — альбедо.
+inline constexpr std::uint16_t kMatEmissiveE3[kMatCount] = {
     0   ,  //  0 air
     0   ,  //  1 concrete
     0   ,  //  2 soil
@@ -753,7 +657,7 @@ inline constexpr std::uint16_t kMatLightIntensityE3[kMatCount] = {
     0   ,  // 15 pipe_metal
     1500,  // 16 neon_tube
     0   ,  // 17 glass
-    0   ,  // 18 toxic_gas
+    105 ,  // 18 toxic_gas
     0   ,  // 19 asphalt
     0   ,  // 20 door_steel
     0   ,  // 21 door_hermetic
@@ -769,7 +673,7 @@ inline constexpr std::uint16_t kMatLightIntensityE3[kMatCount] = {
     0   ,  // 31 ceramic
     0   ,  // 32 plastic
     0   ,  // 33 tin
-    0   ,  // 34 methane
+    75  ,  // 34 methane
     0   ,  // 35 alcohol
     0   ,  // 36 napalm
     0   ,  // 37 flesh
@@ -799,7 +703,7 @@ inline constexpr std::uint16_t kMatLightIntensityE3[kMatCount] = {
     0   ,  // 61 rubble_tread
     0   ,  // 62 rubble_rust
     0   ,  // 63 rubble_pipe_metal
-    0   ,  // 64 rubble_neon_tube
+    1500,  // 64 rubble_neon_tube
     0   ,  // 65 rubble_glass
     0   ,  // 66 rubble_asphalt
     0   ,  // 67 rubble_door_steel
@@ -824,7 +728,7 @@ inline constexpr std::uint16_t kMatLightIntensityE3[kMatCount] = {
     0   ,  // 86 rubble_asbestos_slate
     0   ,  // 87 rubble_white_ceramic_tile
     0   ,  // 88 rubble_wallpaper
-    0      // 89 samosbor_fog
+    140    // 89 samosbor_fog
 };
 
 // Альбедо строки как записано — дисплейное; свет и тень переводят его в
@@ -1106,8 +1010,8 @@ inline constexpr float kMatAlbedoB[kMatCount] = {
     0.620f   // 89 samosbor_fog
 };
 
-inline bool material_emits_light(CellType t) {
-    return t < kMatCount && kMatLightRadiusMm[t] != 0 && kMatLightIntensityE3[t] != 0;
+constexpr bool material_emits_light(CellType t) {
+    return t < kMatCount && kMatEmissiveE3[t] != 0;
 }
 
 // ПРОЗРАЧНОСТЬ ДЛЯ СВЕТА (data/materials.csv light_transparent): теневой луч и бейк видимости прощают
@@ -1181,7 +1085,7 @@ inline constexpr std::uint8_t kMatLightPass[kMatCount] = {
     0,  // 61 rubble_tread
     0,  // 62 rubble_rust
     0,  // 63 rubble_pipe_metal
-    0,  // 64 rubble_neon_tube
+    1,  // 64 rubble_neon_tube
     0,  // 65 rubble_glass
     0,  // 66 rubble_asphalt
     0,  // 67 rubble_door_steel
