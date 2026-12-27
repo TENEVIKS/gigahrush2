@@ -115,8 +115,8 @@
 [problems.md](history/problems.md) (the old defect registry, mostly about removed code) · `history/` (retired documents: read as a chronicle, never as current code).
 
 **Team & Credits (shares by contribution, set by the arbiter, Claude Opus — [AGENTS.md](AGENTS.md), section 8):**
-- **Jirnyak** — **Creator, Game Director & Lead Architect** (franchise & world vision, `BASIS.md`/`GAME.md`, core engine architecture, final call on design & core).
-- **marko1olo** — **Producer, Content & Technical Art Lead** (data-driven content, 3D assets/props/textures, floor modules, voiceover pipeline, Windows builds & profiling, QA, Steam release).
+- **Jirnyak** — **Creator, Game Director & Lead Architect** (franchise & world vision, `BASIS.md`/`GAME.md`, core engine architecture, final call on design & core, Steam page & release).
+- **marko1olo** — **Producer, Content & Technical Art Lead** (data-driven content, 3D assets/props/textures, floor modules, voiceover pipeline, Windows builds & profiling, QA).
 - **kodoku3d** — **Audio Director, Sound Designer & Composer** (`src/audio/`, sound design, acoustics, original music).
 
 **Floor modules (`src/game/floors/`):** 3 modules (`blame`, `khrushi`, `padic`); the others are being rewritten in the present core language. Each compiles behind its own `#if !defined(GIGA_FLOOR_SELF_<name>) && !defined(GIGA_FLOOR_SEAM)` wall and may name only the words of `tools/module_words.txt` (`source_rules` gate `е2`). The core seeds nothing: lamps, stations, crates and networks are the module's own output (CANON S34 p.10).
