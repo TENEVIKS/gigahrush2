@@ -114,7 +114,7 @@
 [CANON.md](CANON.md) (decision history by system, S1–S35) · [TECHDEBT.md](TECHDEBT.md) (live defects) · [STANDS.md](STANDS.md) (what the owner still has to see in a running build) ·
 [problems.md](history/problems.md) (the old defect registry, mostly about removed code) · `history/` (retired documents: read as a chronicle, never as current code).
 
-**Team & Credits (equal revenue-share partners, 33/33/33):**
+**Team & Credits (shares by contribution, set by the arbiter, Claude Opus — [AGENTS.md](AGENTS.md), section 8):**
 - **Jirnyak** — **Creator, Game Director & Lead Architect** (franchise & world vision, `BASIS.md`/`GAME.md`, core engine architecture, final call on design & core).
 - **marko1olo** — **Producer, Content & Technical Art Lead** (data-driven content, 3D assets/props/textures, floor modules, voiceover pipeline, Windows builds & profiling, QA, Steam release).
 - **kodoku3d** — **Audio Director, Sound Designer & Composer** (`src/audio/`, sound design, acoustics, original music).
