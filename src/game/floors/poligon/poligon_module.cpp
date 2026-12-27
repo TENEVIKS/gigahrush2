@@ -19,8 +19,18 @@ constexpr int kHallY1 = 70;
 constexpr int kLaneY0 = 60;
 constexpr int kLaneY1 = 63;
 constexpr int kBayStep = 6;
+constexpr int kWayX0 = kHallX1 + 1;
+constexpr int kWayX1 = 82;
+constexpr int kWayY1 = 76;
+constexpr int kLiftX = 80;
 constexpr int kTankSide = 16;
 constexpr int kTankTall = 14;
+
+constexpr bool on_way(int x, int y) {
+    const bool link = x < kWayX1 && y > kLaneY0 && y < kLaneY1;
+    const bool run = x > kLiftX - 2 && x < kWayX1 && y > kLaneY0;
+    return link || run;
+}
 
 constexpr int bay_x(int i) { return kHallX0 + 1 + i * kBayStep; }
 
@@ -89,6 +99,10 @@ void generate_poligon_floor(World& world, int, std::uint32_t) {
                 const bool rib = !lane && (x - kHallX0) % kBayStep == 0;
                 if ((edge && !gate) || back || rib) put_cell(g, sm, x, y, z, wall);
             }
+    for (int z = kFloorZ + 1; z < kCeilZ; ++z)
+        for (int y = kLaneY0; y <= kWayY1; ++y)
+            for (int x = kWayX0; x <= kWayX1; ++x)
+                if (!on_way(x, y)) put_cell(g, sm, x, y, z, wall);
 }
 
 std::uint32_t poligon_doorways(int, std::uint32_t, std::vector<Doorway>&) { return 0; }
@@ -97,19 +111,24 @@ std::uint32_t poligon_rooms(int, std::uint32_t, FloorRooms&) { return 0; }
 
 std::uint32_t poligon_place(const FloorPlaceCtx& ctx) {
     std::uint32_t n = 0;
-    for (const int cx : {kHallX0 + 1, kHallX1 - 1}) {
+    const auto hang = [&](int cx, int cy, LightId light) {
         SubVoxelAnchor a;
         a.cx = cx;
-        a.cy = kLaneY0 + 2;
+        a.cy = cy;
         a.cz = kCeilZ;
-        a.subX = a.subY = 4;
+        a.subX = 4;
         a.face = anchor_face_pack(2, -1);
         a.seat.dz = -20;
         const Entity e = put_prop(ctx.reg, ctx.layer, PropId::BareBulb, a);
-        if (e == entt::null) continue;
-        attach_prop_light(ctx.reg, e, light_row("duty_lantern"));
+        if (e == entt::null) return;
+        attach_prop_light(ctx.reg, e, light);
         ++n;
-    }
+    };
+    const int mid = kLaneY0 + 2;
+    hang(kHallX0 + 1, mid, light_row("duty_lantern"));
+    hang(kHallX1 - 1, mid, light_row("duty_lantern"));
+    hang(kWayX0 + 1, mid, light_row("bare_bulb"));
+    for (int y = kLaneY1 + 1; y <= kWayY1 + 1; y += 4) hang(kLiftX, y, light_row("bare_bulb"));
     return n;
 }
 
