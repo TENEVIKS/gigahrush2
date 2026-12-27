@@ -14,19 +14,22 @@ enum class FloorKind : std::uint8_t {
     Padic,
     Blame,
     Khrushi,
+    Poligon,
     Count,
 };
 
-inline constexpr std::size_t kFloorKindCount = 3;
+inline constexpr std::size_t kFloorKindCount = 4;
 inline constexpr std::array<const char*, kFloorKindCount> kFloorKindNames = {{
     "padic",
     "blame",
     "khrushi",
+    "poligon",
 }};
 inline constexpr std::array<const char*, kFloorKindCount> kFloorTitleRu = {{
     "Общага (Падик)",
     "Блейм",
     "Хрущи",
+    "Полигон",
 }};
 
 struct FloorClaimRow {
@@ -43,11 +46,12 @@ struct FloorClaimRow {
 static_assert(kSocietyCount == 7, "mix columns follow society rows of factions.csv");
 static_assert(sizeof(FloorClaimRow) == 28, "FloorClaimRow: 28 bytes");
 
-inline constexpr std::size_t kFloorClaimCount = 3;
+inline constexpr std::size_t kFloorClaimCount = 4;
 inline constexpr std::array<FloorClaimRow, kFloorClaimCount> kFloorClaims = {{
     FloorClaimRow{4, 10u, 60u, 368000u, FloorKind::Padic, 20, 80, 255, {0, 0, 1, 0, 9, 0, 2}},
     FloorClaimRow{5, 24u, 48u, 459000u, FloorKind::Blame, 16, 70, 204, {1, 1, 2, 1, 5, 0, 0}},
     FloorClaimRow{6, 380u, 24u, 222000u, FloorKind::Khrushi, 1, 90, 26, {7, 1, 1, 0, 1, 0, 0}},
+    FloorClaimRow{7, 1u, 0u, 0u, FloorKind::Poligon, 20, 60, 0, {1, 0, 0, 0, 0, 0, 0}},
 }};
 
 constexpr const FloorClaimRow* floor_claim(int number) {
@@ -59,6 +63,7 @@ constexpr const FloorClaimRow* floor_claim(int number) {
 inline constexpr std::array<std::uint32_t, kFloorClaimCount> kFloorRideMs = {{
     4000u,
     5000u,
+    3000u,
     3000u,
 }};
 

@@ -16,6 +16,7 @@
 #include "game/floors/padic/padic.h"
 #include "game/floors/blame/blame.h"
 #include "game/floors/khrushi/khrushi.h"
+#include "game/floors/poligon/poligon.h"
 
 namespace giga::game {
 
@@ -53,6 +54,10 @@ inline constexpr FloorModuleRow kFloorModules[] = {
     FloorModuleRow{FloorKind::Khrushi, generate_khrushi_floor, khrushi_declare_rules,
                    khrushi_apply_rules, khrushi_rooms, khrushi_doorways, khrushi_place,
                    khrushi_bake_antourage, khrushi_points, kKhrushiGravity,
+                   material_row("door_steel"), material_row("concrete")},
+    FloorModuleRow{FloorKind::Poligon, generate_poligon_floor, poligon_declare_rules,
+                   poligon_apply_rules, poligon_rooms, poligon_doorways, poligon_place,
+                   nullptr, poligon_points, kPoligonGravity,
                    material_row("door_steel"), material_row("concrete")},
 };
 GIGA_TABLE_BY_ENUM(kFloorModules, &FloorModuleRow::kind, FloorKind::Count);
