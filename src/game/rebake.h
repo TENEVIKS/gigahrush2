@@ -36,8 +36,8 @@ public:
     // 256 тиков = 2.05 с: нижний край боевой пачки карвов (2–3 с), бой с паузами не ждёт дедлайна
     static constexpr std::uint64_t kRebakeQuietTicks = 256;
 
-    // 32 тика = 0.26 с: два межвыстрельных интервала очереди 600 в мин (12.5 тика) с запасом
-    static constexpr std::uint64_t kLightPatchQuietTicks = 32;
+    // 32 тика = 0.26 с от первой неучтённой клетки, а не от последней: у кислоты, что ест стену, тишины нет
+    static constexpr std::uint64_t kLightPatchDueTicks = 32;
 
     RebakeScheduler();
     ~RebakeScheduler();
@@ -78,10 +78,12 @@ public:
     void patch_carved_cells(const MacroGrid& grid, const std::uint32_t* cells,
                             std::size_t n);
 
-    bool ready() const { return zones_.built(); }
+    // первая печь этажа легла; не «зоны построены» — у этажа без комнат зон нет, а свет и лифт ждут печь
+    bool ready() const { return live_; }
 
     void forget_live_graph() {
         if (running_ && mode_ != Mode::Prebuild) cancel();
+        live_ = false;
         zones_ = ZoneNav{};
         liveSubMat_ = nullptr;
     }
@@ -160,6 +162,7 @@ private:
     FloorRooms snapRooms_;
     GravityRegime snapGravity_ = GravityRegime::Zero;
     bool haveZones_ = false;
+    bool live_ = false;
     std::unique_ptr<MacroGrid> shadowGrid_;
     std::unique_ptr<MacroGrid> builtShadow_;
     LightHold builtHold_;
@@ -186,6 +189,7 @@ private:
     std::uint64_t lastSeenGen_ = 0;
     std::uint64_t lastMutTick_ = 0;
     std::uint64_t firstDirtyTick_ = 0;
+    std::uint64_t lightDebtTick_ = 0;
     bool haveDirty_ = false;
     std::uint64_t lastStartTick_ = 0;
     std::uint64_t lastRebakeDurTicks_ = 0;

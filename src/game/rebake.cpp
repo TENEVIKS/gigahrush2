@@ -527,6 +527,8 @@ bool RebakeScheduler::step(std::uint64_t simTick) {
         }
     }
 
+    if (carvedSinceLight_.empty()) lightDebtTick_ = simTick;
+
     if (running_) {
         if (cancel_.load(std::memory_order_relaxed)) {
             if (exited_.load(std::memory_order_acquire)) {
@@ -558,6 +560,7 @@ bool RebakeScheduler::step(std::uint64_t simTick) {
         doneMask_.store(0u, std::memory_order_relaxed);
         exited_.store(false, std::memory_order_relaxed);
         if (!full) return false;
+        live_ = live_ || fresh;
         bakedGen_ = snapGen_;
         if (!fresh) lastRebakeDurTicks_ = simTick - lastStartTick_;
         std::fprintf(stderr,
@@ -588,7 +591,7 @@ bool RebakeScheduler::step(std::uint64_t simTick) {
                          simTick - lastStartTick_ >= lastRebakeDurTicks_;
     if (!fullDue) {
         if (lightVis_.valid() && !carvedSinceLight_.empty() &&
-            simTick - lastMutTick_ >= kLightPatchQuietTicks)
+            simTick - lightDebtTick_ >= kLightPatchDueTicks)
             start_cycle(bit(kSecLight), false, simTick);
         return false;
     }
