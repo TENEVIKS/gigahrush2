@@ -384,6 +384,7 @@ set(GIGA_CSV_COLUMNS
     # её читают `gait_swing_max` и `form_gait_pose` — кто машет, решает роль.
     "prop_forms.csv:form:GEN:ключ формы — по нему кодоген группирует строки и делает FormId"
     "prop_forms.csv:seg:GEN:ключ сегмента — по нему генератор разрешает ссылку parent, в таблицу едет диагностическим слагом"
+    "prop_forms.csv:ru:LIVE:.name"
     "prop_forms.csv:role:LIVE:.partRole"
     "prop_forms.csv:socket:LIVE:.socket"
     "prop_forms.csv:organ:LIVE:.organ"

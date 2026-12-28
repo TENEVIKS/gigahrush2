@@ -10,6 +10,8 @@ struct GridCell {
     const char* text = "";
     std::uint32_t count = 0;
     GridTone tone = GridTone::Dim;
+    // Имя самой ячейки над её содержимым: гнездо тела называет свой сегмент
+    const char* head = "";
 };
 
 struct GridView {
@@ -21,6 +23,8 @@ struct GridView {
     const char* const* orders = nullptr;
     int orderCount = 0;
     std::int64_t (*weight)(const void* array, int order, int i) = nullptr;
+    // Ширина ячейки в её высотах
+    int wide = 1;
 };
 
 struct GridState {

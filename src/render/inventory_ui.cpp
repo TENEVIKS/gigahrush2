@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <iterator>
 #include <limits>
 
@@ -51,32 +52,78 @@ game::Deed carry(const BagSide& from, int cell, const game::ObjectRef& to, std::
     return d;
 }
 
-void dropped(const GridHit& hit, const BagSide& from, const BagSide& onto,
-             std::vector<game::Deed>& out) {
-    const bool same = &from == &onto;
-    if (same && (!own(onto) || hit.cell == hit.to)) return;
-    out.push_back(carry(from, hit.cell,
-                        same ? game::bag_ref(static_cast<std::uint32_t>(hit.to)) : onto.ref, 0u));
-}
-
-void wear_act(const BagSide& bag, int cell, game::EquipSlot slot, const char* on, const char* off,
-              ImGuiKey key, std::vector<PageAct>& acts) {
-    const bool worn = bag.worn != nullptr && game::equip_cell(*bag.worn, slot) == cell;
+// Гнездо — строка сегмента формы; cell — ячейка сумки, что в него ложится, без неё гнездо освобождается
+game::Deed wear(int row, int cell) {
     game::Deed d;
-    if (!worn) d.object = game::bag_ref(static_cast<std::uint32_t>(cell));
+    if (cell >= 0) d.object = game::bag_ref(static_cast<std::uint32_t>(cell));
     d.verb = game::kVerbWear;
-    d.slot = static_cast<std::uint8_t>(slot);
-    acts.push_back({worn ? off : on, key, d});
+    d.slot = static_cast<std::uint8_t>(game::slot_of_row(static_cast<std::size_t>(row)));
+    return d;
 }
 
-void own_acts(const BagSide& bag, int cell, std::vector<PageAct>& acts) {
+int worn_cell(const BagSide& side, int row) {
+    return game::equipped_index(*side.inv, *side.worn,
+                                game::slot_of_row(static_cast<std::size_t>(row)));
+}
+
+GridCell slot_cell(const void* array, int row) {
+    const BagSide& side = *static_cast<const BagSide*>(array);
+    GridCell c;
+    c.head = game::slot_seg(game::slot_of_row(static_cast<std::size_t>(row))).name;
+    if (const int cell = worn_cell(side, row); cell >= 0) {
+        c.text = game::item_name(side.inv->slots[cell].item);
+        c.count = side.inv->slots[cell].count;
+        c.tone = GridTone::Mark;
+    }
+    return c;
+}
+
+// Столбец гнёзд вдвое шире клетки сумки: в ячейке две строки — имя сегмента и имя вещи
+constexpr int kWornWide = 2;
+
+struct Pane {
+    int side = 0;
+    bool worn = false;
+};
+
+GridState& pane_state(InvUiState& st, const Pane& p) {
+    return p.worn ? st.worn[p.side] : st.grid[p.side];
+}
+
+void dropped(const GridHit& hit, const Pane& from, const Pane& onto, const BagSide* sides,
+             std::vector<game::Deed>& out) {
+    const BagSide& src = sides[from.side];
+    const int cell = from.worn ? worn_cell(src, hit.cell) : hit.cell;
+    if (cell < 0) return;
+    // Из чужой сумки вещь сперва ложится в свою: ячейку выбирает ядро, надеть её тем же деянием нельзя
+    if (from.side != onto.side) {
+        out.push_back(carry(src, cell, sides[onto.side].ref, 0u));
+        return;
+    }
+    if (!own(src)) return;
+    if (onto.worn) {
+        if (!from.worn || hit.cell != hit.to) out.push_back(wear(hit.to, cell));
+    } else if (from.worn) {
+        out.push_back(wear(hit.cell, -1));
+    } else if (hit.cell != hit.to) {
+        out.push_back(carry(src, cell, game::bag_ref(static_cast<std::uint32_t>(hit.to)), 0u));
+    }
+}
+
+// Вещь надевается в гнёзда своей роли; первым двум — клавиши E и Q
+void own_acts(const BagSide& bag, int cell, char (*label)[64], std::vector<PageAct>& acts) {
     const game::ItemId item = bag.inv->slots[cell].item;
     const game::FormRole role = game::item_def(item).equipRole;
-    if (role == game::FormRole::Grasp) {
-        wear_act(bag, cell, game::hand_slot(false), "В левую", "Из левой", ImGuiKey_E, acts);
-        wear_act(bag, cell, game::hand_slot(true), "В правую", "Из правой", ImGuiKey_Q, acts);
-    } else if (role != game::kNoEquipRole) {
-        wear_act(bag, cell, game::role_slot(role), "Надеть", "Снять", ImGuiKey_E, acts);
+    int n = 0;
+    for (std::size_t r = 0; bag.worn != nullptr && r < game::kPersonSlots && n < 2; ++r) {
+        const game::EquipSlot slot = game::slot_of_row(r);
+        if (game::slot_role(slot) != role) continue;
+        const bool on = game::equip_cell(*bag.worn, slot) == cell;
+        std::snprintf(label[n], sizeof label[n], "%s: %s", on ? "Снять" : "Надеть",
+                      game::slot_seg(slot).name);
+        acts.push_back({label[n], n == 0 ? ImGuiKey_E : ImGuiKey_Q,
+                        wear(static_cast<int>(r), on ? -1 : cell)});
+        ++n;
     }
     if (const game::VerbId verb = game::serve_item_verb(item); verb < game::kVerbCount) {
         game::Deed d;
@@ -100,28 +147,48 @@ void draw_item(const game::ItemSlot& s) {
     ImGui::PopTextWrapPos();
 }
 
-void draw_side(const BagSide& side, float cellPx, bool focused, GridState& st, GridHit& hit) {
-    const double mass = static_cast<double>(game::inventory_mass_g(*side.inv)) / 1000.0;
+GridHit draw_pane(const BagSide& side, bool worn, float cellPx, bool focused, GridState& st) {
+    GridHit hit;
     ImGui::BeginGroup();
-    if (side.capacityG > 0u)
-        ImGui::TextColored(crt::kPhosphor, "%s  %.1f / %.1f кг", side.title, mass,
-                           static_cast<double>(side.capacityG) / 1000.0);
-    else
-        ImGui::TextColored(crt::kPhosphor, "%s  %.1f кг", side.title, mass);
-    ImGui::SameLine();
-    hit = grid_draw({game::kInvSlots, game::kInvCols, &side, bag_cell, kOrders,
-                     static_cast<int>(std::size(kOrders)), bag_weight},
-                    cellPx, focused, st);
+    if (worn) {
+        ImGui::TextColored(crt::kPhosphor, "НАДЕТО");
+        hit = grid_draw({static_cast<int>(game::kPersonSlots), 1, &side, slot_cell, nullptr, 0, nullptr,
+                         kWornWide},
+                        cellPx, focused, st);
+    } else {
+        const double mass = static_cast<double>(game::inventory_mass_g(*side.inv)) / 1000.0;
+        if (side.capacityG > 0u)
+            ImGui::TextColored(crt::kPhosphor, "%s  %.1f / %.1f кг", side.title, mass,
+                               static_cast<double>(side.capacityG) / 1000.0);
+        else
+            ImGui::TextColored(crt::kPhosphor, "%s  %.1f кг", side.title, mass);
+        ImGui::SameLine();
+        hit = grid_draw({game::kInvSlots, game::kInvCols, &side, bag_cell, kOrders,
+                         static_cast<int>(std::size(kOrders)), bag_weight},
+                        cellPx, focused, st);
+    }
     ImGui::EndGroup();
+    return hit;
 }
 
 }
 
 void inventory_ui_draw(InvUiState& st, const BagSide* sides, int count,
                        std::vector<game::Deed>& out) {
+    Pane panes[2 * kBagSides];
+    int paneCount = 0;
+    int cols = 0;
+    for (int i = 0; i < count; ++i) {
+        if (sides[i].worn != nullptr) {
+            panes[paneCount++] = {i, true};
+            cols += kWornWide;
+        }
+        panes[paneCount++] = {i, false};
+        cols += game::kInvCols;
+    }
     const ImGuiIO& io = ImGui::GetIO();
     if (!io.WantTextInput && ImGui::IsKeyPressed(ImGuiKey_Tab, false)) ++st.focus;
-    st.focus %= count;
+    st.focus %= paneCount;
 
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     const ImGuiStyle& style = ImGui::GetStyle();
@@ -133,7 +200,7 @@ void inventory_ui_draw(InvUiState& st, const BagSide* sides, int count,
                          3.0f * style.ItemSpacing.y + 1.0f + cardH +
                          ImGui::GetFrameHeightWithSpacing() + ImGui::GetTextLineHeight();
     const float cellPx = std::floor(std::clamp(
-        std::min((vp->WorkSize.x - 64.0f) / static_cast<float>(count * game::kInvCols),
+        std::min((vp->WorkSize.x - 64.0f) / static_cast<float>(cols),
                  (vp->WorkSize.y - around) / static_cast<float>(game::kInvRows)),
         32.0f, 72.0f));
     ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f,
@@ -143,34 +210,40 @@ void inventory_ui_draw(InvUiState& st, const BagSide* sides, int count,
                  ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
                      ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoNavInputs);
     int clicked = st.focus;
-    for (int i = 0; i < count; ++i) {
-        if (i > 0) ImGui::SameLine();
-        GridHit hit;
-        draw_side(sides[i], cellPx, i == st.focus, st.grid[i], hit);
-        for (int k = 0; k < count; ++k)
-            if (hit.from == &st.grid[k]) dropped(hit, sides[k], sides[i], out);
-        if (hit.clicked) clicked = i;
+    for (int p = 0; p < paneCount; ++p) {
+        if (p > 0) ImGui::SameLine();
+        const GridHit hit = draw_pane(sides[panes[p].side], panes[p].worn, cellPx, p == st.focus,
+                                      pane_state(st, panes[p]));
+        for (int k = 0; k < paneCount; ++k)
+            if (hit.from == &pane_state(st, panes[k])) dropped(hit, panes[k], panes[p], sides, out);
+        if (hit.clicked) clicked = p;
     }
     st.focus = clicked;
 
     ImGui::Separator();
-    const BagSide& side = sides[st.focus];
-    const int cell = st.grid[st.focus].sel;
+    const Pane& at = panes[st.focus];
+    const BagSide& side = sides[at.side];
+    const int row = pane_state(st, at).sel;
+    const int cell = at.worn ? worn_cell(side, row) : row;
     const std::uint32_t lot = io.KeyShift ? 0u : 1u;
     std::vector<PageAct> acts;
-    ImGui::BeginChild("##card", ImVec2(static_cast<float>(count * game::kInvCols) * cellPx, cardH), 0,
+    char label[2][64];
+    ImGui::BeginChild("##card", ImVec2(static_cast<float>(cols) * cellPx, cardH), 0,
                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse |
                           ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoNavInputs);
-    const bool has = filled(side.inv->slots[cell]);
+    const bool has = cell >= 0 && filled(side.inv->slots[cell]);
     if (has) draw_item(side.inv->slots[cell]);
     ImGui::EndChild();
     if (has) {
         if (own(side)) {
-            own_acts(side, cell, acts);
+            if (at.worn)
+                acts.push_back({"Снять", ImGuiKey_E, wear(row, -1)});
+            else
+                own_acts(side, cell, label, acts);
             acts.push_back({"Выбросить", ImGuiKey_G, carry(side, cell, {}, lot)});
         }
         for (int i = 0; i < count; ++i)
-            if (i != st.focus)
+            if (i != at.side)
                 acts.push_back({own(side) ? "Отдать" : "Взять", ImGuiKey_Enter,
                                 carry(side, cell, sides[i].ref, lot)});
     }
@@ -183,7 +256,7 @@ void inventory_ui_draw(InvUiState& st, const BagSide* sides, int count,
         }
     page_acts(acts.data(), acts.size(), out);
     if (acts.empty()) ImGui::Dummy(ImVec2(0.0f, ImGui::GetFrameHeight()));
-    ImGui::TextColored(crt::kPhosphorDim, "Стрелки или мышь · Tab — сторона · Shift — вся стопка");
+    ImGui::TextColored(crt::kPhosphorDim, "Стрелки или мышь · Tab — сетка · Shift — вся стопка");
     ImGui::End();
 }
 

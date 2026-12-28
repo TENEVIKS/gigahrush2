@@ -58,7 +58,10 @@ void draw_cell(const GridCell& c, const ImVec2& a, const ImVec2& b, bool here) {
     dl->AddRectFilled(a, b, crt::kCellBgU32);
     dl->AddRect(a, b, here ? crt::kPhosphorU32 : crt::kCellEdgeU32, 0.0f, 0, here ? 2.0f : 1.0f);
     dl->PushClipRect(a, b, true);
-    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(a.x + 3.0f, a.y + 2.0f), ink, c.text,
+    const bool named = c.head[0] != '\0';
+    if (named) dl->AddText(ImVec2(a.x + 3.0f, a.y + 2.0f), crt::kPhosphorDimU32, c.head);
+    dl->AddText(ImGui::GetFont(), ImGui::GetFontSize(),
+                ImVec2(a.x + 3.0f, a.y + 2.0f + (named ? ImGui::GetFontSize() : 0.0f)), ink, c.text,
                 nullptr, b.x - a.x - 6.0f);
     if (c.count > 1u) {
         char n[16];
@@ -127,27 +130,28 @@ GridHit grid_draw(const GridView& v, float cellPx, bool focused, GridState& st) 
     }
     const ImVec2 top = ImGui::GetCursorScreenPos();
     const float side = cellPx - 3.0f;
+    const float pitch = cellPx * static_cast<float>(v.wide);
     ImFont* small = gpu::imgui_font_small();
     if (small) ImGui::PushFont(small);
     for (int p = 0; p < v.count; ++p) {
         const int cell = at[static_cast<std::size_t>(p)];
-        const ImVec2 a(top.x + static_cast<float>(p % v.cols) * cellPx,
+        const ImVec2 a(top.x + static_cast<float>(p % v.cols) * pitch,
                        top.y + static_cast<float>(p / v.cols) * cellPx);
         const GridCell c = v.cell(v.array, cell);
         ImGui::SetCursorScreenPos(a);
         ImGui::PushID(cell);
-        if (ImGui::InvisibleButton("cell", ImVec2(side, side))) {
+        if (ImGui::InvisibleButton("cell", ImVec2(pitch - 3.0f, side))) {
             st.sel = cell;
             hit.clicked = true;
         }
         drag_cell(st, c, cell, hit);
         ImGui::PopID();
-        draw_cell(c, a, ImVec2(a.x + side, a.y + side), focused && cell == st.sel);
+        draw_cell(c, a, ImVec2(a.x + pitch - 3.0f, a.y + side), focused && cell == st.sel);
     }
     if (small) ImGui::PopFont();
     const int rows = (v.count + v.cols - 1) / v.cols;
     ImGui::SetCursorScreenPos(top);
-    ImGui::Dummy(ImVec2(static_cast<float>(v.cols) * cellPx, static_cast<float>(rows) * cellPx));
+    ImGui::Dummy(ImVec2(static_cast<float>(v.cols) * pitch, static_cast<float>(rows) * cellPx));
     ImGui::PopID();
     return hit;
 }

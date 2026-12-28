@@ -106,6 +106,8 @@ def main():
             seg = r["seg"].strip()
             if seg in seen:
                 die("form %s: duplicate segment %s" % (name, seg))
+            if not r["ru"].strip() or '"' in r["ru"]:
+                die("form %s: segment %s needs a plain ru name — its line on the screen" % (name, seg))
             parent = r["parent"].strip()
             if i == 0:
                 if parent:
@@ -224,6 +226,7 @@ inline constexpr std::uint8_t kFormNoSocket = 0xFFu;
 
 struct FormSegDef {
     const char* seg;        // CSV slug, для диагностики
+    const char* name;       // имя сегмента на экране — столбец ru
     std::uint8_t parent;    // индекс сегмента-родителя, kFormNoParent у корня
     FormPrim prim;
     FormRole partRole;      // водитель части — его читает поза (S28.7)
@@ -280,10 +283,10 @@ struct FormDef {
                 seen[r["seg"].strip()] = i
                 role = r["role"].strip()
                 sock = r["socket"].strip()
-                fh.write('    {"%s", %s, FormPrim::%s, FormRole::%s, %s, '
+                fh.write('    {"%s", "%s", %s, FormPrim::%s, FormRole::%s, %s, '
                          '%s, %s, %s, %s, %s, %s, {%s}, %s, %s, %s, '
                          '%s, %s, %s, %s, %du, %du},  // %s\n'
-                         % (r["seg"].strip(), pidx,
+                         % (r["seg"].strip(), r["ru"].strip(), pidx,
                             "Sphere" if r["prim"].strip() == "sphere" else "Box",
                             role[0].upper() + role[1:],
                             (sock + "u") if sock else "kFormNoSocket",
