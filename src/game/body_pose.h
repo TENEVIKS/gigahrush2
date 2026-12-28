@@ -97,8 +97,6 @@ struct FormWish {
     quat q[kMaxFormSegs];
     // рад — наклон, которым часть ведёт шаг; он уже в q
     float lead[kMaxFormSegs]{};
-    // поворот взгляда в осях тела; он уже в q частей-глаз
-    quat look{};
 };
 
 void form_pose_targets(FormId form, BodyScale s, const GaitState& g, const ActingPoseState& act,

@@ -188,7 +188,7 @@ inline constexpr std::uint8_t kMaxPoseParts = 8;
 struct PoseDrive {
     // поворот части в осях тела, кадре части 0
     quat q[kMaxPoseParts]{};
-    // рад/с в осях тела — отклонение от ведения: мах ноги и взгляд сюда не входят
+    // рад/с — ход мотора: у частей в осях тела, у таза в осях мира; мах ноги сюда не входит
     vec3 w[kMaxPoseParts]{};
     // сустав в осях части
     vec3 pivot[kMaxPoseParts]{};
@@ -196,8 +196,6 @@ struct PoseDrive {
     float invInertia[kMaxPoseParts]{};
     // рад — наклон, которым часть ведёт шаг
     float lead[kMaxPoseParts]{};
-    // поворот взгляда в осях тела, уже отданный частям-глазам
-    quat look{};
     // м — поперечник и рост, на которые растянута форма
     float wide = 0.0f;
     float tall = 0.0f;

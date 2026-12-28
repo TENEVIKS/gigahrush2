@@ -199,32 +199,12 @@ bool joint_there(const quat& q, const vec3& w, const quat& to) {
     return quat_dot(d, d) < kThere * kThere && dot(w, w) == 0.0f;
 }
 
-// Взгляд и мах ведут часть мимо мотора; что ушло за край, в тот же миг добирает родитель — и так вверх по цепи
-void lead_joints(PoseDrive& d, const FormDef& def, const float* lead, const quat& look) {
-    float led[kMaxFormSegs];
-    const quat gaze = quat_mul(look, quat_conj(d.look));
-    const float gazeTurn = length(turn_arc(gaze.w < 0.0f ? quat{-gaze.x, -gaze.y, -gaze.z, -gaze.w} : gaze));
-    d.look = look;
+// Мах ноги — рисунок шага из пройденных метров: он ведёт часть мимо мотора
+void lead_joints(PoseDrive& d, const FormDef& def, const float* lead) {
     for (std::uint16_t i = 0; i < def.count; ++i) {
         const float turn = lead[i] - d.lead[i];
         d.lead[i] = lead[i];
-        led[i] = std::fabs(turn);
         if (turn != 0.0f) d.q[i] = quat_normalize(quat_mul(d.q[i], quat_about(vec3{0.0f, 1.0f, 0.0f}, turn)));
-        if (gazeTurn != 0.0f && kFormSegs[def.first + i].partRole == FormRole::Sense) {
-            d.q[i] = quat_normalize(quat_mul(gaze, d.q[i]));
-            led[i] += gazeTurn;
-        }
-    }
-    for (std::uint16_t i = def.count; i-- > 0;) {
-        const FormSegDef& sd = kFormSegs[def.first + i];
-        if (led[i] == 0.0f || sd.parent == kFormNoParent ||
-            kFormSegs[def.first + sd.parent].parent == kFormNoParent)
-            continue;
-        const JointTurn t = joint_turn(d.q[i], joint_mid(d.q[sd.parent], sd.rest), sd.bend);
-        const float over = std::fmin(-t.left, led[i]);
-        if (!(over > 0.0f)) continue;
-        d.q[sd.parent] = quat_normalize(quat_mul(quat_about(t.axis, over), d.q[sd.parent]));
-        led[sd.parent] += over;
     }
 }
 
@@ -257,7 +237,7 @@ void drive_joint(PoseDrive& d, std::uint16_t i, const FormSegDef& sd, const quat
 }
 
 // Таз поворачивает мотор хода: ноги идут по кругу радиуса полуширины тела — ускорение и предел хода на радиус.
-// Без касания силы нет, таз стоит как был; рождённое и летящее сквозь стены тело встаёт по взгляду сразу
+// Без касания силы нет, вращение сохраняется; рождённое и летящее сквозь стены тело встаёт по взгляду сразу
 void root_turn(Registry& reg, Entity e, const GravityFrame& gf, PoseDrive& d, const vec3& half,
                bool born, float h) {
     const Look* look = reg.try_get<const Look>(e);
@@ -274,14 +254,10 @@ void root_turn(Registry& reg, Entity e, const GravityFrame& gf, PoseDrive& d, co
     const GravityAffected* ga = reg.try_get<const GravityAffected>(e);
     const float r = 0.5f * body_scale(gf, half).W;
     const float accel = m != nullptr && ga != nullptr && r > 0.0f ? m->accel * ga->touch / r : 0.0f;
-    if (!(accel > 0.0f)) {
-        w = vec3{0.0f, 0.0f, 0.0f};
-        return;
-    }
     const vec3 gap = turn_gap(tr.q, to);
-    motor_push(w, motor_want(gap, h, accel, m->top / r), accel, h);
+    if (accel > 0.0f) motor_push(w, motor_want(gap, h, accel, m->top / r), accel, h);
     const vec3 miss = gap - w * h;
-    const bool there = dot(miss, miss) < kThere * kThere;
+    const bool there = accel > 0.0f && dot(miss, miss) < kThere * kThere;
     tr.q = there ? to : quat_integrate(tr.q, w, h);
     if (there) w = vec3{0.0f, 0.0f, 0.0f};
 }
@@ -303,7 +279,12 @@ void pose_drive_step(Registry& reg, const NpcPool& pool, const LevelStack& stack
         const bool born = d.count != def.count;
         if (born) d = PoseDrive{};
         // До цели позы: взгляд в осях тела меряется от кадра, в который таз уже повернул
+        const quat was = tr.q;
         root_turn(reg, e, gf, d, view.get<const AABB>(e).half, born, dt);
+        // Таз никого не несёт: часть остаётся как была, а к позе в новых осях таза её ведёт мотор её сустава
+        const quat under = quat_mul(quat_conj(tr.q), was);
+        for (std::uint16_t i = 1; !born && i < def.count; ++i)
+            d.q[i] = quat_normalize(quat_mul(under, d.q[i]));
         PoseInput in;
         pose_input(reg, pool, gf, e, form, view.get<const AABB>(e).half, tick, in);
         FormWish wish;
@@ -311,16 +292,13 @@ void pose_drive_step(Registry& reg, const NpcPool& pool, const LevelStack& stack
         if (born) {
             std::copy_n(wish.q, def.count, d.q);
             std::copy_n(wish.lead, def.count, d.lead);
-            d.look = wish.look;
             d.count = static_cast<std::uint8_t>(def.count);
         }
-        const quat gaze{d.look.x - wish.look.x, d.look.y - wish.look.y, d.look.z - wish.look.z,
-                        d.look.w - wish.look.w};
-        bool still = quat_dot(gaze, gaze) == 0.0f;
+        bool still = true;
         for (std::uint16_t i = 0; i < def.count && still; ++i)
             still = d.lead[i] == wish.lead[i] && joint_there(d.q[i], d.w[i], wish.q[i]);
         const float force = still ? 0.0f : body_carry_force(reg, e, tick);
-        if (!still) lead_joints(d, def, wish.lead, wish.look);
+        if (!still) lead_joints(d, def, wish.lead);
         d.wide = in.scale.W;
         d.tall = in.scale.H;
         const Mass* mass = reg.try_get<const Mass>(e);

@@ -330,7 +330,6 @@ void form_pose_targets(FormId form, BodyScale bs, const GaitState& g, const Acti
         if (sd.partRole == FormRole::Sense)
             at[i] = quat_mul(quat_mul(quat_about_z(act.lookYaw), at[i]), pitch_turn(-act.lookPitch));
     }
-    out.look = quat_mul(quat_about_z(act.lookYaw), pitch_turn(-act.lookPitch));
     lay_wish(fd, at, out);
     for (std::uint16_t i = 0; i < fd.count; ++i) {
         if (aim[i] == kNoAim) continue;
@@ -366,7 +365,7 @@ static void live_states(const Registry& reg, Entity e, const FormBodyRow& body, 
         st.q = posed ? shown->part[i].q : tr.q;
         if (sd.parent == kFormNoParent) {
             st.v = vel != nullptr ? vel->v : vec3{};
-            st.w = vec3{};
+            st.w = driven ? drive->w[0] : vec3{};
             st.pos = wrap_pos(tr.pos + quat_rotate(st.q, vec3{sd.ox * body.scale.W, sd.oy * body.scale.W,
                                                               sd.oz * body.scale.H}),
                               kWorldExtent);
