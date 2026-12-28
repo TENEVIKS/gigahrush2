@@ -171,7 +171,7 @@ int support_gap_sub(const World& world, vec3 centre, vec3 half) {
 
 namespace {
 
-bool sweep_axis(const World& w, vec3& pos, vec3 half, int comp, float delta) {
+bool sweep_axis(const World& w, vec3& pos, vec3 half, int comp, float delta, float tol) {
     if (!std::isfinite(delta) || delta == 0.0f) return false;
     float* p = &vec_axis(pos, comp);
     const float old = *p;
@@ -191,7 +191,8 @@ bool sweep_axis(const World& w, vec3& pos, vec3 half, int comp, float delta) {
         *p = old + tCurr;
         if (aabb_overlaps_solid(w, pos, half)) {
             float lo = static_cast<float>(step - 1) * stepDelta, hi = tCurr;
-            for (int i = 0; i < 12; ++i) {
+            // Касание ищут до tol, но не дольше 12 делений: шаг в атом они режут до 1/4096 атома
+            for (int i = 0; i < 12 && std::fabs(hi - lo) > tol; ++i) {
                 const float mid = 0.5f * (lo + hi);
                 *p = old + mid;
                 if (aabb_overlaps_solid(w, pos, half)) hi = mid; else lo = mid;
@@ -521,9 +522,11 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
         const int tanB = (upComp == 2) ? 1 : 2;
         const int order[3] = {tanA, tanB, upComp};
         bool hitAxis[3] = {false, false, false};
+        // Касание точнее, чем тело падает за тик из покоя: следующий тик найдёт ту же опору
+        const float tol = 0.5f * gMag * h * h;
         for (int k = 0; k < 3; ++k) {
             const int comp = order[k];
-            hitAxis[comp] = sweep_axis(w, tr.pos, half, comp, vec_axis(vel.v, comp) * h);
+            hitAxis[comp] = sweep_axis(w, tr.pos, half, comp, vec_axis(vel.v, comp) * h, tol);
         }
         {
             float killed2 = 0.0f;
