@@ -351,8 +351,10 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
         World& w = stack.layer(tr.layer);
 
         if (reg.all_of<NoClip>(e)) {
-            if (auto* g = reg.try_get<GravityAffected>(e))
+            if (auto* g = reg.try_get<GravityAffected>(e)) {
                 g->grounded = false;
+                g->touch = 0.0f;
+            }
             if (const Motor* m = reg.try_get<const Motor>(e)) vel.v = m->want;
             tr.pos += vel.v * h;
             tr.pos.x = wrapf(tr.pos.x, kWorldExtent);
@@ -499,14 +501,13 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
                 vel.v += up * (std::min(target, rising + (gMag + m->accel) * h) - rising);
         }
 
-        if (m != nullptr) {
-            const float touch = grounded || onFace ? 1.0f : wet;
-            if (touch > 0.0f) {
-                vec3 tan = vel.v - up * dot(vel.v, up);
-                const vec3 along = vel.v - tan;
-                motor_push(tan, m->want - up * dot(m->want, up), m->accel * touch, h);
-                vel.v = along + tan;
-            }
+        const float touch = grounded || onFace ? 1.0f : wet;
+        if (g != nullptr) g->touch = touch;
+        if (m != nullptr && touch > 0.0f) {
+            vec3 tan = vel.v - up * dot(vel.v, up);
+            const vec3 along = vel.v - tan;
+            motor_push(tan, m->want - up * dot(m->want, up), m->accel * touch, h);
+            vel.v = along + tan;
         }
 
         const float rising = vec_axis(vel.v, upComp) * upSign;

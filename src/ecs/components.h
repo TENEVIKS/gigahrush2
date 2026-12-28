@@ -53,6 +53,8 @@ struct Motor {
 
 struct GravityAffected {
     bool grounded = false;
+    // доля касания опоры, грани или воды: в её меру мотор берёт силу; пишет физика
+    float touch = 0.0f;
 };
 
 struct Look {
@@ -192,8 +194,10 @@ struct PoseDrive {
     vec3 pivot[kMaxPoseParts]{};
     // 1/(кг·м²) вокруг сустава
     float invInertia[kMaxPoseParts]{};
-    // рад — наклон, которым часть ведут взгляд и шаг
+    // рад — наклон, которым часть ведёт шаг
     float lead[kMaxPoseParts]{};
+    // поворот взгляда в осях тела, уже отданный частям-глазам
+    quat look{};
     // м — поперечник и рост, на которые растянута форма
     float wide = 0.0f;
     float tall = 0.0f;

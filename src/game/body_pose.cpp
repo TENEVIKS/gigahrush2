@@ -323,13 +323,14 @@ void form_pose_targets(FormId form, BodyScale bs, const GaitState& g, const Acti
         if (sd.partRole == FormRole::Support) {
             ja.pitch[i] *= standBlend;
             out.lead[i] = seg_side(sd) * swing;
-        } else if (sd.partRole == FormRole::Sense) {
-            out.lead[i] = -act.lookPitch;
         } else if (sd.partRole == FormRole::Grasp && (posed & (1u << i)) == 0u) {
             ja.pitch[i] = -seg_side(sd) * swing;
         }
         at[i] = angles_turn(ja.pitch[i], ja.yaw[i]);
+        if (sd.partRole == FormRole::Sense)
+            at[i] = quat_mul(quat_mul(quat_about_z(act.lookYaw), at[i]), pitch_turn(-act.lookPitch));
     }
+    out.look = quat_mul(quat_about_z(act.lookYaw), pitch_turn(-act.lookPitch));
     lay_wish(fd, at, out);
     for (std::uint16_t i = 0; i < fd.count; ++i) {
         if (aim[i] == kNoAim) continue;

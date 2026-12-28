@@ -84,7 +84,9 @@ struct ActingPoseState {
     SlotPoseInput hand[kMaxFormSockets];
     SlotPoseInput body;
     const PoseDef* hold[kMaxFormSockets] = {};
+    // рад в осях тела: взгляд вверх и влево от его переда
     float lookPitch = 0.0f;
+    float lookYaw = 0.0f;
 };
 
 const PoseDef& action_pose_def(ActionId id);
@@ -93,8 +95,10 @@ const PoseDef& carry_pose_def(PoseId p);
 struct FormWish {
     // поворот части в осях тела, каждый сустав внутри своего размаха
     quat q[kMaxFormSegs];
-    // рад — наклон, которым часть ведут взгляд и шаг; он уже в q
+    // рад — наклон, которым часть ведёт шаг; он уже в q
     float lead[kMaxFormSegs]{};
+    // поворот взгляда в осях тела; он уже в q частей-глаз
+    quat look{};
 };
 
 void form_pose_targets(FormId form, BodyScale s, const GaitState& g, const ActingPoseState& act,
