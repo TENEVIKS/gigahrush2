@@ -17,19 +17,10 @@ inline constexpr std::uint64_t kPerceivePeriod = 8;
 inline constexpr std::uint32_t kBrainNever = 0xFFFFFFFFu;
 
 struct Claim {
-    Deed what{};
     Deed act{};
+    // мозг на этом теле ещё не думал; снимает ядро после первого вызова модуля
+    bool fresh = true;
 };
-
-inline RoomId claim_zone(const Claim& c) {
-    return c.what.object.kind == ObjectKind::Zone ? static_cast<RoomId>(c.what.object.id)
-                                                  : kNoRoom;
-}
-
-inline void claim_do(Claim& c, VerbId verb, RoomId zone, std::uint32_t amount = 0) {
-    c.what = Deed{zone == kNoRoom ? ObjectRef{} : ObjectRef{ObjectKind::Zone, {}, 0, zone},
-                  amount, verb};
-}
 
 inline void claim_act(Claim& c, const Deed& deed) { c.act = deed; }
 
@@ -85,4 +76,4 @@ struct BrainSelf {
 
 }
 
-GIGA_ROW_BYTES(giga::game::Claim, 32);
+GIGA_ROW_BYTES(giga::game::Claim, 20);

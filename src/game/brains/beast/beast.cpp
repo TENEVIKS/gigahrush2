@@ -64,7 +64,7 @@ void sense(BrainCtx& c, BrainSelf& s) {
     const BrainSensed& sen = s.sensed;
     if (sen.age != 0u) return;
     const Target t = target_of(sen);
-    claim_do(s.claim, t.seen ? kVerbStrike : kVerbNone, kNoRoom);
+    s.words.w[kBeastWordFight] = t.seen ? 1u : 0u;
     const vec3 pos = s.body.pos;
     const float speed = s.body.speed;
     if (t.seen) {
@@ -110,7 +110,7 @@ void walk(BrainCtx& c, BrainSelf& s, WordLeg& wt) {
     const auto stop = [&] { brain_go(c, s, SteerRank::Walk, go_hold()); };
 
     if (vec3 aimed{0.0f, 0.0f, 0.0f};
-        s.claim.what.verb == kVerbStrike &&
+        s.words.w[kBeastWordFight] != 0u &&
         brain_aimed(c, s, static_cast<std::uint32_t>(kPerceivePeriod), aimed)) {
         const vec3 toFoe = wrap_delta3(pos, aimed, kWorldExtent);
         if (brain_go(c, s, SteerRank::Chase, go_toward(toFoe, toFoe, speed))) return;
@@ -186,7 +186,7 @@ bool lob(const vec3& to, float mps, const vec3& g, vec3& aim) {
 
 // Дальность меряет мозг: замах мимо стоит того же темпа, что попавший. Вблизи — касание, иначе выстрел
 void strike(BrainCtx& c, BrainSelf& s) {
-    if (s.claim.what.verb != kVerbStrike) return;
+    if (s.words.w[kBeastWordFight] == 0u) return;
     if (s.tick - s.words.w[kBeastWordFoeTick] >= static_cast<std::uint32_t>(kPerceivePeriod)) return;
     const vec3 at{word_f32(s.words, kBeastWordFoeX), word_f32(s.words, kBeastWordFoeY),
                   word_f32(s.words, kBeastWordFoeZ)};

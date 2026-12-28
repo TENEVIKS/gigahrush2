@@ -184,17 +184,6 @@ bool errand_task(std::uint32_t task) {
     return task != kTaskFlee && task != kTaskFight && task != kTaskPatrol;
 }
 
-void claim_task(Claim& claim, std::uint32_t task, RoomId zone) {
-    if (task == kTaskFlee)
-        claim_do(claim, kVerbGo, kNoRoom, 0);
-    else if (task == kTaskFight)
-        claim_do(claim, kVerbStrike, kNoRoom, 0);
-    else if (task < kTaskCount && kTasks[task].need < kVerbCount)
-        claim_do(claim, kTasks[task].need, zone, 0);
-    else
-        claim_do(claim, kVerbGo, zone, 1);
-}
-
 bool finite3(const vec3& v) {
     return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z);
 }
@@ -385,7 +374,6 @@ void flee(BrainCtx& c, BrainSelf& s) {
 }
 
 void rethink(BrainCtx& c, BrainSelf& s) {
-    Claim& claim = s.claim;
     BrainWords& words = s.words;
     const BrainSensed& sen = s.sensed;
     const double now = s.now;
@@ -429,7 +417,7 @@ void rethink(BrainCtx& c, BrainSelf& s) {
         const std::uint32_t next = select_task(scores, task);
         if (next != task) {
             words.w[kResidentWordTask] = next;
-            claim_task(claim, next, errand_task(next) ? claim_zone(claim) : kNoRoom);
+            if (!errand_task(next)) words.w[kResidentWordPlaceZone] = kNoRoom;
             word_f32_set(words, kResidentWordStateTimer, 0.0f);
         }
         word_f32_set(words, kResidentWordNextDecision, static_cast<float>(
@@ -885,12 +873,12 @@ void errand(BrainCtx& c, BrainSelf& s, bool hurt) {
                 static_cast<double>(kRethinkSpreadSec));
     };
     const auto drop_place = [&] {
-        claim_task(claim, task, kNoRoom);
+        words.w[kResidentWordPlaceZone] = kNoRoom;
         words.w[kResidentWordPlaceRow] = 0u;
         set_next_pick(stagger());
     };
 
-    const RoomId zone = claim_zone(claim);
+    const RoomId zone = static_cast<RoomId>(words.w[kResidentWordPlaceZone]);
     const std::uint32_t placeRow = words.w[kResidentWordPlaceRow];
     if (zone != kNoRoom && (placeRow == 0u || placeRow > kInteractCount || zone > s.body.zones)) {
         drop_place();
@@ -939,7 +927,7 @@ void errand(BrainCtx& c, BrainSelf& s, bool hurt) {
             set_next_pick(stagger());
             const Spot spot = place_for(c, s, sharp);
             if (spot.at.dist >= 0.0f) {
-                claim_task(claim, task, spot.at.zone);
+                words.w[kResidentWordPlaceZone] = spot.at.zone;
                 words.w[kResidentWordPlaceRow] = spot.row + 1u;
                 return;
             }
@@ -1041,7 +1029,9 @@ void wander(BrainCtx& c, BrainSelf& s) {
 
 void resident_think(BrainCtx& c, BrainSelf& s) {
     if (s.id == kInvalidNpc) return;
-    if (s.claim.what.verb >= kVerbCount) {
+    // Слова памяти живут в записи и переживают тело: на новом теле места и ноги прежнего этажа сбрасываются
+    if (s.claim.fresh) {
+        s.words.w[kResidentWordPlaceZone] = kNoRoom;
         s.words.w[kResidentWordPatrolLeg] = leg_word(WordLeg{});
         s.words.w[kResidentWordWanderLeg] = leg_word(WordLeg{});
         s.words.w[kResidentWordKit] = 0u;

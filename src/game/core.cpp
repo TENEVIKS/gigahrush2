@@ -535,6 +535,7 @@ DeedRefusal deed_run(Core& c, Entity e, NpcId id, const vec3 pos, const Deed& ac
 }
 
 void claim_acted(Core& c, Entity e, NpcId id, Claim& claim) {
+    claim.fresh = false;
     if (claim.act.verb >= kVerbCount) return;
     const Deed act = claim.act;
     claim.act = Deed{};

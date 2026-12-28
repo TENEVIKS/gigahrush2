@@ -32,8 +32,6 @@ kWirePoints                  # khrushi
 BrainSelf                    # мозг: beast,input,resident
 Claim                        # мозг: resident
 claim_act                    # мозг: input,resident
-claim_do                     # мозг: beast,resident
-claim_zone                   # мозг: resident
 
 # --- game/brain_table.h
 BrainId                      # мозг: resident
@@ -208,10 +206,8 @@ kVerbSocial                  # khrushi · мозг: resident
 kVerbStore                   # khrushi,padic
 kVerbToilet                  # khrushi,padic · мозг: resident
 VerbId                       # мозг: resident
-kVerbGo                      # мозг: resident
-kVerbStrike                  # мозг: beast,resident
 kVerbHeal                    # мозг: resident
-kVerbNone                    # мозг: beast,resident
+kVerbNone                    # мозг: resident
 
 # --- game/weapon_table.h
 MeleeDef                     # мозг: resident
