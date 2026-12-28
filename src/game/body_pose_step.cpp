@@ -185,7 +185,7 @@ void pose_body(Registry& reg, const NpcPool& pool, const GravityFrame& gf, Entit
         p.mesh = prop_mesh(d);
         p.layer = prop_layer(d);
         p.matId = d.matId;
-        p.held = 1;
+        p.held = static_cast<std::uint8_t>(slot);
     }
 }
 

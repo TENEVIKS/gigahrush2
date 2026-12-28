@@ -143,7 +143,7 @@ void LightBridgeState::collect_scene_lights(gpu::GpuLightGrid& grid,
                     bp != nullptr && bp->count > 0u) {
                     for (std::uint8_t i = bp->count; i > 0u; --i) {
                         const BodyPart& part = bp->part[i - 1u];
-                        if (part.held == 0u) continue;
+                        if (part.held != static_cast<std::uint8_t>(game::hand_slot(h == 1))) continue;
                         muzzlePos = wrap_pos(
                             part.pos + quat_rotate(part.q, vec3{part.half.x + 0.08f, 0.0f, 0.0f}),
                             kWorldExtent);
