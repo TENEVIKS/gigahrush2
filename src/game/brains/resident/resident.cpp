@@ -587,6 +587,14 @@ bool should_backpedal(const BrainWords& words, std::uint32_t nowTick,
     return dist2 <= limit * limit;
 }
 
+// Удар и пуля идут по центру конуса глаза: ждать, пока он ляжет в цель шириной с тело; вплотную угол не меряют
+bool gaze_on(BrainCtx& c, BrainSelf& s, const vec3& foeEye) {
+    const vec3 to = wrap_delta3(s.body.eye, foeEye, kWorldExtent);
+    const float dist = length(to);
+    const float half = s.body.half.x;
+    return !(dist > 0.35f) || brain_looking(c, s, to, dist / std::sqrt(dist * dist + half * half));
+}
+
 void fight_claim(BrainCtx& c, BrainSelf& s, const BrainGo& move, std::uint8_t trigger) {
     if (!brain_go(c, s, kGoFight, move)) return;
     if (trigger != 0u) brain_hands(c, s, trigger);
@@ -631,9 +639,7 @@ void fight_tactic(BrainCtx& c, BrainSelf& s, const FightSense& f) {
             fight_approach(c, s, toFoe);
             return;
         }
-        const vec3 toFoeEye = wrap_delta3(s.body.eye, f.foeEye, kWorldExtent);
-        const float eyeDist = length(toFoeEye);
-        if (eyeDist > 0.35f) {
+        if (length(wrap_delta3(s.body.eye, f.foeEye, kWorldExtent)) > 0.35f) {
             if (f.friendlyBlockingFire) {
                 fight_maneuver(c, s, f.friendlyAvoidDir, kModeSidestep);
                 return;
@@ -643,12 +649,10 @@ void fight_tactic(BrainCtx& c, BrainSelf& s, const FightSense& f) {
                 fight_claim(c, s, go_hold(), 0u);
                 return;
             }
-            // Пуля летит по центру конуса: ждать, пока он не ляжет в цель шириной с тело
-            const float half = s.body.half.x;
-            if (!brain_looking(c, s, toFoeEye, eyeDist / std::sqrt(eyeDist * eyeDist + half * half))) {
-                fight_claim(c, s, go_hold(), 0u);
-                return;
-            }
+        }
+        if (!gaze_on(c, s, f.foeEye)) {
+            fight_claim(c, s, go_hold(), 0u);
+            return;
         }
         if (f.stateTimer < kAimTelegraphSec) {
             if (criticalHp && should_backpedal(words, nowTick, dist2, kLowHpKiteEnter,
@@ -682,7 +686,7 @@ void fight_tactic(BrainCtx& c, BrainSelf& s, const FightSense& f) {
         return;
     }
 
-    fight_claim(c, s, go_hold(), f.meleeSockets);
+    fight_claim(c, s, go_hold(), gaze_on(c, s, f.foeEye) ? f.meleeSockets : 0u);
 }
 
 // Окно руки рвёт окно тела: вне боя вещь в руке пополняют, только когда тело не занято делом
