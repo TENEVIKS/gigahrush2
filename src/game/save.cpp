@@ -757,8 +757,7 @@ static void gather_form_bodies(const Registry& reg, LayerId layer, FloorEntitySt
 }
 
 static void gather_floor_entities(Registry& reg, const World& world, LayerId layer,
-                                  FloorEntityState& out,
-                                  const FloorRooms* rooms, bool bodies, std::uint64_t tick,
+                                  FloorEntityState& out, bool bodies, std::uint64_t tick,
                                   const Doors* doors = nullptr) {
     out = FloorEntityState{};
     out.bodies = bodies;
@@ -833,20 +832,6 @@ static void gather_floor_entities(Registry& reg, const World& world, LayerId lay
         if (const Owner* named = reg.try_get<const Owner>(e)) row.owner = named->who;
         out.solids.push_back(row);
     }
-    if (rooms != nullptr) {
-        const std::size_t nRooms = rooms->records.size();
-        for (std::size_t i = 0; i < nRooms; ++i) {
-            const auto& rec = rooms->records[i];
-            const std::uint16_t baseOwner =
-                (i < rooms->features.size()) ? rooms->features[i].baseOwner : 0u;
-            if (rec.owner != baseOwner) {
-                RoomDelta d{};
-                d.roomId = static_cast<std::uint16_t>(i + 1);
-                d.owner = rec.owner;
-                out.roomDeltas.push_back(d);
-            }
-        }
-    }
     if (doors != nullptr) {
         for (std::size_t i = 0; i < doors->list.size(); ++i) {
             const MaskGroup& g = doors->list[i];
@@ -906,19 +891,6 @@ static std::size_t spawn_item_rows(Registry& reg, LayerId layer,
     return made;
 }
 
-static void restore_room_deltas(FloorRooms& rooms, std::span<const RoomDelta> deltas) {
-    for (const RoomDelta& d : deltas) {
-        if (d.roomId == kNoRoom || d.roomId > rooms.records.size()) {
-            std::fprintf(stderr,
-                         "[save] restore_room_deltas: roomId %u out of range (max %zu) — skipped\n",
-                         static_cast<unsigned>(d.roomId), rooms.records.size());
-            continue;
-        }
-        RoomRecord& rec = rooms.records[d.roomId - 1];
-        rec.owner = d.owner;
-    }
-}
-
 static std::size_t restore_group_rests(Doors& doors, std::span<const GroupRest> rests) {
     std::size_t made = 0;
     for (const GroupRest& r : rests) {
@@ -942,12 +914,10 @@ static std::size_t restore_group_rests(Doors& doors, std::span<const GroupRest> 
 
 void floor_things_raise(Registry& reg, const World& world, LayerId layer,
                         int floorNumber, const FloorEntityState& ents,
-                        FloorRooms& rooms, EventBus& bus, std::uint64_t tick,
-                        Doors* doors) {
+                        EventBus& bus, std::uint64_t tick, Doors* doors) {
     const std::size_t np = spawn_prop_records(reg, world, layer, ents, tick);
     spawn_body_rows(reg, layer, ents);
     const std::size_t ni = spawn_item_rows(reg, layer, ents.solids, tick);
-    restore_room_deltas(rooms, ents.roomDeltas);
     const std::size_t ng =
         doors != nullptr ? restore_group_rests(*doors, ents.groupRests) : 0u;
     std::size_t moving = 0;
@@ -955,9 +925,9 @@ void floor_things_raise(Registry& reg, const World& world, LayerId layer,
         if (dot(r.at.v, r.at.v) > 0.0f || dot(r.at.w, r.at.w) > 0.0f) ++moving;
     std::fprintf(stderr,
                  "[persist] этаж %d, вещи встали из записи: %zu props, %zu bodies, %zu corpses, "
-                 "%zu pickups, %zu room deltas, %zu group rests; твёрдых тел %zu, в движении %zu\n",
-                 floorNumber, np, ents.formBodies.size(), ents.corpses.size(), ni,
-                 ents.roomDeltas.size(), ng, ents.solids.size(), moving);
+                 "%zu pickups, %zu group rests; твёрдых тел %zu, в движении %zu\n",
+                 floorNumber, np, ents.formBodies.size(), ents.corpses.size(), ni, ng,
+                 ents.solids.size(), moving);
     if (!ents.bodies) return;
     bus.deeds_load(ents.deeds.data(), static_cast<std::uint32_t>(ents.deeds.size()),
                    ents.deedsUnread);
@@ -971,7 +941,7 @@ void floor_things_by_seed(const World& world, const FloorRooms& rooms, FloorKind
     Registry own;
     (void)floor_place_content(
         FloorPlaceCtx{own, world, rooms, kind, layer, floorNumber, seed});
-    gather_floor_entities(own, world, layer, out, nullptr, false, 0u);
+    gather_floor_entities(own, world, layer, out, false, 0u);
 }
 
 void macro_cell_of(const vec3& pos, std::uint8_t& cx, std::uint8_t& cy,
@@ -1524,12 +1494,11 @@ static bool apply_floor_snapshot(World& w, const std::uint8_t* bytes, std::size_
 static void floor_file_write(const World& w, int floorNumber, std::vector<std::uint8_t>& out,
                              const FloorEntityState& e, const FloorModuleKey& key) {
     std::vector<std::uint8_t> blob;
-    const std::pair<std::size_t, std::uint32_t> counts[6] = {
+    const std::pair<std::size_t, std::uint32_t> counts[5] = {
         {e.props.size(), kMaxFloorRecords},
         {e.formBodies.size(), kMaxSolidRows},
         {e.corpses.size(), kMaxSolidRows},
         {e.solids.size(), kMaxSolidRows},
-        {e.roomDeltas.size(), kMaxFloorRecords},
         {e.groupRests.size(), kMaxFloorRecords}};
     for (const auto& [rows, cap] : counts)
         if (rows > cap) {
@@ -1574,7 +1543,6 @@ static void floor_file_write(const World& w, int floorNumber, std::vector<std::u
         put_table(bw, formBodies);
         put_table(bw, corpses);
         put_table(bw, solids);
-        put_table(bw, e.roomDeltas);
         put_table(bw, e.groupRests);
         bw.b8(e.bodies);
         if (e.bodies) {
@@ -1616,13 +1584,12 @@ static void floor_file_write(const World& w, int floorNumber, std::vector<std::u
 }
 
 std::shared_future<void> floor_fold(Registry& reg, World& w, LayerId layer,
-                                    int floorNumber, const FloorRooms& rooms,
-                                    const EventBus& bus,
+                                    int floorNumber, const EventBus& bus,
                                     const FloorModuleKey& key, FloorDeltas& deltas,
                                     bool leaving, std::uint64_t tick, const Doors* doors,
                                     std::shared_ptr<FoldSpare> spare) {
     auto ents = std::make_shared<FloorEntityState>();
-    gather_floor_entities(reg, w, layer, *ents, &rooms, !leaving, tick, doors);
+    gather_floor_entities(reg, w, layer, *ents, !leaving, tick, doors);
     if (!leaving) {
         const std::uint32_t next = bus.deeds_end();
         const std::uint32_t kept =
@@ -1752,7 +1719,6 @@ bool floor_file_read(const std::uint8_t* bytes, std::size_t n, World& w,
         !get_table(br, left, ents.corpses, kMaxSolidRows) ||
         !get_table(br, left, ents.solids, kMaxSolidRows) || !solids_valid(ents))
         return fail(SaveError::SizeMismatch);
-    if (!get_table(br, left, ents.roomDeltas)) return fail(SaveError::SizeMismatch);
     if (!get_table(br, left, ents.groupRests)) return fail(SaveError::SizeMismatch);
     if (!take(1)) return fail(SaveError::SizeMismatch);
     br.b8(ents.bodies);

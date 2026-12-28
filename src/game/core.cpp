@@ -961,8 +961,8 @@ bool floor_up_entities(Core& c, LayerId layer, int floor) {
     // Двери объявляют до подъёма вещей: запись несёт остаток пробитых групп, а объявление группы стирает
     if (row != nullptr) floor_declare_doors(f.doors, floor, row->kind, row->seed);
     if (raised.things != nullptr)
-        floor_things_raise(f.reg, w, layer, floor, *raised.things, f.rooms, f.bus,
-                           tick_of(c), row != nullptr ? &f.doors : nullptr);
+        floor_things_raise(f.reg, w, layer, floor, *raised.things, f.bus, tick_of(c),
+                           row != nullptr ? &f.doors : nullptr);
     const PinTally pins = prop_pins_sync(f.reg, f.stack);
     const BodiesPlaced bodies = place_bodies_safely(f.reg, w, layer);
     std::fprintf(
@@ -1170,8 +1170,8 @@ void core_floor_fold(Core& c, bool leaving) {
     // хвост окна уходит с этажом: деяния этого тика свидетель метит здесь, следующего тика у них нет
     if (leaving) step_witness(c);
     if (leaving) collect_facts(c, true);
-    c.streamer.fold(f.stack, c.tower.registry, f.reg, f.rooms, f.bus,
-                    f.number, leaving, tick_of(c), &f.doors);
+    c.streamer.fold(f.stack, c.tower.registry, f.reg, f.bus, f.number, leaving, tick_of(c),
+                    &f.doors);
     if (leaving) f.bus.deeds_forget();
 }
 

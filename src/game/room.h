@@ -51,8 +51,6 @@ struct RoomFeature {
     std::uint16_t boxCount = 0;
     // маска kRoomTag*
     std::uint16_t tags = 0;
-    // исходный автор/фракция при генерации
-    std::uint16_t baseOwner = 0;
     // индекс профиля в FloorRooms::declaredArchetypes
     std::uint8_t declaredArchetype = 0;
 };

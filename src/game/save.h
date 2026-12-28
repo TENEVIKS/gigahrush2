@@ -44,7 +44,7 @@ class EventBus;
 // leading bytes of a save file are readable in a hex dump on any host.
 inline constexpr std::uint32_t kSaveMagic = 0x53324847u;
 
-inline constexpr std::uint32_t kSaveVersion = 110u;
+inline constexpr std::uint32_t kSaveVersion = 111u;
 
 enum class SaveError : std::uint8_t {
     None = 0,
@@ -182,13 +182,6 @@ struct CorpseRow {
 };
 GIGA_ROW_BYTES(giga::game::CorpseRow, 4 + 512);
 
-struct RoomDelta {
-    // 1-based RoomId
-    std::uint16_t roomId = 0;
-    std::uint16_t owner = 0;
-};
-GIGA_ROW_BYTES(giga::game::RoomDelta, 2 + 2);
-
 struct GroupRest {
     std::uint32_t group = 0;
     std::uint32_t ci = 0;
@@ -217,7 +210,6 @@ struct FloorEntityState {
     std::vector<FormBodyRow> formBodies;
     std::vector<CorpseRow> corpses;
     std::vector<SolidRow> solids;
-    std::vector<RoomDelta> roomDeltas;
     std::vector<GroupRest> groupRests;
     bool bodies = false;
     std::vector<MobBodyRecord> mobs;
@@ -258,8 +250,7 @@ struct FoldSpare {
 // leaving: страницы вещества уводятся из w, кодировка идёт в фоне — w после этого только под выгрузку;
 // живые тела и окно деяний пишет только свёртка без ухода
 std::shared_future<void> floor_fold(Registry& reg, World& w, LayerId layer,
-                                    int floorNumber, const FloorRooms& rooms,
-                                    const EventBus& bus,
+                                    int floorNumber, const EventBus& bus,
                                     const FloorModuleKey& key, FloorDeltas& deltas,
                                     bool leaving, std::uint64_t tick,
                                     const Doors* doors = nullptr,
@@ -283,8 +274,7 @@ bool save_read(const std::uint8_t* bytes, std::size_t n, SaveState& st,
 
 void floor_things_raise(Registry& reg, const World& world, LayerId layer,
                         int floorNumber, const FloorEntityState& ents,
-                        FloorRooms& rooms, EventBus& bus, std::uint64_t tick,
-                        Doors* doors = nullptr);
+                        EventBus& bus, std::uint64_t tick, Doors* doors = nullptr);
 
 void floor_things_by_seed(const World& world, const FloorRooms& rooms, FloorKind kind,
                           LayerId layer, int floorNumber, unsigned seed,

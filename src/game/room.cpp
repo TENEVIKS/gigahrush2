@@ -42,7 +42,6 @@ RoomId room_declare(FloorRooms& fr, const RoomBox* boxes, int boxCount,
 
     RoomFeature feat{};
     feat.tags = tags;
-    feat.baseOwner = owner;
     feat.boxFirst = static_cast<std::uint32_t>(fr.boxes.size());
     feat.boxCount = static_cast<std::uint16_t>(boxCount);
 

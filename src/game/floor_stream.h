@@ -56,8 +56,7 @@ public:
     bool take_raised(const FloorRegistry& reg, int number, FloorRaised& out);
 
     // leaving: страницы вещества уводятся из слоя, кодировка идёт в фоне — слой после этого только под выгрузку
-    void fold(LevelStack& stack, const FloorRegistry& reg, Registry& ecs,
-              const FloorRooms& rooms, const EventBus& bus,
+    void fold(LevelStack& stack, const FloorRegistry& reg, Registry& ecs, const EventBus& bus,
               int number, bool leaving, std::uint64_t tick, const Doors* doors = nullptr);
     void fold_wait();
     bool fold_ready() const;
