@@ -665,9 +665,29 @@ void process_save_and_run_requests(AppState& ctx, LiftRideState& lift) {
 void step_lift_ride_machine(AppState& ctx, LiftRideState& lift) {
     game::LiftState& l = ctx.core.floor.lift;
     if (l.phase == game::LiftPhase::Seam && !l.seamSynced) {
-        land_armed_autosave(ctx, lift);
-        sync_seam(ctx, ctx.core.floor.layer, false);
-        l.seamSynced = true;
+        if (lift.seamFrames == 0) {
+            land_armed_autosave(ctx, lift);
+            lift.seamFromGen = ctx.mediumPass.pack_gen();
+        }
+        ++lift.seamFrames;
+        // Шов собирают кадры, тик их не ждёт. Четыре оборота кольца ответа: первый довозит прежние паки,
+        // второй страницы, два в запасе; не закрылся — разовая дорога с ожиданием
+        constexpr std::uint32_t kSeamFrameCap = 4u * gpu::GpuMediumPass::kRbRegions;
+        World& w = ctx.core.floor.stack.layer(ctx.core.floor.layer);
+        const bool live = ctx.mediumPass.ready() && ctx.voxelMirror.holds(w) &&
+                          !ctx.voxelMirror.entry_upload_pending();
+        if (!live || ctx.mediumPass.seam_closed(ctx.voxelMirror, lift.seamFromGen)) {
+            std::fprintf(stderr, "[medium] сбор шва кадрами: %u кадров\n", lift.seamFrames);
+            l.seamSynced = true;
+        } else if (lift.seamFrames > kSeamFrameCap) {
+            sync_seam(ctx, ctx.core.floor.layer, false);
+            l.seamSynced = true;
+        }
+        if (l.seamSynced) {
+            ctx.seamSyncMasks.clear();
+            ctx.seamSyncPages.clear();
+            lift.seamFrames = 0;
+        }
     }
     if (l.phase == game::LiftPhase::Upload && !l.uploaded) {
         const auto tS = std::chrono::steady_clock::now();

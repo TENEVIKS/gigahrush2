@@ -702,32 +702,41 @@ bool GpuMediumPass::sync_world(World& world, VoxelMirror& mirror,
                          mirror, changedMasks, changedPages, litNow);
     };
     drain_ring();
+    const std::uint64_t since = rbGen_;
     // Кап — вывод: проход увозит окно страниц, а меченых не больше клеток мира
     constexpr std::uint32_t kPassCap = kMacroCells / kRbSlotCap + 2u;
     std::uint32_t passes = 0;
+    std::uint32_t pages = 0;
     while (passes < kPassCap) {
         VkCommandBuffer cmd = mirror.sync_begin();
         if (cmd == VK_NULL_HANDLE) return false;
         mirror.flush(cmd, 0u, world);
-        record_substeps(cmd, 0u, lastDown_, 0u, 0u, mirror.flush_gen());
+        record_substeps(cmd, 0u, lastDown_, 0u, 0u, mirror.flush_gen(), true);
         if (!mirror.sync_submit()) return false;
         ++passes;
         drain_ring();
-        if (lastOwe_ == 0u && mirror.dirty_backlog() == 0u &&
+        pages += lastPages_;
+        if (seam_closed(mirror, since) && mirror.dirty_backlog() == 0u &&
             mirror.idx_dirty_backlog() == 0u)
             break;
     }
-    const std::uint32_t remote = mirror.remote_count();
-    const bool ok = mirror.pull_remote(world);
+    const bool closed = seam_closed(mirror, since);
     std::fprintf(stderr,
                  "[medium] сбор шва: %u проходов пака, %u страниц у автомата "
-                 "забрано, долг %u, %.1f ms%s\n",
-                 passes, remote, lastOwe_,
+                 "забрано, осталось %u, долг %u, %.1f ms%s\n",
+                 passes, pages, mirror.remote_count(), lastOwe_,
                  std::chrono::duration<double, std::milli>(
                      std::chrono::steady_clock::now() - t0)
                      .count(),
                  passes >= kPassCap ? "  [КАП ПРОХОДОВ]" : "");
-    return ok && lastOwe_ == 0u;
+    return closed;
+}
+
+bool GpuMediumPass::seam_closed(const VoxelMirror& mirror, std::uint64_t sinceGen) const noexcept {
+    // номер пака в кольце — u32: «не старше» судит разность по кругу
+    const bool fresh = lastGen_ - static_cast<std::uint32_t>(sinceGen) < 0x80000000u;
+    return lastSeam_ && fresh && lastCarried_ == 0u && lastPages_ == 0u && lastOwe_ == 0u &&
+           mirror.remote_count() == 0u;
 }
 
 void GpuMediumPass::apply_region(std::uint32_t region, World& world,
@@ -776,6 +785,10 @@ void GpuMediumPass::apply_region(std::uint32_t region, World& world,
     auto& liveCis = applyLiveCis_;
     const std::uint32_t carried = std::min(list[10], kRbSumCap);
     const std::uint32_t pagesCarried = std::min(list[kHdrPagesCarried], kRbSlotCap);
+    lastSeam_ = rec.seam;
+    lastGen_ = rec.packGen;
+    lastCarried_ = carried;
+    lastPages_ = pagesCarried;
     const std::uint32_t* dir = list + kListDirOff;
     const std::uint32_t* dig = list + kListDigOff;
     const std::uint32_t* harmw = list + kListHarmOff;
@@ -947,7 +960,7 @@ void GpuMediumPass::record_substeps(VkCommandBuffer cmd, std::uint32_t n,
                                     const CellStep& downStep,
                                     std::uint64_t substepBase,
                                     std::uint32_t frameSlot,
-                                    std::uint32_t mirrorFlushGen) {
+                                    std::uint32_t mirrorFlushGen, bool seam) {
     if (!ready()) return;
     const std::uint32_t slot = frameSlot % kMaxFramesInFlight;
     const bool fullClear = actNeedsClear_;
@@ -1165,6 +1178,7 @@ void GpuMediumPass::record_substeps(VkCommandBuffer cmd, std::uint32_t n,
 
     const auto region = static_cast<std::uint32_t>(rbGen_ % kRbRegions);
     rbRing_[region].valid = true;
+    rbRing_[region].seam = seam;
     rbRing_[region].flushCount = mirrorFlushGen;
     rbRing_[region].packGen = static_cast<std::uint32_t>(rbGen_);
     push.params[0] = static_cast<std::uint32_t>(rbGen_);
@@ -1185,17 +1199,18 @@ void GpuMediumPass::record_substeps(VkCommandBuffer cmd, std::uint32_t n,
     }
     pack_pass(kModePack, 0);
     vkCmdDispatchIndirect(cmd, counters_.buffer, 0);
-    pack_pass(kModePackArgs, 0);
+    const std::uint32_t seamBit = seam ? 2u : 0u;
+    pack_pass(kModePackArgs, seamBit);
     vkCmdDispatch(cmd, 1, 1, 1);
     barrier_c2c_indirect();
-    pack_pass(kModePackScan, 0);
+    pack_pass(kModePackScan, seamBit);
     vkCmdDispatchIndirect(cmd, counters_.buffer,
                           kCntScanArgs * sizeof(std::uint32_t));
     barrier_c2c();
-    pack_pass(kModePackArgs, 1);
+    pack_pass(kModePackArgs, 1u | seamBit);
     vkCmdDispatch(cmd, 1, 1, 1);
     barrier_indirect_counters();
-    pack_pass(kModePackCopy, 0);
+    pack_pass(kModePackCopy, seamBit);
     vkCmdDispatchIndirect(cmd, counters_.buffer,
                           kCntCopyArgs * sizeof(std::uint32_t));
     barrier_c2c();

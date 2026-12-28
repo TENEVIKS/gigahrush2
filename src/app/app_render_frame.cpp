@@ -486,10 +486,14 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
         }
         const CellStep md =
             regime_down(ctx.core.floor.stack.layer(ctx.core.floor.layer).gravity().regime);
+        // Сбор шва: автомат стоит, иначе атом, перешедший между клетками, в записи этажа удвоится или пропадёт
+        const game::LiftState& lift = ctx.core.floor.lift;
+        const bool seam = lift.phase == game::LiftPhase::Seam && !lift.seamSynced;
+        if (seam) owed = 0;
         ctx.mediumPass.record_substeps(
             cmd, static_cast<std::uint32_t>(owed), md, ctx.mediumSubstepsDone,
-            ctx.renderer.currentFrame, ctx.voxelMirror.flush_gen());
-        ctx.mediumSubstepsDone += owed;
+            ctx.renderer.currentFrame, ctx.voxelMirror.flush_gen(), seam);
+        ctx.mediumSubstepsDone = seam ? mediumTarget : ctx.mediumSubstepsDone + owed;
     }
     ctx.renderer.timer.pass_end(cmd, gpu::GpuPass::Medium);
 

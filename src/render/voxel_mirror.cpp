@@ -956,82 +956,12 @@ bool VoxelMirror::readback_compare(VulkanBuffer& src, const void* expected,
     return ok && *mismatches == 0;
 }
 
-bool VoxelMirror::pull_remote(World& world) {
-    if (!ready_ || remoteCount_ == 0) return true;
-    SubField<CellType>* sub = world.subfields().find<CellType>(kSubMaterialName);
-    if (!sub || held_ != &world) return false;
-    const auto t0 = std::chrono::steady_clock::now();
-    const std::uint32_t poolCount =
-        sub->page_count() < poolCap_ ? static_cast<std::uint32_t>(sub->page_count())
-                                     : poolCap_;
-    const std::uint32_t* tab = sub->page_table();
-    std::vector<std::uint32_t> cells;
-    std::vector<VkBufferCopy> regions;
-    const std::vector<std::uint64_t>& bits = sub->remote_bits();
-    for (std::size_t wi = 0; wi < bits.size(); ++wi)
-        for (std::uint64_t w = bits[wi]; w != 0u; w &= w - 1u) {
-            const auto ci = static_cast<std::uint32_t>(
-                wi * 64u + static_cast<std::size_t>(std::countr_zero(w)));
-            cells.push_back(ci);
-            if (tab[ci] >= poolCount) continue;
-            regions.push_back({static_cast<VkDeviceSize>(tab[ci]) * kPageBytes,
-                               static_cast<VkDeviceSize>(regions.size()) * kPageBytes,
-                               kPageBytes});
-        }
-    bool ok = true;
-    if (!regions.empty()) {
-        VulkanBuffer st;
-        ok = st.create_host_readback(*dev_, regions.size() * kPageBytes,
-                                     VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                                     "voxel-mirror pull");
-        ok = ok && one_shot_begin();
-        if (ok) {
-            VkMemoryBarrier mb{};
-            mb.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-            mb.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT;
-            mb.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
-            vkCmdPipelineBarrier(oneShotCmd_, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
-                                 VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &mb, 0,
-                                 nullptr, 0, nullptr);
-            vkCmdCopyBuffer(oneShotCmd_, pagePool_.buffer, st.buffer,
-                            static_cast<std::uint32_t>(regions.size()),
-                            regions.data());
-            VkMemoryBarrier hb{};
-            hb.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-            hb.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-            hb.dstAccessMask = VK_ACCESS_HOST_READ_BIT;
-            vkCmdPipelineBarrier(oneShotCmd_, VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                 VK_PIPELINE_STAGE_HOST_BIT, 0, 1, &hb, 0,
-                                 nullptr, 0, nullptr);
-            ok = one_shot_submit();
-        }
-        if (ok) {
-            const auto* src = static_cast<const std::uint8_t*>(st.mapped);
-            std::size_t k = 0;
-            for (std::uint32_t ci : cells) {
-                if (tab[ci] >= poolCount) continue;
-                std::memcpy(sub->page(ci), src + k * kPageBytes, kPageBytes);
-                ++k;
-            }
-        }
-        destroy_tallied_buffer(*dev_, st, "voxel-mirror pull");
-    }
-    if (!ok) return false;
-    for (std::uint32_t ci : cells) remote_end(world, ci);
-    std::fprintf(stderr, "[mirror] pull: %zu страниц у автомата забраны за %.2f ms\n",
-                 cells.size(),
-                 std::chrono::duration<double, std::milli>(
-                     std::chrono::steady_clock::now() - t0)
-                     .count());
-    return true;
-}
-
 bool VoxelMirror::verify(const World& world) {
     if (!ready_ || !holds(world)) return false;
     if (remoteCount_ != 0) {
         std::fprintf(stderr,
                      "[mirror] verify: %u страниц у автомата — сверка только "
-                     "после pull_remote\n",
+                     "после сбора шва\n",
                      remoteCount_);
         return false;
     }

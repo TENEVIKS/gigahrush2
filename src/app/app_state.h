@@ -63,6 +63,9 @@ struct WindowConsole : game::ConsoleContext {
 };
 
 struct LiftRideState {
+    // кадров идущего сбора шва (ноль — сбор не начат) и номер пака автомата, с которого он начат
+    std::uint32_t seamFrames = 0;
+    std::uint64_t seamFromGen = 0;
     bool rideAutosaveArmed = false;
     bool rideAutosaveAlive = false;
     game::SaveState rideAutosaveSnap{};

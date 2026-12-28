@@ -127,9 +127,15 @@ public:
         substepsPending_ = 0;
     }
 
+    // seam — пак сбора шва: везёт страницу каждой клетки, чья страница у процессора устарела; n при нём ноль
     void record_substeps(VkCommandBuffer cmd, std::uint32_t n,
                          const CellStep& downStep, std::uint64_t substepBase,
-                         std::uint32_t frameSlot, std::uint32_t mirrorFlushGen);
+                         std::uint32_t frameSlot, std::uint32_t mirrorFlushGen,
+                         bool seam = false);
+
+    // Шов закрыт: пак сбора не старше sinceGen прочитан пустым и страниц у автомата не осталось
+    bool seam_closed(const VoxelMirror& mirror, std::uint64_t sinceGen) const noexcept;
+    std::uint64_t pack_gen() const noexcept { return rbGen_; }
 
     bool wakes_pending() const noexcept { return wakeHead_ < wakeQueue_.size(); }
 
@@ -216,6 +222,7 @@ private:
     std::vector<std::uint32_t> reclaimDirty_;
     struct RbRecord {
         bool valid = false;
+        bool seam = false;
         std::uint32_t flushCount = 0;
         std::uint32_t packGen = 0;
     };
@@ -240,6 +247,11 @@ private:
     std::vector<std::uint32_t> snapFlush_;
     std::uint32_t frozenSeen_ = 0;
     std::uint32_t lastOwe_ = 0;
+    // последний прочитанный пак: был ли он паком сбора шва и сколько клеток и страниц привёз
+    bool lastSeam_ = false;
+    std::uint32_t lastGen_ = 0;
+    std::uint32_t lastCarried_ = 0;
+    std::uint32_t lastPages_ = 0;
     std::uint64_t frozenOwed_ = 0;
     std::uint64_t frozenTotal_ = 0;
     std::uint32_t seamWaitFrames_ = 0;

@@ -658,9 +658,11 @@ void run_pack(uint scan) {
         uPageIdx[ci] == kNoPage ? (ci | 0x80000000u) : ci;
 }
 
+// sel: бит 0 — аргументы копии, а не обхода; бит 1 — сбор шва: пак везёт страницу
+// каждой клетки, чья страница у процессора устарела
 void run_pack_args(uint sel) {
-    if (sel == 0u) {
-        uCnt[kCntScanArgs] = uCnt[kCntDirty] != 0u ? kCells / 64u : 0u;
+    if ((sel & 1u) == 0u) {
+        uCnt[kCntScanArgs] = (uCnt[kCntDirty] != 0u || (sel & 2u) != 0u) ? kCells / 64u : 0u;
         uCnt[kCntScanArgs + 1u] = 1u;
         uCnt[kCntScanArgs + 2u] = 1u;
     } else {
@@ -673,11 +675,15 @@ void run_pack_args(uint sel) {
 // Метка гасится при выдаче слота: гашения на CPU GPU не увидит, а в settle смена между паками пропадёт
 void run_pack_scan(uint ci) {
     if (ci >= kCells) return;
-    if ((uCellAct[ci] & kActDirty) == 0u) return;
+    uint act = uCellAct[ci];
+    bool dirty = (act & kActDirty) != 0u;
+    bool stale = (pc.params.z & 2u) != 0u && (act & kActPageStale) != 0u;
+    if (!dirty && !stale) return;
     uint slot = atomicAdd(uCnt[kCntPackSlots], 1u);
     if (slot >= kRbSumCap) return;
     uint listBase = pc.params.w * kRbListStride;
     uRbList[listBase + kRbDirOff + slot] = ci;
+    if (!dirty) return;
     atomicAnd(uCellAct[ci], ~kActDirty);
     // −1: переход 1 -> 0
     atomicAdd(uCnt[kCntDirty], 0xFFFFFFFFu);
@@ -729,7 +735,7 @@ void run_pack_copy(uint slot, uint threadId) {
         uint act = uCellAct[ci];
         bool emits = (sDigFlags & kDigFlagEmits) != 0u;
         bool asleep = (uActiveBits[ci >> 5u] & (1u << (ci & 31u))) == 0u;
-        bool need = emits ||
+        bool need = emits || (pc.params.z & 2u) != 0u ||
                     (act & (kActMaskChg | kActLitShipped)) != 0u ||
                     ((act & kActPageStale) != 0u && asleep);
         uint at = pg == kNoPage ? kPageAtNone : kNoPage;
