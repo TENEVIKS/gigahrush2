@@ -311,7 +311,7 @@ inline const SoundDef& sound_def(SoundRow r) {
                           : 0u];
 }
 
-inline constexpr std::uint16_t kMaterialStepCount = 90u;
+inline constexpr std::uint16_t kMaterialStepCount = 92u;
 
 inline constexpr SoundRow kMaterialStep[kMaterialStepCount] = {
     SoundRow::Count,  // air
@@ -404,6 +404,8 @@ inline constexpr SoundRow kMaterialStep[kMaterialStepCount] = {
     SoundRow::StepRubble,  // rubble_white_ceramic_tile
     SoundRow::StepRubble,  // rubble_wallpaper
     SoundRow::Count,  // samosbor_fog
+    SoundRow::StepWood,  // embers
+    SoundRow::StepRubble,  // rubble_embers
 };
 
 inline constexpr SoundRow kMaterialImpact[kMaterialStepCount] = {
@@ -497,6 +499,8 @@ inline constexpr SoundRow kMaterialImpact[kMaterialStepCount] = {
     SoundRow::ImpactGlass,  // rubble_white_ceramic_tile
     SoundRow::ImpactConcrete,  // rubble_wallpaper
     SoundRow::Count,  // samosbor_fog
+    SoundRow::ImpactWood,  // embers
+    SoundRow::ImpactWood,  // rubble_embers
 };
 
 inline constexpr SoundRow kMaterialBlast[kMaterialStepCount] = {
@@ -590,6 +594,8 @@ inline constexpr SoundRow kMaterialBlast[kMaterialStepCount] = {
     SoundRow::Count,  // rubble_white_ceramic_tile
     SoundRow::Count,  // rubble_wallpaper
     SoundRow::Count,  // samosbor_fog
+    SoundRow::Count,  // embers
+    SoundRow::Count,  // rubble_embers
 };
 
 } // namespace giga::game

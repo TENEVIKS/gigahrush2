@@ -105,7 +105,10 @@ def elements(values, names):
     lines = []
     for i, (v, n) in enumerate(zip(values, names)):
         sep = "," if i + 1 < len(values) else " "
-        lines.append("    %-*s%s  // %2d %s" % (w, v, sep, i, n))
+        # Число таблицы, совпавшее с размером тора, гейт source_rules читает как литерал сетки
+        grid = " — giga-check: allow число таблицы, не размер тора" \
+            if v.strip().rstrip("uU") in ("127", "128") else ""
+        lines.append("    %-*s%s  // %2d %s%s" % (w, v, sep, i, n, grid))
     return "\n".join(lines) + "\n"
 
 
@@ -350,6 +353,10 @@ def main():
             die("material %s: неподвижное твёрдое без строки detach в "
                 "transitions.csv — продукт отрыва не определён" % m["name"])
 
+    # Непокойное вещество — то, у которого есть превращение always: оно меняется само, без соседа.
+    restlessIds = {id_by_name[r["from"].strip()] for r in trRows
+                   if r["when"].strip() == "always" and r["from"].strip() in id_by_name}
+
     # --- src/world/materials.h ---------------------------------------------
     with open_out(OUT_MATERIALS_H) as fh:
         fh.write(gen_header())
@@ -526,6 +533,15 @@ constexpr bool material_emits_light(CellType t) {
     return t < kMatCount && kMatEmissiveE3[t] != 0;
 }
 
+// НЕПОКОЙНОЕ ВЕЩЕСТВО: у строки есть превращение always (data/transitions.csv) — оно меняется
+// само, без соседа: огонь, туман, тлеющее. Зеркало kMatRestless шейдера автомата.
+inline constexpr std::uint8_t kMatRestless[kMatCount] = {
+%(restless)s};
+
+constexpr bool material_restless(CellType t) {
+    return t < kMatCount && kMatRestless[t] != 0;
+}
+
 // ПРОЗРАЧНОСТЬ ДЛЯ СВЕТА (data/materials.csv light_transparent): теневой луч и бейк видимости прощают
 // субвоксель, если его материал ПРОЗРАЧЕН — а не если светится. Воздух и
 // эмиттеры прозрачны по построению (выведено кодогеном); стекло — строкой
@@ -611,6 +627,8 @@ inline std::uint16_t material_sight_att_e3(CellType t) {
             "diffusion": elements(["%.3ff" % m["diffusion"] for m in mats], names),
             "emissive": elements(["%d" % m["emissive_e3"] for m in mats], names),
             "light_pass": elements(["%d" % m["light_pass"] for m in mats], names),
+            "restless": elements(["%d" % (1 if m["id"] in restlessIds else 0) for m in mats],
+                                 names),
             "dmg_channel": elements(["%d" % m["dmg_channel"] for m in mats], names),
             "dmg_mhps": elements(["%du" % dmg_mhps(m) for m in mats], names),
             "blast_mps": elements(["%.1ff" % m["blast_mps"] for m in mats], names),
@@ -802,11 +820,10 @@ inline constexpr int kTextureSetCount = %d;
         # строка from, to, when (always | touch), by, time_s — среднее время τ,
         # шанс на подтик p = 1 − exp(−1/(τ·SUBSTEP_HZ)). Допускаются как текучие,
         # так и рушимые твёрдые в `from` (при when=touch: горение дерева/ткани,
-        # кислота по штукатурке/бетону/стали); air в `from`, а также
-        # when=always для неподвижного твёрдого запрещены.
-        # Продукт `to` обязан быть air или подвижным (текучее/газ/rubble_*),
-        # т.к. store_atom снимает бит SubMask, а run_settle возвращает его
-        # только подвижному твёрдому.
+        # кислота по штукатурке/бетону/стали); air в `from` запрещён.
+        # Неподвижное твёрдое вправе быть продуктом и вправе иметь always
+        # (тлеющее вещество, решение 503): store_atom оставляет такому атому
+        # бит SubMask, а непокойная строка держит клетку бодрой, пока не уйдёт.
         TR_LONE, TR_ALWAYS, TR_TOUCH = 0, 1, 2
         TR_NO_BY = 65535
         when_of = {"always": TR_ALWAYS, "touch": TR_TOUCH}
@@ -835,14 +852,10 @@ inline constexpr int kTextureSetCount = %d;
             if src["id"] == 0:
                 die("transitions.csv:%d: air не может быть источником перехода"
                     % line)
-            if not mobile(src) and when == "always":
-                die("transitions.csv:%d: неподвижный %s не может иметь "
-                    "when=always (статика не заснёт) — используй touch"
+            if when == "always" and not mobile(src) and not mobile(dst):
+                die("transitions.csv:%d: неподвижный %s с always обязан уходить в "
+                    "подвижное или воздух — иначе клетка не заснёт никогда"
                     % (line, fr))
-            if dst["id"] != 0 and not mobile(dst):
-                die("transitions.csv:%d: %s неподвижна — продукт перехода "
-                    "обязан быть air или подвижным (текучее/газ/rubble_*)"
-                    % (line, to))
             if src["id"] == dst["id"]:
                 die("transitions.csv:%d: from == to" % line)
             by_id = id_of[by] if by else TR_NO_BY
@@ -874,6 +887,8 @@ inline constexpr int kTextureSetCount = %d;
             # НЕПОКОЙНАЯ материя (есть правило always): её клетка не засыпает
             # — иначе догорающий огонь в тихой клетке застыл бы навсегда.
             restless.append(1 if any(x[0] == TR_ALWAYS for x in rs) else 0)
+            if restless[-1] != (1 if m["id"] in restlessIds else 0):
+                die("material %s: непокойность шейдера и процессора разошлись" % m["name"])
         if not rules:
             die("no transition rules — GLSL-массив не бывает пустым")
         nr = len(rules)

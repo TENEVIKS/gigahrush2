@@ -209,6 +209,12 @@ Sub load_sub(ivec3 g) {
     return s;
 }
 
+bool mobile(uint mat) {
+    return mat == 0u ||
+           (mat < kMatSurfaceCount &&
+            (kMatMedium[mat].x > 0.0 || kMatMedium[mat].y > 0.0));
+}
+
 void store_atom(Sub s, uint mat) {
     uint pg = uPageIdx[s.ci];
     if (pg == kNoPage) return;
@@ -216,21 +222,18 @@ void store_atom(Sub s, uint mat) {
     uint shift = (s.bit & 1u) != 0u ? 16u : 0u;
     atomicAnd(uPagePool[word], ~(0xFFFFu << shift));
     atomicOr(uPagePool[word], (mat & 0xFFFFu) << shift);
+    uint mw = s.ci * 16u + (s.bit >> 5);
     uint mbit = 1u << (s.bit & 31u);
-    uint mold = atomicAnd(uMasks[s.ci * 16u + (s.bit >> 5)], ~mbit);
-    if ((mold & mbit) != 0u) atomicOr(uCellAct[s.ci], kActMaskChg);
+    // Неподвижное твёрдое остаётся геометрией: тлеющее держит форму и опору, пока не станет огнём
+    bool rigid = !mobile(mat);
+    uint mold = rigid ? atomicOr(uMasks[mw], mbit) : atomicAnd(uMasks[mw], ~mbit);
+    if (((mold & mbit) != 0u) != rigid) atomicOr(uCellAct[s.ci], kActMaskChg);
 }
 
 // Материал атома страничной клетки (двойник чтения в load_sub).
 uint page_atom(uint pg, uint bit) {
     uint w = uPagePool[pg * 256u + (bit >> 1)];
     return (bit & 1u) != 0u ? (w >> 16) & 0xFFFFu : w & 0xFFFFu;
-}
-
-bool mobile(uint mat) {
-    return mat == 0u ||
-           (mat < kMatSurfaceCount &&
-            (kMatMedium[mat].x > 0.0 || kMatMedium[mat].y > 0.0));
 }
 
 bool can_swap(Sub a, uint matA, Sub b, uint matB) {

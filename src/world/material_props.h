@@ -26,7 +26,7 @@ inline constexpr std::uint16_t kMatHardness[kMatCount] = {
     65535,  //  6 hub_pad
     32   ,  //  7 plaster
     48   ,  //  8 parquet
-    128  ,  //  9 shop_shutter
+    128  ,  //  9 shop_shutter — giga-check: allow число таблицы, не размер тора
     40   ,  // 10 lino
     256  ,  // 11 factory_wall
     320  ,  // 12 tread
@@ -106,7 +106,9 @@ inline constexpr std::uint16_t kMatHardness[kMatCount] = {
     14   ,  // 86 rubble_asbestos_slate
     11   ,  // 87 rubble_white_ceramic_tile
     8    ,  // 88 rubble_wallpaper
-    0       // 89 samosbor_fog
+    0    ,  // 89 samosbor_fog
+    7    ,  // 90 embers
+    1       // 91 rubble_embers
 };
 
 static_assert(sizeof(kMatHardness) / sizeof(kMatHardness[0]) == kMatCount,
@@ -211,7 +213,9 @@ inline constexpr float kMatDensity[kMatCount] = {
     1425.000f,  // 86 rubble_asbestos_slate
     1650.000f,  // 87 rubble_white_ceramic_tile
     637.500f ,  // 88 rubble_wallpaper
-    1.600f      // 89 samosbor_fog
+    1.600f   ,  // 89 samosbor_fog
+    400.000f ,  // 90 embers
+    300.000f    // 91 rubble_embers
 };
 
 // (material_subvoxel_mass_kg СНЕСЁН аудитом 2026-08-25 решением владельца:
@@ -326,7 +330,9 @@ inline constexpr std::uint8_t kMatPhase[kMatCount] = {
     0,  // 86 rubble_asbestos_slate
     0,  // 87 rubble_white_ceramic_tile
     0,  // 88 rubble_wallpaper
-    2   // 89 samosbor_fog
+    2,  // 89 samosbor_fog
+    0,  // 90 embers
+    0   // 91 rubble_embers
 };
 
 inline constexpr float kMatFlow[kMatCount] = {
@@ -419,7 +425,9 @@ inline constexpr float kMatFlow[kMatCount] = {
     1.000f,  // 86 rubble_asbestos_slate
     1.000f,  // 87 rubble_white_ceramic_tile
     1.000f,  // 88 rubble_wallpaper
-    0.000f   // 89 samosbor_fog
+    0.000f,  // 89 samosbor_fog
+    0.000f,  // 90 embers
+    1.000f   // 91 rubble_embers
 };
 
 inline constexpr float kMatDiffusion[kMatCount] = {
@@ -512,7 +520,9 @@ inline constexpr float kMatDiffusion[kMatCount] = {
     0.000f,  // 86 rubble_asbestos_slate
     0.000f,  // 87 rubble_white_ceramic_tile
     0.000f,  // 88 rubble_wallpaper
-    0.750f   // 89 samosbor_fog
+    0.750f,  // 89 samosbor_fog
+    0.000f,  // 90 embers
+    0.000f   // 91 rubble_embers
 };
 
 inline MatPhase material_phase(CellType t) {
@@ -629,7 +639,9 @@ inline constexpr CellType kMatDetachProduct[kMatCount] = {
     86,  // 86 rubble_asbestos_slate
     87,  // 87 rubble_white_ceramic_tile
     88,  // 88 rubble_wallpaper
-    89   // 89 samosbor_fog
+    89,  // 89 samosbor_fog
+    91,  // 90 embers
+    91   // 91 rubble_embers
 };
 
 inline CellType material_detach_product(CellType t) {
@@ -728,7 +740,9 @@ inline constexpr std::uint16_t kMatEmissiveE3[kMatCount] = {
     0   ,  // 86 rubble_asbestos_slate
     0   ,  // 87 rubble_white_ceramic_tile
     0   ,  // 88 rubble_wallpaper
-    140    // 89 samosbor_fog
+    140 ,  // 89 samosbor_fog
+    700 ,  // 90 embers
+    700    // 91 rubble_embers
 };
 
 // Альбедо строки как записано — дисплейное; свет и тень переводят его в
@@ -823,7 +837,9 @@ inline constexpr float kMatAlbedoR[kMatCount] = {
     0.383f,  // 86 rubble_asbestos_slate
     0.689f,  // 87 rubble_white_ceramic_tile
     0.399f,  // 88 rubble_wallpaper
-    0.460f   // 89 samosbor_fog
+    0.460f,  // 89 samosbor_fog
+    0.950f,  // 90 embers
+    0.810f   // 91 rubble_embers
 };
 inline constexpr float kMatAlbedoG[kMatCount] = {
     0.000f,  //  0 air
@@ -915,7 +931,9 @@ inline constexpr float kMatAlbedoG[kMatCount] = {
     0.357f,  // 86 rubble_asbestos_slate
     0.663f,  // 87 rubble_white_ceramic_tile
     0.357f,  // 88 rubble_wallpaper
-    0.220f   // 89 samosbor_fog
+    0.220f,  // 89 samosbor_fog
+    0.320f,  // 90 embers
+    0.270f   // 91 rubble_embers
 };
 inline constexpr float kMatAlbedoB[kMatCount] = {
     0.000f,  //  0 air
@@ -1007,11 +1025,114 @@ inline constexpr float kMatAlbedoB[kMatCount] = {
     0.332f,  // 86 rubble_asbestos_slate
     0.612f,  // 87 rubble_white_ceramic_tile
     0.315f,  // 88 rubble_wallpaper
-    0.620f   // 89 samosbor_fog
+    0.620f,  // 89 samosbor_fog
+    0.080f,  // 90 embers
+    0.070f   // 91 rubble_embers
 };
 
 constexpr bool material_emits_light(CellType t) {
     return t < kMatCount && kMatEmissiveE3[t] != 0;
+}
+
+// НЕПОКОЙНОЕ ВЕЩЕСТВО: у строки есть превращение always (data/transitions.csv) — оно меняется
+// само, без соседа: огонь, туман, тлеющее. Зеркало kMatRestless шейдера автомата.
+inline constexpr std::uint8_t kMatRestless[kMatCount] = {
+    0,  //  0 air
+    0,  //  1 concrete
+    0,  //  2 soil
+    0,  //  3 water
+    0,  //  4 slab_tan
+    0,  //  5 door
+    0,  //  6 hub_pad
+    0,  //  7 plaster
+    0,  //  8 parquet
+    0,  //  9 shop_shutter
+    0,  // 10 lino
+    0,  // 11 factory_wall
+    0,  // 12 tread
+    0,  // 13 rust
+    0,  // 14 rubble
+    0,  // 15 pipe_metal
+    0,  // 16 neon_tube
+    0,  // 17 glass
+    0,  // 18 toxic_gas
+    0,  // 19 asphalt
+    0,  // 20 door_steel
+    0,  // 21 door_hermetic
+    0,  // 22 urine
+    0,  // 23 acid
+    0,  // 24 smoke
+    0,  // 25 blood
+    1,  // 26 fire
+    0,  // 27 fuel
+    0,  // 28 tnt
+    0,  // 29 wood
+    0,  // 30 fabric
+    0,  // 31 ceramic
+    0,  // 32 plastic
+    0,  // 33 tin
+    0,  // 34 methane
+    0,  // 35 alcohol
+    0,  // 36 napalm
+    0,  // 37 flesh
+    0,  // 38 rubber
+    0,  // 39 skin
+    0,  // 40 brick
+    0,  // 41 terrazzo
+    0,  // 42 dirty_concrete
+    0,  // 43 ceramic_tile
+    0,  // 44 burlap
+    0,  // 45 painted_concrete
+    0,  // 46 painted_wood
+    0,  // 47 rubber_floor
+    0,  // 48 asbestos_slate
+    0,  // 49 white_ceramic_tile
+    0,  // 50 wallpaper
+    0,  // 51 rubble_concrete
+    0,  // 52 rubble_soil
+    0,  // 53 rubble_slab_tan
+    0,  // 54 rubble_door
+    0,  // 55 rubble_hub_pad
+    0,  // 56 rubble_plaster
+    0,  // 57 rubble_parquet
+    0,  // 58 rubble_shop_shutter
+    0,  // 59 rubble_lino
+    0,  // 60 rubble_factory_wall
+    0,  // 61 rubble_tread
+    0,  // 62 rubble_rust
+    0,  // 63 rubble_pipe_metal
+    0,  // 64 rubble_neon_tube
+    0,  // 65 rubble_glass
+    0,  // 66 rubble_asphalt
+    0,  // 67 rubble_door_steel
+    0,  // 68 rubble_door_hermetic
+    0,  // 69 rubble_tnt
+    0,  // 70 rubble_wood
+    0,  // 71 rubble_fabric
+    0,  // 72 rubble_ceramic
+    0,  // 73 rubble_plastic
+    0,  // 74 rubble_tin
+    0,  // 75 rubble_flesh
+    0,  // 76 rubble_rubber
+    0,  // 77 rubble_skin
+    0,  // 78 rubble_brick
+    0,  // 79 rubble_terrazzo
+    0,  // 80 rubble_dirty_concrete
+    0,  // 81 rubble_ceramic_tile
+    0,  // 82 rubble_burlap
+    0,  // 83 rubble_painted_concrete
+    0,  // 84 rubble_painted_wood
+    0,  // 85 rubble_rubber_floor
+    0,  // 86 rubble_asbestos_slate
+    0,  // 87 rubble_white_ceramic_tile
+    0,  // 88 rubble_wallpaper
+    1,  // 89 samosbor_fog
+    1,  // 90 embers
+    1   // 91 rubble_embers
+};
+
+constexpr bool material_restless(CellType t) {
+    return t < kMatCount && kMatRestless[t] != 0;
 }
 
 // ПРОЗРАЧНОСТЬ ДЛЯ СВЕТА (data/materials.csv light_transparent): теневой луч и бейк видимости прощают
@@ -1110,7 +1231,9 @@ inline constexpr std::uint8_t kMatLightPass[kMatCount] = {
     0,  // 86 rubble_asbestos_slate
     0,  // 87 rubble_white_ceramic_tile
     0,  // 88 rubble_wallpaper
-    1   // 89 samosbor_fog
+    1,  // 89 samosbor_fog
+    1,  // 90 embers
+    1   // 91 rubble_embers
 };
 
 inline bool material_passes_light(CellType t) {
@@ -1213,7 +1336,9 @@ inline constexpr std::uint8_t kMatDamageChannel[kMatCount] = {
     255,  // 86 rubble_asbestos_slate
     255,  // 87 rubble_white_ceramic_tile
     255,  // 88 rubble_wallpaper
-    4     // 89 samosbor_fog
+    4  ,  // 89 samosbor_fog
+    2  ,  // 90 embers
+    2     // 91 rubble_embers
 };
 
 inline std::uint8_t material_damage_channel(CellType t) {
@@ -1310,7 +1435,9 @@ inline constexpr std::uint32_t kMatDamageMhps[kMatCount] = {
     0u    ,  // 86 rubble_asbestos_slate
     0u    ,  // 87 rubble_white_ceramic_tile
     0u    ,  // 88 rubble_wallpaper
-    6000u    // 89 samosbor_fog
+    6000u ,  // 89 samosbor_fog
+    24000u,  // 90 embers
+    24000u   // 91 rubble_embers
 };
 
 inline std::uint32_t material_damage_mhps(CellType t) {
@@ -1409,7 +1536,9 @@ inline constexpr float kMatBlastMps[kMatCount] = {
     0.0f   ,  // 86 rubble_asbestos_slate
     0.0f   ,  // 87 rubble_white_ceramic_tile
     0.0f   ,  // 88 rubble_wallpaper
-    0.0f      // 89 samosbor_fog
+    0.0f   ,  // 89 samosbor_fog
+    0.0f   ,  // 90 embers
+    0.0f      // 91 rubble_embers
 };
 
 inline float material_blast_mps(CellType t) {
@@ -1510,7 +1639,9 @@ inline constexpr CellType kMatBlastProduct[kMatCount] = {
     86,  // 86 rubble_asbestos_slate
     87,  // 87 rubble_white_ceramic_tile
     88,  // 88 rubble_wallpaper
-    89   // 89 samosbor_fog
+    89,  // 89 samosbor_fog
+    90,  // 90 embers
+    91   // 91 rubble_embers
 };
 
 inline CellType material_blast_product(CellType t) {
@@ -1611,7 +1742,9 @@ inline constexpr float kMatSoundMps[kMatCount] = {
     2800.0f,  // 86 rubble_asbestos_slate
     4400.0f,  // 87 rubble_white_ceramic_tile
     1500.0f,  // 88 rubble_wallpaper
-    297.0f    // 89 samosbor_fog
+    297.0f ,  // 89 samosbor_fog
+    3800.0f,  // 90 embers
+    3800.0f   // 91 rubble_embers
 };
 
 inline constexpr float kMatSoundMpsMax = 5400.0f;
@@ -1706,7 +1839,9 @@ inline constexpr float kMatLossFactor[kMatCount] = {
     1.0000f,  // 86 rubble_asbestos_slate
     1.0000f,  // 87 rubble_white_ceramic_tile
     1.0000f,  // 88 rubble_wallpaper
-    0.0000f   // 89 samosbor_fog
+    0.0000f,  // 89 samosbor_fog
+    0.0400f,  // 90 embers
+    1.0000f   // 91 rubble_embers
 };
 
 inline constexpr std::uint16_t kSightOpaqueAtt = 65535u;
@@ -1801,7 +1936,9 @@ inline constexpr std::uint16_t kMatSightAttE3[kMatCount] = {
     65535,  // 86 rubble_asbestos_slate
     65535,  // 87 rubble_white_ceramic_tile
     65535,  // 88 rubble_wallpaper
-    240     // 89 samosbor_fog
+    240  ,  // 89 samosbor_fog
+    65535,  // 90 embers
+    65535   // 91 rubble_embers
 };
 
 inline std::uint16_t material_sight_att_e3(CellType t) {

@@ -43,6 +43,11 @@ inline std::uint32_t atom_index(int ax, int ay, int az) {
            (static_cast<std::uint32_t>(az) << 20);
 }
 
+// Связный кусок с лампой в таблице — только стоячее светящее: текучее и тлеющее меняются покубично и светят подвижным светом
+constexpr bool still_glow(CellType t) {
+    return material_emits_light(t) && !material_is_medium(t) && !material_restless(t);
+}
+
 struct SubLookup {
     const SubMask* masks;
     const CellType* types;
@@ -67,7 +72,7 @@ struct SubLookup {
             pageTab ? pageTab[idx] : SubField<CellType>::kNoPage;
         if (pg == SubField<CellType>::kNoPage) {
             const CellType t = types[idx];
-            if (!material_emits_light(t) || material_is_medium(t)) return 0;
+            if (!still_glow(t)) return 0;
             if (out) *out = occ;
             return t;
         }
@@ -82,7 +87,7 @@ struct SubLookup {
                 bits &= bits - 1ull;
                 const int b = static_cast<int>(w << 6) + tz;
                 const CellType a = atoms[b];
-                if (!material_emits_light(a) || material_is_medium(a)) continue;
+                if (!still_glow(a)) continue;
                 m.words[w] |= 1ull << tz;
                 if (first == 0) first = a;
             }
@@ -99,7 +104,7 @@ struct SubLookup {
                 ? nullptr
                 : pages + static_cast<std::size_t>(pg) * kSubVoxels;
         const auto shines = [](CellType t) {
-            return material_emits_light(t) && material_is_medium(t);
+            return material_emits_light(t) && !still_glow(t);
         };
         if (atoms == nullptr && !shines(types[idx])) return 0;
         const SubMask& occ = masks[idx];

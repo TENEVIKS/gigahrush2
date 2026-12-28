@@ -20,7 +20,7 @@ namespace giga {
 // One past the last id in use. Every generated sibling table is sized from the
 // same CSV, so a row added without regenerating fails the tables_fresh gate
 // rather than rendering as an unremarkable default.
-inline constexpr CellType kMatCount = 90;
+inline constexpr CellType kMatCount = 92;
 
 // CSV-имена строк по id — словарь команд и логов (консоль `sphere <имя>`
 // говорит на языке таблицы, не констант). Указатели на литералы, без аллокаций.
@@ -114,7 +114,9 @@ inline constexpr const char* kMatNames[kMatCount] = {
     "rubble_asbestos_slate"    ,  // 86 rubble_asbestos_slate
     "rubble_white_ceramic_tile",  // 87 rubble_white_ceramic_tile
     "rubble_wallpaper"         ,  // 88 rubble_wallpaper
-    "samosbor_fog"                // 89 samosbor_fog
+    "samosbor_fog"             ,  // 89 samosbor_fog
+    "embers"                   ,  // 90 embers
+    "rubble_embers"               // 91 rubble_embers
 };
 
 // id по CSV-имени (линейный скан таблицы — она мала, зов из консоли).
