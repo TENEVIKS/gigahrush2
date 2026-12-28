@@ -82,7 +82,6 @@ private:
     void clear_transient_() {
         mouseDx_ = 0.0;
         mouseDy_ = 0.0;
-        jumpBufferSec_ = 0.0f;
         keyTapMask_ = 0u;
         handLeftPending_ = false;
         handRightPending_ = false;
@@ -100,7 +99,6 @@ private:
     double mouseDy_ = 0.0;
     float sensitivity_ = 0.0025f;
     bool invertY_ = false;
-    float jumpBufferSec_ = 0.0f;
     std::uint16_t keyTapMask_ = 0u;
     bool handLeftPending_ = false;
     bool handRightPending_ = false;

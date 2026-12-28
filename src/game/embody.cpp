@@ -16,6 +16,7 @@
 #include "game/prop_system.h"
 #include "game/room.h"
 #include "game/rpg.h"
+#include "sim/physics.h"
 
 namespace giga::game {
 
@@ -107,23 +108,28 @@ Entity embody(Registry& reg, NpcPool& pool, NpcId id, LayerId layer) {
     return e;
 }
 
+static void cell_to_row(NpcPool& pool, NpcId id, const vec3& at) {
+    pool.cx(id) = cell_of_body(at.x);
+    pool.cy(id) = cell_of_body(at.y);
+    pool.cz(id) = cell_of_body(at.z);
+}
+
 static void body_to_row(const Registry& reg, NpcPool& pool, NpcId id, Entity e) {
-    if (const Transform* tr = reg.try_get<const Transform>(e)) {
-        pool.cx(id) = cell_of_body(tr->pos.x);
-        pool.cy(id) = cell_of_body(tr->pos.y);
-        pool.cz(id) = cell_of_body(tr->pos.z);
-    }
     const Equipped* worn = reg.try_get<const Equipped>(e);
     pool.equipped(id) = worn != nullptr ? *worn : Equipped{};
     const EffectSlots* terms = reg.try_get<const EffectSlots>(e);
     pool.effects(id) = terms != nullptr ? *terms : EffectSlots{};
 }
 
-void sheets_to_rows(const Registry& reg, NpcPool& pool) {
+void sheets_to_rows(const Registry& reg, const LevelStack& stack, NpcPool& pool) {
     auto view = reg.view<const NpcRef>();
     for (auto e : view) {
         const NpcRef& ref = view.get<const NpcRef>(e);
         if (!npc_ref_current(pool, ref)) continue;
+        if (const Transform* tr = reg.try_get<const Transform>(e))
+            cell_to_row(pool, ref.id,
+                        stack.valid(tr->layer) ? stand_place(stack.layer(tr->layer), reg, e)
+                                               : tr->pos);
         body_to_row(reg, pool, ref.id, e);
     }
 }
@@ -132,6 +138,7 @@ void fold_back(Registry& reg, NpcPool& pool, const NpcRef& ref, Entity e) {
     const NpcId id = ref.id;
     if (reg.valid(e)) pairs_fold(reg, pool, e);
     if (npc_ref_current(pool, ref) && reg.valid(e)) {
+        if (const Transform* tr = reg.try_get<const Transform>(e)) cell_to_row(pool, id, tr->pos);
         body_to_row(reg, pool, id, e);
         pool.set_embodied(id, false);
     }

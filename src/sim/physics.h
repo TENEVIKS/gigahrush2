@@ -33,11 +33,31 @@ inline constexpr float kStepGap = kVoxelSize + 2.0f * kContactSkin;
 // На порядок выше прироста падения за тик (9.8·0.008 ≈ 0.08 м/с): гасит дребезг, не удары
 inline constexpr float kBounceMinV = 0.8f;
 
-// Мотор гасит касание до скорости, которую развивает сам, а вдоль тяжести — ещё и вес на высоте роста:
+// Мотор гасит энергию касания до той, что развивает сам, а вдоль тяжести — ещё и вес на высоте роста:
 // v² = top² + 2·g·stroke; что сверх — удар
-inline float motor_absorb(const Motor* m, float gAlong) {
+inline float motor_absorb2(const Motor* m, float gAlong) {
     if (m == nullptr) return 0.0f;
-    return std::sqrt(m->top * m->top + 2.0f * std::max(0.0f, gAlong) * m->stroke);
+    return m->top * m->top + 2.0f * std::max(0.0f, gAlong) * m->stroke;
+}
+inline float motor_absorb(const Motor* m, float gAlong) { return std::sqrt(motor_absorb2(m, gAlong)); }
+
+// Лёжа тело занимает один атом высоты
+inline constexpr float kLieHalf = 0.5f * kVoxelSize;
+
+// Ноги гасят погашаемое ровно на своём ходе, от стойки до лежания: a = v²/2X; ноша — доля хода
+inline float motor_legs(const Motor* m, float g, const Mass& mass) {
+    const float travel = 0.5f * m->stroke - kLieHalf;
+    return motor_absorb2(m, g) / (2.0f * travel) * (mass.kg - mass.load) / mass.kg;
+}
+
+// Удар — энергия касания сверх погашенной: v² = u² − absorbed²; у ног на остатке хода room погашено 2·a·room.
+// Счёт в квадратах: корень туда и обратно давал бы удар телу, идущему ровно со своей скоростью
+inline float touch_excess(float speed2, float absorbed2) {
+    const float v2 = speed2 - absorbed2;
+    return v2 > 0.0f ? std::sqrt(v2) : 0.0f;
+}
+inline float legs_excess(float sinking, float accel, float room) {
+    return touch_excess(sinking * sinking, 2.0f * accel * std::max(0.0f, room));
 }
 
 // kg — масса, которая ударила: приведённая масса пары в точке касания, у мира — самого тела
@@ -62,6 +82,9 @@ inline void impact_note_matter(Registry& reg, Entity e, float speed, float kg, C
 }
 
 vec3 stand_centre(const class World& world, vec3 foot, vec3 half);
+
+// Центр тела в полный рост на той же ступне; стоящему — его место бит в бит
+vec3 stand_place(const class World& world, const Registry& reg, Entity e);
 
 inline constexpr int kNoSupportSub = -1;
 int support_gap_sub(const class World& world, vec3 centre, vec3 half);

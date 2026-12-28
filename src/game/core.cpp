@@ -1192,7 +1192,7 @@ bool core_world_fold(Core& c, SaveState& out) {
     out.passport.floor = f.number;
     out.passport.seat = t.pool.handle(seat->id);
     out.fastTravel = t.fastTravel;
-    sheets_to_rows(f.reg, t.pool);
+    sheets_to_rows(f.reg, f.stack, t.pool);
     // запись мира несёт и пары тех, кто сейчас на этаже: мир пишется и без слепка этажа
     pairs_lend(f.reg, t.pool, true);
     t.sim.dump(t.pool, t.floors, out.macroBlob);

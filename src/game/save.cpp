@@ -756,7 +756,8 @@ static void gather_form_bodies(const Registry& reg, LayerId layer, FloorEntitySt
     }
 }
 
-static void gather_floor_entities(Registry& reg, LayerId layer, FloorEntityState& out,
+static void gather_floor_entities(Registry& reg, const World& world, LayerId layer,
+                                  FloorEntityState& out,
                                   const FloorRooms* rooms, bool bodies, std::uint64_t tick,
                                   const Doors* doors = nullptr) {
     out = FloorEntityState{};
@@ -767,7 +768,8 @@ static void gather_floor_entities(Registry& reg, LayerId layer, FloorEntityState
             if (t.layer != layer || reg.any_of<Dead, Corpse>(e)) continue;
             const OwnSheet& m = reg.get<const OwnSheet>(e);
             const EffectSlots* terms = reg.try_get<const EffectSlots>(e);
-            out.mobs.push_back(MobBodyRecord{reg.get<const BodyKind>(e).row, m.hp, t.pos, m.rpg,
+            out.mobs.push_back(MobBodyRecord{reg.get<const BodyKind>(e).row, m.hp,
+                                             stand_place(world, reg, e), m.rpg,
                                              terms != nullptr ? *terms : EffectSlots{}});
         }
         for (auto e : reg.view<const NpcRef, const Transform>()) {
@@ -776,7 +778,8 @@ static void gather_floor_entities(Registry& reg, LayerId layer, FloorEntityState
             const NpcRef& r = reg.get<const NpcRef>(e);
             const Look* look = reg.try_get<const Look>(e);
             out.residents.push_back(ResidentBodyRecord{
-                npc_handle(r.id, r.gen), t.pos, look != nullptr ? look->dir : vec3{}});
+                npc_handle(r.id, r.gen), stand_place(world, reg, e),
+                look != nullptr ? look->dir : vec3{}});
         }
         const auto byBytes = [](const auto& a, const auto& b) {
             return std::memcmp(&a, &b, sizeof(a)) < 0;
@@ -969,7 +972,7 @@ void floor_things_by_seed(const World& world, const FloorRooms& rooms, FloorKind
     Registry own;
     (void)floor_place_content(
         FloorPlaceCtx{own, world, rooms, kind, layer, floorNumber, seed});
-    gather_floor_entities(own, layer, out, nullptr, false, 0u);
+    gather_floor_entities(own, world, layer, out, nullptr, false, 0u);
 }
 
 void macro_cell_of(const vec3& pos, std::uint8_t& cx, std::uint8_t& cy,
@@ -1620,7 +1623,7 @@ std::shared_future<void> floor_fold(Registry& reg, World& w, LayerId layer,
                                     bool leaving, std::uint64_t tick, const Doors* doors,
                                     std::shared_ptr<FoldSpare> spare) {
     auto ents = std::make_shared<FloorEntityState>();
-    gather_floor_entities(reg, layer, *ents, &rooms, !leaving, tick, doors);
+    gather_floor_entities(reg, w, layer, *ents, &rooms, !leaving, tick, doors);
     if (!leaving) {
         const std::uint32_t next = bus.deeds_end();
         const std::uint32_t kept =

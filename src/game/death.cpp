@@ -13,6 +13,7 @@
 #include "game/inventory.h"
 #include "game/prop_system.h"
 #include "game/rpg.h"
+#include "sim/physics.h"
 
 namespace giga::game {
 
@@ -68,8 +69,18 @@ void finalize_deaths(Registry& reg, const LevelStack& stack, NpcPool& pool, Even
                 FormBodyRow body;
                 const AABB* box = reg.try_get<const AABB>(e);
                 body.scale = body_scale(gf, box != nullptr ? box->half : AABB{}.half);
-                if (const Motor* m = reg.try_get<const Motor>(e); m != nullptr && m->stroke > 0.0f)
+                if (const Motor* m = reg.try_get<const Motor>(e); m != nullptr && m->stroke > 0.0f) {
                     body.scale.H = m->stroke;
+                    // Таз присевшего ниже стойки: звенья полного роста встали бы ногами в пол
+                    if (box != nullptr && stack.valid(layer) &&
+                        0.5f * m->stroke > vec_axis(box->half, gf.axis)) {
+                        const World& w = stack.layer(layer);
+                        vec3 full = box->half;
+                        vec_axis(full, gf.axis) = 0.5f * m->stroke;
+                        const vec3 at = stand_place(w, reg, e);
+                        if (!aabb_overlaps_solid(w, at, full)) reg.get<Transform>(e).pos = at;
+                    }
+                }
                 const Mass* own = reg.try_get<const Mass>(e);
                 // Звенья весят тело без ноши: ноша умершего легла в сумку трупа и весит как её содержимое
                 body.kg = own != nullptr ? own->kg - own->load : Mass{}.kg;

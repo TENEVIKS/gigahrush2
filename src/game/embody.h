@@ -7,6 +7,7 @@
 #include "game/npc_pool.h"
 #include "game/npc_ref.h"
 #include "world/gravity.h"
+#include "world/level_stack.h"
 #include "world/types.h"
 
 namespace giga::game {
@@ -47,6 +48,6 @@ Entity embody(Registry& reg, NpcPool& pool, NpcId id, LayerId layer);
 
 void fold_back(Registry& reg, NpcPool& pool, const NpcRef& ref, Entity e);
 
-void sheets_to_rows(const Registry& reg, NpcPool& pool);
+void sheets_to_rows(const Registry& reg, const LevelStack& stack, NpcPool& pool);
 
 }

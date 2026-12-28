@@ -29,7 +29,6 @@ constexpr std::uint16_t kTapFill = 1u << 9;
 constexpr float kMaxMouseEventDelta = 512.0f;
 constexpr float kWarpGuardSpike = 160.0f;
 constexpr double kMaxMouseFrameDelta = 1024.0;
-constexpr float kJumpBufferWindowSec = 0.120f;
 
 struct Stick2 {
     float x = 0.0f;
@@ -87,9 +86,7 @@ void InputState::handle_event(const SDL_Event& e) {
         break;
     case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         if (mouselook_ && !pinned_) {
-            if (e.gbutton.button == SDL_GAMEPAD_BUTTON_SOUTH) {
-                jumpBufferSec_ = kJumpBufferWindowSec;
-            } else if (e.gbutton.button == SDL_GAMEPAD_BUTTON_LEFT_STICK) {
+            if (e.gbutton.button == SDL_GAMEPAD_BUTTON_LEFT_STICK) {
                 padRunHeld_ = !padRunHeld_;
             } else if (e.gbutton.button == SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER ||
                        e.gbutton.button == SDL_GAMEPAD_BUTTON_DPAD_UP) {
@@ -150,9 +147,6 @@ void InputState::handle_event(const SDL_Event& e) {
         if (mouselook_ && !pinned_ && !e.key.repeat) {
             const auto sc = static_cast<std::uint16_t>(e.key.scancode);
             if (sc == 0u) break;
-            if (sc == binds_.up) {
-                jumpBufferSec_ = kJumpBufferWindowSec;
-            }
             if (sc == binds_.fwd) keyTapMask_ |= kTapFwd;
             if (sc == binds_.back) keyTapMask_ |= kTapBack;
             if (sc == binds_.left) keyTapMask_ |= kTapLeft;
@@ -240,8 +234,7 @@ game::PlayerCommand InputState::build_command(const Registry& reg, Entity avatar
         if (held(binds_.right) || tapped(kTapRight)) right += 1.0f;
         if (held(binds_.left) || tapped(kTapLeft)) right -= 1.0f;
         const bool flying = reg.all_of<NoClip>(avatar);
-        if (held(binds_.up) || tapped(kTapUp) || gamepadAxes_.ascend || tapped(kTapPadAscend) ||
-            (!flying && jumpBufferSec_ > 0.0f))
+        if (held(binds_.up) || tapped(kTapUp) || gamepadAxes_.ascend || tapped(kTapPadAscend))
             up += 1.0f;
         if (held(binds_.down) || tapped(kTapDown) || gamepadAxes_.descend ||
             tapped(kTapPadDescend))
@@ -279,12 +272,6 @@ game::PlayerCommand InputState::take_command(const Registry& reg, Entity avatar,
     handRightPending_ = false;
 
     const game::PlayerCommand cmd = build_command(reg, avatar, gf, dt);
-
-    const float safeDt = (std::isfinite(dt) && dt > 0.0f) ? dt : 0.0f;
-    const auto* ga =
-        reg.valid(avatar) ? reg.try_get<const GravityAffected>(avatar) : nullptr;
-    const bool groundedNow = ga != nullptr && ga->grounded;
-    jumpBufferSec_ = groundedNow ? 0.0f : std::max(0.0f, jumpBufferSec_ - safeDt);
 
     mouseDx_ = 0.0;
     mouseDy_ = 0.0;

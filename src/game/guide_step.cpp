@@ -16,8 +16,8 @@ namespace giga::game {
 
 namespace {
 
-float live_height(const Registry& reg, Entity e, int upAxis) {
-    if (!reg.all_of<BodyKind>(e) || reg.all_of<Dead>(e)) return 0.0f;
+float body_height(const Registry& reg, Entity e, int upAxis) {
+    if (!reg.all_of<BodyKind>(e)) return 0.0f;
     // Рост снят с коробки один раз: у присевшего она ниже роста
     if (const Motor* m = reg.try_get<const Motor>(e); m != nullptr && m->stroke > 0.0f)
         return m->stroke;
@@ -34,15 +34,16 @@ float body_pace(const Registry& reg, Entity e, const MobDef& row, float wanted, 
 
 Motor body_motor(const Registry& reg, Entity e, int upAxis, std::uint64_t tick) {
     Motor out;
-    const float height = live_height(reg, e, upAxis);
+    const float height = body_height(reg, e, upAxis);
+    // Мёртвому мотор молчит, а рост остаётся: рождение трупа читает его отсюда, коробка могла быть сжата
+    out.stroke = height;
     const float stride = step_stride_m(height);
-    if (!(stride > 0.0f)) return out;
+    if (!(stride > 0.0f) || reg.all_of<Dead>(e)) return out;
     const float quantity = body_quantity(reg, e, Quantity::Speed, tick);
     const MobDef& row = *kind_row(reg, e);
     const float own = static_cast<float>(row.speedMmps) * 0.001f *
                       std::sqrt(height * 1000.0f / static_cast<float>(row.heightMm));
     out.top = body_pace(reg, e, row, static_cast<float>(row.runMmps) * 0.001f, quantity);
-    out.stroke = height;
     const Mass* m = reg.try_get<const Mass>(e);
     if (m == nullptr || !(m->kg > 0.0f)) return out;
     const float step = own * quantity;
