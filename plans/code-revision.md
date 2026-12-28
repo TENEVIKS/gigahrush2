@@ -66,8 +66,6 @@ items-as-props) сюда НЕ перенесены; здесь — живые д
     `draw_status@src/app/hud_ui.cpp:178-187` показывает все живые слоты `EffectSlots`.
 23. Нога наряда не закрывается (`ai_patrol_step@src/game/ai.h:457`, `src/game/ai.cpp:630-722`), прибытия после
     сноса токена не перемерены — нужен прогон.
-24. Члены СРЕДА, ФОРМА, НАРОД предложения комнаты (CANON S12.4) не построены — живо на `origin/main`:
-    (`src/game/room_supply.h:13-16` — только `supply_add_item`, `supply_add_interact`).
 58. Поиск каталога данных — **ЧАСТИЧНО ЗАКРЫТО (`7cae1f6c`, `2e6aa82e`)**: единая дверь `giga::app::resolve_resource_dir@src/app/app_paths.{h,cpp}`
     (с UTF-8 env и `../Resources/` для macOS `.app`) подключена в `resolve_shader_dir@src/app/main.cpp`;
     `resolve_texture_dir@src/render/material_textures.cpp` переведён на UTF-8 `get_env_utf8("GIGA_TEXTURE_DIR")`,
