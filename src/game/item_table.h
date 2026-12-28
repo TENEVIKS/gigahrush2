@@ -30,7 +30,7 @@ enum class ItemCategory : std::uint8_t {
     Count
 };
 
-inline constexpr std::size_t kItemResistChannels = 5;
+inline constexpr std::size_t kItemResistChannels = 8;
 
 struct ItemDef {
     std::int32_t value;

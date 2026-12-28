@@ -67,6 +67,7 @@ PHASE = {"solid": 0, "liquid": 1, "gas": 2}
 # world/material_props.h stays independent of game/; a static_assert there pins them).
 CHANNEL = {
     "KINETIC": 0, "ENERGY": 1, "FIRE": 2, "PSI": 3, "CHEMISTRY": 4,
+    "RADIATION": 5, "BIO": 6, "COLD": 7,
 }
 NO_CHANNEL = 0xFF
 
