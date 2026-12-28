@@ -9,13 +9,6 @@
 namespace giga::game {
 
 Container& attach_crate(Registry& reg, Entity prop, ContainerKind kind) {
-    if (const Container* prev = reg.try_get<const Container>(prop);
-        prev != nullptr && container_lock(reg, prop) == kNoCond) {
-        for (const ItemSlot& s : prev->inv.slots)
-            if (item_valid(s.item) && s.count > 0)
-                publish_item_supply(reg, prop, s.item,
-                                    -static_cast<std::int32_t>(s.count));
-    }
     attach_prop_interact(reg, prop, container_def(kind).interact);
     Container box;
     box.kind = static_cast<std::uint8_t>(kind);

@@ -63,8 +63,6 @@ struct RoomFeature {
 
 struct RoomRecord {
     std::uint16_t owner = 0;
-    // слот в FloorRooms::supplies (0 = нулевой)
-    std::uint16_t supplyIdx = 0;
 };
 
 // (kSubDim / kBodyClearanceSub)² = (8 / 4)²: тел с клиренсом 1 м на клетку 2 м
@@ -83,7 +81,6 @@ struct FloorRooms {
     std::vector<RoomRecord> records;
     std::vector<RoomBox> boxes;
     std::vector<std::array<std::int16_t, kVerbCount>> declaredArchetypes;
-    std::vector<std::array<std::int32_t, kVerbCount>> supplies;
     // kMacroDim^3, u16; пуст до rooms_reset
     std::vector<RoomId> roomAt;
     std::vector<std::uint32_t> masked;
@@ -92,10 +89,6 @@ struct FloorRooms {
     std::uint32_t overlapCells = 0;
     // Отказы room_declare (пустая композиция, нулевой размер). Гейт: 0.
     std::uint32_t refused = 0;
-    // события шины до пересчёта запаса уже в нём: без отметки они учлись бы дважды
-    std::uint32_t supplyBusEpoch = 0;
-    std::uint32_t supplyBusFrom = 0;
-    bool supplyCounted = false;
 
     [[nodiscard]] std::size_t size() const noexcept { return features.size(); }
     [[nodiscard]] bool empty() const noexcept { return features.empty(); }
@@ -126,22 +119,9 @@ struct FloorRooms {
         if (arch >= declaredArchetypes.size()) return kZeroDeclared;
         return declaredArchetypes[arch];
     }
-    [[nodiscard]] std::span<const std::int32_t, kVerbCount> room_supply(
-        RoomId id) const noexcept {
-        static constexpr std::array<std::int32_t, kVerbCount> kZeroSupply{};
-        if (id == kNoRoom || id > records.size()) return kZeroSupply;
-        const std::uint16_t sidx = records[id - 1].supplyIdx;
-        if (sidx >= supplies.size()) return kZeroSupply;
-        return supplies[sidx];
-    }
 };
 
 void rooms_reset(FloorRooms& fr);
-
-// до первого пересчёта факт запаса не нужен: пересчёт прочтёт мир сам, а рождение этажа переполнило бы кольцо шины
-[[nodiscard]] inline bool supply_open(const FloorRooms* fr) noexcept {
-    return fr == nullptr || fr->supplyCounted;
-}
 
 // клетка под маской: модуль объявляет, маску кладёт подъём этажа, когда вещество уже стоит
 inline void mask_declare(FloorRooms& fr, int x, int y, int z) {
@@ -152,8 +132,6 @@ inline void mask_declare(FloorRooms& fr, int x, int y, int z) {
 RoomId room_declare(FloorRooms& fr, const RoomBox* boxes, int boxCount,
                     std::uint16_t tags, std::uint16_t owner,
                     const std::int16_t* declared = nullptr);
-
-std::array<std::int32_t, kVerbCount>& room_ensure_supply(FloorRooms& fr, RoomId id);
 
 RoomId room_at(const FloorRooms& fr, int x, int y, int z);
 
@@ -229,6 +207,6 @@ inline bool spawn_point(SpawnPoints& pts, Place at, SpawnWho who,
 
 GIGA_ROW_BYTES(giga::game::RoomBox, 6);
 GIGA_ROW_BYTES(giga::game::RoomFeature, 16);
-GIGA_ROW_BYTES(giga::game::RoomRecord, 4);
+GIGA_ROW_BYTES(giga::game::RoomRecord, 2);
 GIGA_ROW_BYTES(giga::game::SpawnPoint, 8);
 

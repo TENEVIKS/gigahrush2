@@ -47,7 +47,6 @@
 #include "game/condition.h"
 #include "game/combat.h"
 #include "game/save.h"
-#include "game/event_bus.h"
 #include "game/light_bake.h"
 #include "game/prop_system.h"
 #include "game/geom_writer.h"
@@ -346,7 +345,6 @@ int main(int argc, char** argv) {
     LevelStack& stack = core.floor.stack;
     Registry& reg = core.floor.reg;
     game::NpcPool& pool = core.tower.pool;
-    game::EventBus& bus = core.floor.bus;
     game::NoiseField& noiseField = core.floor.noise;
     game::FloorStreamer& streamer = core.streamer;
     game::RebakeScheduler& nav = core.floor.nav;
@@ -570,18 +568,6 @@ int main(int argc, char** argv) {
             app.consoleCtx.propsChanged = false;
             app.propPassNeedsRebuild = true;
         }
-        {
-            static std::uint64_t busDroppedSeen = 0;
-            if (bus.dropped() != busDroppedSeen) {
-                busDroppedSeen = bus.dropped();
-                std::fprintf(stderr,
-                             "[bus] %llu events dropped since init — ring "
-                             "%zu overflowed, deeds/deaths lost\n",
-                             static_cast<unsigned long long>(busDroppedSeen),
-                             game::EventBus::kCapacity);
-            }
-        }
-
         giga::app::step_lift_ride_machine(app, app.lift);
 
         app.consoleCtx.geomUser = &geomCb;

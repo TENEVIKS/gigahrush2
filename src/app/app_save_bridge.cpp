@@ -23,7 +23,6 @@
 #include "game/core.h"
 #include "game/damage.h"
 #include "game/embody_player.h"
-#include "game/event_bus.h"
 #include "game/fast_travel.h"
 #include "game/floor_registry.h"
 #include "game/noise.h"

@@ -25,7 +25,6 @@
 #include "game/npc_ref.h"
 #include "game/prop_system.h"
 #include "game/ranged_table.h"
-#include "game/room_supply.h"
 #include "game/tier.h"
 #include "sim/cell_bins.h"
 #include "world/world.h"
@@ -194,7 +193,6 @@ Entity spawn_pickup(Registry& reg, LayerId layer, const BodyState& at, ItemId id
     const Entity e = spawn_prop_body(reg, layer, at, prop_of(id), massKg);
     if (e == entt::null) return entt::null;
     reg.emplace<Pickup>(e, Pickup{id, count, charge});
-    publish_item_supply(reg, e, id, static_cast<int>(count));
     reg.emplace_or_replace<Mass>(e, Mass{massKg});
     reg.emplace<Interactable>(e, Interactable{interact_row("loot")});
     if (owner.kind != ObjectKind::None) reg.emplace<Owner>(e, Owner{owner});
@@ -301,10 +299,6 @@ void loot_lock(Registry& reg, const World& world, LayerId layer, int floor, Inte
         at = vec3{metres(x, kSubDim / 2), metres(y, kSubDim / 2), metres(z, kSubDim / 2)};
         break;
     }
-    if (container_lock(reg, box) == kNoCond)
-        for (const ItemSlot& s : reg.get<const Container>(box).inv.slots)
-            if (item_valid(s.item) && s.count > 0)
-                publish_item_supply(reg, box, s.item, -static_cast<std::int32_t>(s.count));
     attach_prop_interact(reg, box, lock);
     spawn_pickup(reg, layer, BodyState{.pos = at}, item);
     std::fprintf(stderr,
@@ -393,11 +387,6 @@ void loot_direct(Registry& reg, NpcPool& pool, LayerId layer, const FloorRow& ro
             record_wealth(static_cast<std::int32_t>(mean > cap ? cap : mean), seed),
             row.tier, holderTier);
         spent += loot_roll(q, seed, *into);
-        if (box != nullptr && container_lock(reg, e) == kNoCond) {
-            for (const ItemSlot& s : box->inv.slots)
-                if (item_valid(s.item) && s.count > 0)
-                    publish_item_supply(reg, e, s.item, static_cast<std::int32_t>(s.count));
-        }
         ++filled;
     }
     std::fprintf(stderr,

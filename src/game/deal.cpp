@@ -16,7 +16,6 @@
 #include "game/npc_pool.h"
 #include "game/npc_ref.h"
 #include "game/prey.h"
-#include "game/room_supply.h"
 
 namespace giga::game {
 
@@ -109,9 +108,6 @@ DeedRefusal take(const DealCtx& c, Entity e, const Holder& own, const Deed& deed
         first = deed.slot - 1;
         last = deed.slot;
     }
-    // запертый ящик в запасе комнаты не числится: вычитать из запаса нечего
-    const bool supply =
-        lying != nullptr || (!from.body && container_lock(c.reg, at) == kNoCond);
     const vec3 pos = c.reg.get<const Transform>(at).pos;
     const ObjectRef owner = owner_of(c, at, from);
     const bool rob = foreign(c, own, from, owner);
@@ -138,8 +134,6 @@ DeedRefusal take(const DealCtx& c, Entity e, const Holder& own, const Deed& deed
         what = item;
         moved += n;
         left -= n;
-        if (supply)
-            publish_item_supply(c.reg, at, item, -static_cast<std::int32_t>(n), &c.bus);
     }
     if (!found) return worn ? DeedRefusal::Busy : DeedRefusal::NoItem;
     if (moved == 0) return DeedRefusal::NoRoom;
@@ -204,7 +198,6 @@ DeedRefusal give(const DealCtx& c, Entity e, const Holder& own, const Deed& deed
             return DeedRefusal::Dead;
         const Holder to = holder_of(c, at);
         if (to.bag == nullptr) return DeedRefusal::Dead;
-        const std::int64_t had = inventory_count(*to.bag, item);
         const std::int64_t held = stack_value(cell);
         moved = cell_move(cell, *to.bag, want);
         if (moved == 0) return DeedRefusal::NoRoom;
@@ -214,14 +207,7 @@ DeedRefusal give(const DealCtx& c, Entity e, const Holder& own, const Deed& deed
             (void)pair_give(c.reg, c.pool, {e, own.rec}, {at, to.rec}, given, c.tick);
         }
         pos = c.reg.get<const Transform>(at).pos;
-        if (!to.body) {
-            // Две початые сливаются в одну: в ящике прибавилось меньше вещей, чем ушло из клетки
-            if (container_lock(c.reg, at) == kNoCond)
-                publish_item_supply(
-                    c.reg, at, item,
-                    static_cast<std::int32_t>(inventory_count(*to.bag, item) - had), &c.bus);
-            rummage(c, e, holder_sound(c, at, to), pos);
-        }
+        if (!to.body) rummage(c, e, holder_sound(c, at, to), pos);
         bag_changed(c, at, to);
     }
     bag_changed(c, e, own);

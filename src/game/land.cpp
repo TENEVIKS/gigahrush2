@@ -59,15 +59,6 @@ Contact contact(const Registry& reg, float kg, const vec3& v, Entity target) {
     return Contact{0.5f * kg * dot(rel, rel), rel * kg};
 }
 
-void forget_holdings(Registry& reg, Entity e) {
-    if (const Pickup* pk = reg.try_get<const Pickup>(e))
-        publish_item_supply(reg, e, pk->item, -static_cast<std::int32_t>(pk->count));
-    if (const Container* box = reg.try_get<const Container>(e))
-        for (const ItemSlot& sl : box->inv.slots)
-            if (sl.item != kInvalidItem && sl.count > 0)
-                publish_item_supply(reg, e, sl.item, -static_cast<std::int32_t>(sl.count));
-}
-
 namespace {
 
 void break_body_part(Registry& reg, Entity part, Entity root) {
@@ -77,7 +68,6 @@ void break_body_part(Registry& reg, Entity part, Entity root) {
         return;
     }
     if (root_take_segment(reg, root)) return;
-    forget_holdings(reg, root);
     reg.destroy(root);
 }
 
@@ -118,7 +108,6 @@ void land_thing(Registry& reg, const HitSinks& s, Entity e, Entity owner, const 
         prop_shot(reg, e, push, h.at, *s.bus, s.particles, seed, s.world, s.dirtyCells);
         return;
     }
-    forget_holdings(reg, e);
     destroy_prop(reg, s.world, e, push, *s.bus, s.particles, s.dirtyCells, seed);
     if (pd.matId < kMaterialStepCount) {
         const SoundRow st = kMaterialStep[pd.matId];

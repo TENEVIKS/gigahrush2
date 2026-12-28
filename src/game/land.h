@@ -131,7 +131,6 @@ inline bool living(const Registry& reg, Entity e) {
     return reg.all_of<BodyKind>(e);
 }
 
-void forget_holdings(Registry& reg, Entity e);
 
 void land_thing(Registry& reg, const HitSinks& s, Entity e, Entity owner, const MatterHit& strike,
                 const vec3& push, Entity source, std::uint32_t seed);

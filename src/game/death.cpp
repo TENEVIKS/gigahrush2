@@ -104,8 +104,7 @@ void finalize_deaths(Registry& reg, const LevelStack& stack, NpcPool& pool, Even
             Container& lootBox = reg.get_or_emplace<Container>(e);
             for (const ItemSlot& s : spilledInv.slots) {
                 if (s.item == kInvalidItem || s.count == 0) continue;
-                const std::uint16_t left = inventory_give(lootBox.inv, s.item, s.count, s.charge);
-                publish_item_supply(reg, e, s.item, static_cast<std::int32_t>(s.count - left));
+                (void)inventory_give(lootBox.inv, s.item, s.count, s.charge);
             }
 
             reg.emplace_or_replace<Corpse>(e);

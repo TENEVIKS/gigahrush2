@@ -12,26 +12,10 @@ void rooms_reset(FloorRooms& fr) {
     fr.declaredArchetypes.clear();
     // слот 0: нулевой профиль декларации
     fr.declaredArchetypes.push_back({});
-    fr.supplies.clear();
-    // слот 0: нулевой запас комнаты
-    fr.supplies.push_back({});
-    fr.supplyCounted = false;
     fr.overlapCells = 0;
     fr.refused = 0;
     fr.roomAt.assign(
         static_cast<std::size_t>(kMacroDim) * kMacroDim * kMacroDim, kNoRoom);
-}
-
-std::array<std::int32_t, kVerbCount>& room_ensure_supply(FloorRooms& fr,
-                                                         RoomId id) {
-    if (fr.supplies.empty()) fr.supplies.push_back({});
-    if (id == kNoRoom || id > fr.records.size()) return fr.supplies[0];
-    auto& rec = fr.records[id - 1];
-    if (rec.supplyIdx == 0 || rec.supplyIdx >= fr.supplies.size()) {
-        fr.supplies.push_back({});
-        rec.supplyIdx = static_cast<std::uint16_t>(fr.supplies.size() - 1);
-    }
-    return fr.supplies[rec.supplyIdx];
 }
 
 RoomId room_declare(FloorRooms& fr, const RoomBox* boxes, int boxCount,
@@ -55,7 +39,6 @@ RoomId room_declare(FloorRooms& fr, const RoomBox* boxes, int boxCount,
 
     const RoomId id = static_cast<RoomId>(fr.features.size() + 1);
     if (fr.declaredArchetypes.empty()) fr.declaredArchetypes.push_back({});
-    if (fr.supplies.empty()) fr.supplies.push_back({});
 
     RoomFeature feat{};
     feat.tags = tags;
@@ -104,7 +87,6 @@ RoomId room_declare(FloorRooms& fr, const RoomBox* boxes, int boxCount,
     fr.features.push_back(feat);
     RoomRecord rec{};
     rec.owner = owner;
-    rec.supplyIdx = 0;
     fr.records.push_back(rec);
     return id;
 }

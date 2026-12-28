@@ -14,7 +14,6 @@
 #include "game/npc_pool.h"
 #include "game/npc_ref.h"
 #include "game/room.h"
-#include "game/room_supply.h"
 #include "game/rpg.h"
 #include "world/destruct.h"
 #include "world/gravity.h"
@@ -129,7 +128,9 @@ bool body_answer(const BodyView& v, const CondAtom& a, const CondWho& subject, I
         case CondAtomKind::Room: {
             const FloorRooms* fr = live_rooms(v, who);
             if (fr == nullptr) return false;
-            const RoomId room = room_at_pos(*fr, v.reg->get<const Transform>(who).pos);
+            const vec3 pos = v.reg->get<const Transform>(who).pos;
+            const RoomId room =
+                room_at(*fr, cell_of_metres(pos.x), cell_of_metres(pos.y), cell_of_metres(pos.z));
             out = room != kNoRoom && (fr->room_tags(room) >> a.arg & 1u) != 0 ? 1 : 0;
             return true;
         }

@@ -1,7 +1,6 @@
 #include "game/prop_system.h"
 #include "game/antourage/antourage.h"
 #include "ecs/components.h"
-#include "game/room.h"
 #include "game/verb_table.h"
 #include "sim/cell_bins.h"
 #include "sim/rigid.h"
@@ -39,24 +38,6 @@ static vec3 gravity_up_or_z(const World* world) {
                 gf.axis == 2 ? s : 0.0f};
 }
 
-static void publish_interact_supply(EventBus* bus, const Transform* tr,
-                                    InteractId id, std::int32_t sign) {
-    if (bus == nullptr || tr == nullptr || !interact_valid(id)) return;
-    Event ev;
-    ev.type = EventType::InteractSupply;
-    ev.a = pack_event_cell(cell_of_metres(tr->pos.x), cell_of_metres(tr->pos.y),
-                           cell_of_metres(tr->pos.z));
-    ev.b = static_cast<std::uint32_t>(sign);
-    ev.d = static_cast<std::uint16_t>(id);
-    bus->publish(ev);
-}
-
-static void publish_supply_lost(const Registry& reg, Entity prop, EventBus& bus) {
-    if (const auto* ia = reg.try_get<const Interactable>(prop);
-        ia != nullptr && reg.all_of<StaticPropTag>(prop))
-        publish_interact_supply(&bus, reg.try_get<const Transform>(prop), ia->row, -1);
-}
-
 static void mark_dynamic(Registry& reg, Entity prop) {
     reg.remove<PropPin>(prop);
     reg.remove<StaticPropTag>(prop);
@@ -69,7 +50,6 @@ static void destroy_prop_at(Registry& reg, World* world, Entity prop,
                             std::vector<std::uint32_t>* dirtyCells,
                             std::uint32_t seed) {
     if (world != nullptr && world->masks().shielded_at(pos)) return;
-    publish_supply_lost(reg, prop, bus);
     if (bursts != nullptr) {
         std::uint16_t matId = 0;
         std::uint32_t atoms = 1;
@@ -136,8 +116,6 @@ static void detach_single_prop(Registry& reg, Entity prop, const vec3& impulse,
                                const vec3& pos, EventBus& bus, const World* world)
 {
     if (world != nullptr && world->masks().shielded_at(pos)) return;
-
-    publish_supply_lost(reg, prop, bus);
 
     vec3 detachArm{};
     if (const auto* an = reg.try_get<SubVoxelAnchor>(prop);
@@ -519,19 +497,11 @@ Entity attach_prop_interact(Registry& reg, Entity prop, InteractId id,
                             std::uint32_t group)
 {
     if (prop == entt::null || !reg.valid(prop)) return entt::null;
-    const Transform* tr = reg.try_get<Transform>(prop);
-    EventBus* bus = (reg.all_of<DynamicBodyTag>(prop) && !reg.all_of<StaticPropTag>(prop)) ||
-                            !supply_open(reg.ctx().find<FloorRooms>())
-                        ? nullptr
-                        : reg.ctx().find<EventBus>();
-    if (const auto* prev = reg.try_get<Interactable>(prop))
-        publish_interact_supply(bus, tr, prev->row, -1);
     if (!interact_valid(id)) {
         reg.remove<Interactable>(prop);
         return prop;
     }
     reg.emplace_or_replace<Interactable>(prop, Interactable{id, group});
-    publish_interact_supply(bus, tr, id, +1);
     return prop;
 }
 

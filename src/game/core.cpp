@@ -49,7 +49,6 @@
 #include "game/persona_table.h"
 #include "game/population.h"
 #include "game/prop_system.h"
-#include "game/room_supply.h"
 #include "game/save.h"
 #include "game/serve_step.h"
 #include "game/sound_cue.h"
@@ -259,11 +258,6 @@ void step_debts(Core& c) {
 void step_witness(Core& c) {
     witness_step(c.floor.reg, c.tower.pool, c.floor.bus, c.floor.place, perceive_world(c),
                  c.floor.layer, tick_of(c));
-}
-
-void step_supply(Core& c) {
-    (void)supply_cells_follow(c.floor.reg, c.floor.layer, c.floor.bus);
-    rooms_supply_step(c.floor.rooms, c.floor.bus);
 }
 
 void step_triggers(Core& c) {
@@ -568,7 +562,6 @@ void step_brains(Core& c) {
     (void)reg.storage<PropOf>();
     (void)reg.storage<Pickup>();
     (void)reg.storage<Owner>();
-    (void)reg.storage<SupplyCell>();
     (void)reg.storage<Mass>();
     (void)reg.storage<Interactable>();
     steer_pool_warm(reg);
@@ -912,7 +905,6 @@ constexpr FloorStepRow kFloorSteps[] = {
     {"deed_xp", step_deed_xp},
     {"debts", step_debts},
     {"witness", step_witness},
-    {"supply", step_supply},
     {"triggers", step_triggers},
     {"bus_clear", step_bus_clear},
     {"lift", step_lift},
@@ -1002,7 +994,6 @@ bool floor_up_entities(Core& c, LayerId layer, int floor) {
 void floor_up_doors_nav(Core& c, LayerId layer, int floor, bool restored, bool lightAsync) {
     ActiveFloor& f = c.floor;
     World& w = f.stack.layer(layer);
-    rooms_supply_rebuild(f.rooms, f.reg, layer);
     f.objectsLayer = kInvalidLayer;
     if (!restored) f.doorDirtyBuiltLayer = layer;
     dress_lift_portals(f.reg, w, f.doors, layer, f.doorDirtyBuilt, !restored);
