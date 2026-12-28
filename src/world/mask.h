@@ -23,7 +23,6 @@ struct MaskCell {
 inline constexpr std::uint32_t kNoPortal = 0xFFFFFFFFu;
 
 struct MaskGroup {
-    // ЧЕМ (двери); 0 у чистого щита
     CellType mat = 0;
     // Представитель объёма для прицела и дистанций — ВЫВЕДЕН при
     // объявлении (wrap-осознанное среднее центров клеток), не назначен.

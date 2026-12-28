@@ -59,24 +59,10 @@ public:
     static_assert(kBrickCount % 32u == 0,
                   "brick count must pack cleanly into 32-bit summary words");
 
-    static constexpr std::uint16_t kShieldNone = 0xFFFFu;
-    static constexpr std::uint16_t kShieldFull = 0xFFFEu;
-    static constexpr std::uint32_t kShieldSlotCap = 16384u;
-    static constexpr std::size_t kShieldBitsWords = kMacroCells / 32u;
-    static constexpr std::size_t kShieldIdxOff = kShieldBitsWords;
-    static constexpr std::size_t kShieldIdxWords = kMacroCells / 2u;
-    static constexpr std::size_t kShieldPoolOff = kShieldIdxOff + kShieldIdxWords;
-    static constexpr std::size_t kShieldPoolWords =
-        static_cast<std::size_t>(kShieldSlotCap) *
-        (kMaskBytesPerCell / sizeof(std::uint32_t));
-    static constexpr std::size_t kShieldTotalWords =
-        kShieldPoolOff + kShieldPoolWords;
-    static constexpr std::size_t kShieldTotalBytes =
-        kShieldTotalWords * sizeof(std::uint32_t);
-    static_assert(kShieldSlotCap < kShieldFull,
-                  "shield slot ids must stay below full/none sentinels");
-    static_assert((kMacroCells % 32u) == 0u,
-                  "kMacroCells must pack cleanly into 32-bit shield cell bitset");
+    // Щит — бит на клетку: слова маски этажа уходят на видеокарту как есть
+    static constexpr std::size_t kShieldBytes = kMacroCells / 8u;
+    static_assert((kMacroCells % 64u) == 0u,
+                  "kMacroCells must pack cleanly into the 64-bit words of the floor mask");
 
     static constexpr std::uint32_t kMaxFillPerFlush = 131072u;
     static constexpr std::uint32_t kMaxOccPatchPerFlush = 131072u;
@@ -95,7 +81,7 @@ public:
                   "class SSBO exceeds Vulkan 1.0 minimum maxStorageBufferRange");
     static_assert(kOccTotalBytes <= kVulkanMinStorageRange,
                   "occ SSBO exceeds Vulkan 1.0 minimum maxStorageBufferRange");
-    static_assert(kShieldTotalBytes <= kVulkanMinStorageRange,
+    static_assert(kShieldBytes <= kVulkanMinStorageRange,
                   "shield SSBO exceeds Vulkan 1.0 minimum maxStorageBufferRange");
     static_assert(static_cast<std::uint64_t>(kPageCap) * kPageBytes <=
                       kVulkanMaxStorageRange32,
@@ -235,7 +221,6 @@ private:
     std::vector<std::uint8_t> classScratch_;
     std::uint8_t matFlags_[kMatCount] = {};
     std::vector<std::uint32_t> occScratch_;
-    std::vector<std::uint32_t> shieldScratch_;
 
     // >=1 чтобы первый флеш отличался от 0 в uploadGen_
     std::uint32_t flushGen_ = 1u;

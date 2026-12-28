@@ -148,26 +148,6 @@ void build_occ_from_classes(const std::vector<std::uint8_t>& classes,
     }
 }
 
-void build_shield_from_masks(const FloorMasks& masks, std::vector<std::uint32_t>& out) {
-    out.assign(VoxelMirror::kShieldTotalWords, 0u);
-    const std::uint32_t nonePair =
-        static_cast<std::uint32_t>(VoxelMirror::kShieldNone) |
-        (static_cast<std::uint32_t>(VoxelMirror::kShieldNone) << 16u);
-    std::fill(out.begin() + static_cast<std::ptrdiff_t>(VoxelMirror::kShieldIdxOff),
-              out.begin() + static_cast<std::ptrdiff_t>(VoxelMirror::kShieldPoolOff),
-              nonePair);
-    const std::vector<std::uint64_t>& cells = masks.cells();
-    for (std::uint32_t wi = 0; wi < static_cast<std::uint32_t>(cells.size()); ++wi)
-        for (std::uint64_t b = cells[wi]; b != 0ull; b &= b - 1ull) {
-            const std::uint32_t ci = wi * 64u + static_cast<std::uint32_t>(std::countr_zero(b));
-            out[ci >> 5u] |= std::uint32_t{1} << (ci & 31u);
-            std::uint32_t& idxWord = out[VoxelMirror::kShieldIdxOff + (ci >> 1u)];
-            const std::uint32_t shift = (ci & 1u) != 0u ? 16u : 0u;
-            idxWord = (idxWord & ~(0xFFFFu << shift)) |
-                      (static_cast<std::uint32_t>(VoxelMirror::kShieldFull) << shift);
-        }
-}
-
 }
 
 bool VoxelMirror::init(VulkanDevice& dev) {
@@ -176,7 +156,7 @@ bool VoxelMirror::init(VulkanDevice& dev) {
         !check_ssbo_range(dev, kPageIdxBytes, "voxel-mirror page-index") ||
         !check_ssbo_range(dev, kClassBytes, "voxel-mirror class") ||
         !check_ssbo_range(dev, kOccTotalBytes, "voxel-mirror occ") ||
-        !check_ssbo_range(dev, kShieldTotalBytes, "voxel-mirror shield"))
+        !check_ssbo_range(dev, kShieldBytes, "voxel-mirror shield"))
         return false;
 
     dev_ = &dev;
@@ -204,7 +184,7 @@ bool VoxelMirror::init(VulkanDevice& dev) {
         if (!occ_.create_device_local_empty(dev, kOccTotalBytes, usage,
                                             "voxel-mirror occ"))
             return false;
-        if (!shield_.create_device_local_empty(dev, kShieldTotalBytes, usage,
+        if (!shield_.create_device_local_empty(dev, kShieldBytes, usage,
                                                "voxel-mirror shield"))
             return false;
         for (int i = 0; i < kMaxFramesInFlight; ++i)
@@ -313,7 +293,6 @@ bool VoxelMirror::init(VulkanDevice& dev) {
     poolCopies_.reserve(2048);
     classCopies_.clear();
     classCopies_.reserve(1024);
-    shieldScratch_.resize(kShieldTotalWords, 0u);
     markGen_.assign(kMacroCells, 0u);
     uploadGen_.assign(kMacroCells, 0u);
     baseOf_.assign(kMacroCells, kNoPage);
@@ -666,9 +645,7 @@ bool VoxelMirror::upload_wholesale_(World& world, bool darkIdx) {
     build_occ_from_classes(classScratch_, occScratch_);
     ok = ok && upload_via_staging(occ_, occScratch_.data(), kOccTotalBytes);
 
-    build_shield_from_masks(world.masks(), shieldScratch_);
-    ok = ok && upload_via_staging(shield_, shieldScratch_.data(),
-                                  kShieldTotalBytes);
+    ok = ok && upload_via_staging(shield_, world.masks().cells().data(), kShieldBytes);
 
     const std::uint32_t pageCount =
         sub ? static_cast<std::uint32_t>(sub->page_count()) : 0u;
@@ -1274,9 +1251,8 @@ bool VoxelMirror::verify(const World& world) {
                               "page-pool", &m3) && ok;
 
     std::uint32_t m8 = 0;
-    build_shield_from_masks(world.masks(), shieldScratch_);
-    ok = readback_compare(shield_, shieldScratch_.data(), kShieldTotalBytes,
-                          "shield", &m8) && ok;
+    ok = readback_compare(shield_, world.masks().cells().data(), kShieldBytes, "shield",
+                          &m8) && ok;
     std::fprintf(stderr,
                  "[mirror] verify %s: %u+%u dirty queued | masks %u types %u "
                  "pageIdx %u pool %u class %u occ %u "

@@ -64,11 +64,6 @@ const uint kCntFrozen = 16u;
 const uint kCntDirty = 17u;
 const uint kCntScanArgs = 20u;
 const uint kCntCopyArgs = 24u;
-const uint kShieldBitsWords = kCells >> 5u;
-const uint kShieldIdxOff = kShieldBitsWords;
-const uint kShieldPoolOff = kShieldIdxOff + (kCells >> 1u);
-const uint kShieldNone = 0xFFFFu;
-const uint kShieldFull = 0xFFFEu;
 const uint kRbHeader = 16u;
 const uint kRbSumCap = GIGA_MEDIUM_RB_SUMS;
 const uint kRbDirOff = kRbHeader + kRbSlotCap;
@@ -173,13 +168,8 @@ bool mask_bit(uint ci, uint bit) {
     return ((uMasks[ci * 16u + (bit >> 5)] >> (bit & 31u)) & 1u) != 0u;
 }
 
-bool shield_atom(uint ci, uint bit) {
-    if (((uShield[ci >> 5u] >> (ci & 31u)) & 1u) == 0u) return false;
-    uint w = uShield[kShieldIdxOff + (ci >> 1u)];
-    uint slot = (ci & 1u) != 0u ? (w >> 16u) & 0xFFFFu : w & 0xFFFFu;
-    if (slot == kShieldNone) return false;
-    if (slot == kShieldFull) return true;
-    return ((uShield[kShieldPoolOff + slot * 16u + (bit >> 5u)] >> (bit & 31u)) & 1u) != 0u;
+bool shield_cell(uint ci) {
+    return ((uShield[ci >> 5u] >> (ci & 31u)) & 1u) != 0u;
 }
 
 float roll01(uint substep, ivec3 blockG, uint salt) {
@@ -383,7 +373,7 @@ void run_move(uint slot, uint threadId) {
     for (int i = 0; i < 8; ++i) {
         uint mv = m0[i];
         if (mv == 0u || mv >= kMatSurfaceCount || !sv[i].writable) continue;
-        if (!mobile(mv) && shield_atom(sv[i].ci, sv[i].bit)) continue;
+        if (!mobile(mv) && shield_cell(sv[i].ci)) continue;
         uint r0 = kTrFirst[mv];
         uint rn = kTrCount[mv];
         for (uint k = 0u; k < rn; ++k) {
