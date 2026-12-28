@@ -12,7 +12,7 @@ namespace giga {
 
 void rigid_body_step(Registry& reg, LevelStack& stack, float dt);
 
-std::uint32_t rigid_wake_dirty_cells(Registry& reg, LayerId layer,
+std::uint32_t rigid_wake_dirty_cells(Registry& reg, const MacroGrid& grid,
                                      const std::uint32_t* cells,
                                      std::size_t n);
 

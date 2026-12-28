@@ -1040,7 +1040,7 @@ std::uint32_t core_geometry_changed(Core& c, GeomWriter who, LayerId layer,
                              c.streamer.antourage_at_layer(c.tower.registry, layer)) > 0)
         ++f.anchorsLost;
     if (live && (debt & kDebtBodies) != 0)
-        woken = rigid_wake_dirty_cells(f.reg, layer, cells.data(), cells.size());
+        woken = rigid_wake_dirty_cells(f.reg, w.grid(), cells.data(), cells.size());
     lap(&GeomDebtMs::anchors);
     if (f.geomEcho) {
         f.geomEchoes.push_back(GeomEcho{

@@ -1422,37 +1422,35 @@ void rigid_attach_box(Registry& reg, Entity e, vec3 half, float massKg,
     if (!reg.all_of<SelfIntegrating>(e)) reg.emplace<SelfIntegrating>(e);
 }
 
-std::uint32_t rigid_wake_dirty_cells(Registry& reg, LayerId layer,
+std::uint32_t rigid_wake_dirty_cells(Registry& reg, const MacroGrid& grid,
                                      const std::uint32_t* cells,
                                      std::size_t n) {
-    if (cells == nullptr || n == 0) return 0;
-    static thread_local std::vector<std::uint32_t> dirtySorted;
-    dirtySorted.assign(cells, cells + n);
-    std::sort(dirtySorted.begin(), dirtySorted.end());
-    auto in_dirty = [&](std::uint32_t key) {
-        return std::binary_search(dirtySorted.begin(), dirtySorted.end(), key);
-    };
+    constexpr std::uint32_t dim = kMacroDim;
     std::uint32_t woken = 0;
-    auto view = reg.view<const Transform, RigidBody>();
-    for (auto e : view) {
-        auto& rb = view.get<RigidBody>(e);
-        if (!rb.asleep) continue;
-        const auto& tr = view.get<const Transform>(e);
-        if (tr.layer != layer) continue;
-        const int cx = cell_coord(tr.pos.x);
-        const int cy = cell_coord(tr.pos.y);
-        const int cz = cell_coord(tr.pos.z);
-        bool hit = false;
-        for (int dz = -1; dz <= 1 && !hit; ++dz)
-            for (int dy = -1; dy <= 1 && !hit; ++dy)
-                for (int dx = -1; dx <= 1 && !hit; ++dx)
-                    hit = in_dirty(static_cast<std::uint32_t>(macro_index(
-                        wrap_macro(cx + dx), wrap_macro(cy + dy),
-                        wrap_macro(cz + dz))));
-        if (!hit) continue;
-        rb.asleep = false;
-        rb.sleepTicks = 0;
-        ++woken;
+    for (std::size_t i = 0; i < n; ++i) {
+        if (cells[i] >= kMacroCells) continue;
+        const int cx = static_cast<int>(cells[i] % dim);
+        const int cy = static_cast<int>(cells[i] / dim % dim);
+        const int cz = static_cast<int>(cells[i] / (dim * dim));
+        for (int dz = -1; dz <= 1; ++dz)
+            for (int dy = -1; dy <= 1; ++dy)
+                for (int dx = -1; dx <= 1; ++dx) {
+                    const std::size_t at =
+                        macro_index(wrap_macro(cx + dx), wrap_macro(cy + dy), wrap_macro(cz + dz));
+                    grid.owners().for_each_owner(at, std::uint8_t{0}, [&](const AtomOwner& row) {
+                        const Entity e = static_cast<Entity>(row.id);
+                        RigidBody* rb = reg.valid(e) ? reg.try_get<RigidBody>(e) : nullptr;
+                        if (rb == nullptr || !rb->asleep) return;
+                        // будит клетка центра, а не любой кубик тела: иначе одна правка будит лишний слой вещей
+                        const vec3& p = reg.get<const Transform>(e).pos;
+                        if (macro_index(wrap_macro(cell_coord(p.x)), wrap_macro(cell_coord(p.y)),
+                                        wrap_macro(cell_coord(p.z))) != at)
+                            return;
+                        rb->asleep = false;
+                        rb->sleepTicks = 0;
+                        ++woken;
+                    });
+                }
     }
     return woken;
 }
