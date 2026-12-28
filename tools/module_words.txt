@@ -85,7 +85,7 @@ deed_fill                    # мозг: input,resident
 deed_serve                   # мозг: resident
 deed_serve_at                # мозг: resident
 deed_wear                    # мозг: resident
-go_along                     # мозг: resident
+go_along                     # мозг: beast,resident
 go_away                      # мозг: resident
 go_hold                      # мозг: beast,input,resident
 go_thrust                    # мозг: input

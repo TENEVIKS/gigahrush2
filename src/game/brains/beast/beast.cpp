@@ -21,8 +21,17 @@ static_assert(kPerceivePeriod == static_cast<std::uint64_t>(kWanderPeriod),
 
 constexpr float kWanderLegSeconds = 15.0f;
 
-// 16 посещений по kWanderPeriod = 8 при 125 Гц ≈ 1 с
-constexpr std::uint8_t kRepathCooldown = 16;
+// Круг взгляда — восемь шагов по 45°, шаг держится четыре посещения: 8·4·kWanderPeriod = 256 тиков ≈ 2 с
+constexpr std::uint32_t kGazeSteps = 8;
+constexpr std::uint32_t kGazeDwell = 4;
+constexpr std::uint8_t kLookAround = static_cast<std::uint8_t>(kGazeSteps * kGazeDwell);
+constexpr std::uint32_t kLookAroundTicks = kLookAround * kWanderPeriod;
+
+// Четверть тора 256 м: точка взгляда ближе половины тора, ближайший образ однозначен
+constexpr float kGazeReachM = 64.0f;
+
+// Нога без области путей меряется часами: круг взгляда стоя и три таких срока хода — 1024 тика ≈ 8 с
+constexpr std::uint32_t kBlindLegTicks = 4u * kLookAroundTicks;
 
 struct Target {
     bool seen = false;
@@ -74,31 +83,31 @@ void sense(BrainCtx& c, BrainSelf& s) {
         brain_aim(c, s, sen.hitFrom);
 }
 
+// Шаг круга вокруг «вверх» тела; опорная ось — мировая, что не лежит вдоль «вверх». Без тяжести круга нет
+vec3 ring_dir(const vec3& gravity, std::uint32_t step) {
+    const float gm = length(gravity);
+    if (!(gm > 1e-3f)) return vec3{0.0f, 0.0f, 0.0f};
+    const vec3 up = gravity * (-1.0f / gm);
+    const vec3 ref = std::fabs(up.x) < 0.5f ? vec3{1.0f, 0.0f, 0.0f} : vec3{0.0f, 1.0f, 0.0f};
+    const vec3 a = normalize(cross(up, ref));
+    const vec3 b = cross(up, a);
+    const float t = static_cast<float>(step % kGazeSteps) * (6.2831853f / static_cast<float>(kGazeSteps));
+    return a * std::cos(t) + b * std::sin(t);
+}
+
+void look_around(BrainCtx& c, BrainSelf& s, std::uint32_t step) {
+    if (s.sensed.blind) return;
+    // Взгляд этого тика уже заявлен — цель, сторона удара, прицел выстрела: круг его затёр бы
+    if (vec3 held{0.0f, 0.0f, 0.0f}; brain_aimed(c, s, 0u, held)) return;
+    const vec3 dir = ring_dir(s.body.gravity, step);
+    if (dot(dir, dir) > 0.0f) brain_aim(c, s, s.body.eye + dir * kGazeReachM, false);
+}
+
 void walk(BrainCtx& c, BrainSelf& s, WordLeg& wt) {
     const vec3 pos = s.body.pos;
     const float speed = s.body.speed;
 
-    if (wt.cooldown > 0) --wt.cooldown;
-
     const auto stop = [&] { brain_go(c, s, SteerRank::Walk, go_hold()); };
-
-    const RoomId myZone = s.body.zone;
-    if (myZone == kNoRoom) {
-        stop();
-        return;
-    }
-
-    const bool arrived = (wt.zone != kNoRoom && myZone == wt.zone);
-    if (wt.zone == kNoRoom || arrived) {
-        if (wt.cooldown == 0) {
-            wt.zone = brain_zone_stroll(c, s, hash_u32(s.lot ^ s.tick), kWanderLegSeconds * speed);
-            wt.cooldown = kRepathCooldown;
-        }
-        stop();
-        return;
-    }
-
-    const BrainGoing going = brain_going(c, s);
 
     if (vec3 aimed{0.0f, 0.0f, 0.0f};
         s.claim.what.verb == kVerbStrike &&
@@ -117,11 +126,36 @@ void walk(BrainCtx& c, BrainSelf& s, WordLeg& wt) {
         s.words.w[kBeastWordFoeCell] = 0u;
     }
 
+    const RoomId myZone = s.body.zone;
+    if (myZone == kNoRoom) {
+        const std::uint32_t clock = s.tick + hash_u32(s.lot);
+        const std::uint32_t phase = clock % kBlindLegTicks;
+        if (phase < kLookAroundTicks) {
+            stop();
+            look_around(c, s, phase / (kGazeDwell * kWanderPeriod));
+            return;
+        }
+        const vec3 dir = ring_dir(s.body.gravity, hash_u32(s.lot ^ (clock / kBlindLegTicks)));
+        if (!brain_go(c, s, SteerRank::Walk, go_along(dir, speed))) stop();
+        return;
+    }
+
+    const bool arrived = (wt.zone != kNoRoom && myZone == wt.zone);
+    if (wt.zone == kNoRoom || arrived) {
+        wt.zone = kNoRoom;
+        if (wt.cooldown == 0) wt.cooldown = kLookAround;
+        --wt.cooldown;
+        stop();
+        look_around(c, s, wt.cooldown / kGazeDwell);
+        if (wt.cooldown == 0)
+            wt.zone = brain_zone_stroll(c, s, hash_u32(s.lot ^ s.tick), kWanderLegSeconds * speed);
+        return;
+    }
+
     const SteerFail fail = brain_zone_reach(c, s, wt.zone);
     if (fail == SteerFail::Edge || fail == SteerFail::NoRoute || fail == SteerFail::StepUp ||
-        going_stalled(going, wt.zone)) {
+        going_stalled(brain_going(c, s), wt.zone)) {
         wt.zone = kNoRoom;
-        wt.cooldown = kRepathCooldown;
         stop();
         return;
     }
@@ -183,9 +217,12 @@ void strike(BrainCtx& c, BrainSelf& s) {
 void beast_think(BrainCtx& c, BrainSelf& s) {
     sense(c, s);
     strike(c, s);
-    if (s.body.rooted || !s.body.map) return;
     if (brain_going(c, s).live) return;
     if (hash_u32(s.lot) % kWanderPeriod != s.tick % kWanderPeriod) return;
+    if (s.body.rooted || !s.body.map) {
+        look_around(c, s, s.tick / (kGazeDwell * kWanderPeriod));
+        return;
+    }
     WordLeg wt = leg_of(s.words.w[kBeastWordWanderLeg], s.body.zones);
     walk(c, s, wt);
     s.words.w[kBeastWordWanderLeg] = leg_word(wt);
