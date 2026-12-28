@@ -274,7 +274,8 @@ void run_move(uint slot, uint threadId) {
 
     ivec3 off;
     off[downAxis] = int(gSub & 1u);
-    off[downAxis == 0 ? 1 : 0] = int((gSub >> 1) & 1u);
+    // Боковые фазы — кодом Грея: обе оси сдвигаются поровну; двоичным счётом первая шла вдвое чаще, и газ полз неравно
+    off[downAxis == 0 ? 1 : 0] = int(((gSub >> 1) ^ (gSub >> 2)) & 1u);
     off[downAxis == 2 ? 1 : 2] = int((gSub >> 2) & 1u);
     // Мин-угол блока в глобальных суб-координатах: 4x4x4 блоков на клетку.
     ivec3 bc = ivec3(int(threadId & 3u), int((threadId >> 2) & 3u),
