@@ -361,10 +361,9 @@ void run_move(uint slot, uint threadId) {
             else if (mats[b] != 0u && mats[a] == 0u) { mv = mats[b]; dst = a; }
             if (mv == 0u || mv >= kMatSurfaceCount || !(kMatMedium[mv].y > 0.0)) continue;
             if (hasGrav && ax == downAxis) {
-                // Ход «вверх» (против гравитации; a < b всегда): плотное над
-                // лёгким не поднимаем — то же следствие закона плотности.
+                // Вдоль тяжести — только если после хода верхнее не плотнее нижнего: иначе лёгкий газ тонет, тяжёлый всплывает
                 bool movesUp = downPos ? (dst == a) : (dst == b);
-                if (movesUp && !(kMatDensity[mv] <= kMatDensity[0u])) continue;
+                if (kMatDensity[movesUp ? mv : 0u] > kMatDensity[movesUp ? 0u : mv]) continue;
             }
             // can_swap — после закона плотности: иначе просили бы страницу под ход, который тот запрещает
             if (!can_swap(sv[a], mats[a], sv[b], mats[b])) {
