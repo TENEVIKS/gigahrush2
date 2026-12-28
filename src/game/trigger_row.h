@@ -7,7 +7,7 @@
 
 namespace giga::game {
 
-enum class TriggerSource : std::uint8_t { Bus = 0, Poll, Deed };
+enum class TriggerSource : std::uint8_t { Poll = 0, Deed };
 
 enum class TriggerRepeat : std::uint8_t { Every = 0, Once, Cooldown };
 
@@ -29,12 +29,11 @@ struct TriggerRow {
     std::uint16_t condId = 0;
     std::int16_t whereFloor = 0;
     std::uint8_t source = 0;
-    std::uint8_t eventType = 0;
     std::uint8_t filterMask = 0;
     std::uint8_t where = 0;
     std::uint8_t repeat = 0;
     std::uint8_t enabled = 0;
-    std::uint16_t pad_ = 0;
+    std::uint8_t pad_[3] = {};
 };
 GIGA_ROW_BYTES(TriggerRow, 64);
 

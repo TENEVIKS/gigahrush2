@@ -8,7 +8,6 @@
 #include <cstdint>
 
 #include "core/tick.h"
-#include "game/event_bus.h"
 #include "game/trigger_row.h"
 
 namespace giga::game {

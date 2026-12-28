@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 """Generate src/game/trigger_table.h from data/triggers.csv.
 
-ТРИГГЕР — ФРАЗА МИРА: когда (шина или опрос, условие, повтор, где) → что
+ТРИГГЕР — ФРАЗА МИРА: когда (деяние или опрос, условие, повтор, где) → что
 (глагол, объект, сколько). Сработав, строка кладёт запись плана с датой «сейчас»;
 исполняет её общая строка тика плана. Неизвестное имя — отказ генерации.
 
 Колонки data/triggers.csv:
   id        — имя строки; ключ журнала повторов — FNV-1a32 байтов имени
-  source    — bus:<EventType> | bus:Deed | poll:<N>; bus:Deed читает окно деяний этажа;
+  source    — deed | poll:<N>; deed читает окно деяний этажа;
               poll: стреляет на тике, кратном N
-  filter    — для bus: `a=V,b=V,c=V` — предикат payload события (числа);
-              для bus:Deed: a — тело-актор, b — хэндл записи-объекта, c — клетка,
-              `verb=<id data/verbs.csv>` — глагол деяния (вместе с c= не пишется:
+  filter    — для deed: `a=V,b=V,c=V` — числа: a — тело-актор, b — хэндл записи-объекта,
+              c — клетка, `verb=<id data/verbs.csv>` — глагол деяния (вместе с c= не пишется:
               оба лежат в одном поле строки), `object=<таблица>:<имя строки>` — объект
               деяния (разбор — cond_rows.object_ref, равенство адреса); для poll: — пусто
   cond      — имя data/conditions.csv (пусто — безусловный); субъект строки —
@@ -41,7 +40,6 @@ from gen_verb_table import BODY_DOORS
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(REPO, "data", "triggers.csv")
-EVENT_BUS_H = os.path.join(REPO, "src", "game", "event_bus.h")
 VERBS_CSV = os.path.join(REPO, "data", "verbs.csv")
 OUT_PATH = os.path.join(REPO, "src", "game", "trigger_table.h")
 
@@ -62,17 +60,6 @@ def fnv1a32(name):
     return h
 
 
-def enum_members(path, name):
-    text = open(path, encoding="utf-8").read()
-    m = re.search(r"enum\s+class\s+%s\b[^{]*\{([^}]*)\}" % name, text)
-    if not m:
-        die("%s: enum class %s not found" % (os.path.basename(path), name))
-    body = re.sub(r"//[^\n]*", "", m.group(1))
-    members = [t.split("=")[0].strip() for t in body.split(",") if t.strip()]
-    # Count — сентинель, всегда последний; None остаётся в списке: его индекс значим
-    return [t for t in members if t != "Count"]
-
-
 def ids_of(path):
     with open(path, encoding="utf-8", newline="") as fh:
         return [(r["id"] or "").strip() for r in csv.DictReader(fh)]
@@ -84,7 +71,6 @@ def verb_rows(path):
 
 
 def main():
-    events = enum_members(EVENT_BUS_H, "EventType")
     try:
         conds, _, _ = cond_rows.load()
     except cond_rows.CondError as e:
@@ -109,27 +95,19 @@ def main():
         seen.add(rid)
 
         src_text = (row["source"] or "").strip()
-        source, poll_period, event_type = "Bus", 0, ""
-        if src_text == "bus:Deed":
-            source, event_type = "Deed", "Deed"
-        elif src_text.startswith("bus:"):
-            event_type = src_text[4:]
-            if event_type not in events:
-                die("%s: bus type %r not in EventType (%s)"
-                    % (rid, event_type, ", ".join(events)))
-            source = "Bus"
-        elif src_text.startswith("poll:"):
+        source, poll_period = "Deed", 0
+        if src_text.startswith("poll:"):
             source, poll_period = "Poll", int(src_text[5:])
             if poll_period <= 0:
                 die("%s: poll period must be positive" % rid)
-        else:
-            die("%s: source %r is not bus:|poll:" % (rid, src_text))
+        elif src_text != "deed":
+            die("%s: source %r is not deed|poll:<N>" % (rid, src_text))
 
         filter_mask, fa, fb, fc, fobj = 0, 0, 0, 0, "ObjectRef{}"
         filter_text = (row["filter"] or "").strip()
         if filter_text:
             if source == "Poll":
-                die("%s: filter belongs to bus rows only" % rid)
+                die("%s: filter belongs to deed rows only" % rid)
             for part in filter_text.split(","):
                 k, _, v = (p.strip() for p in part.partition("="))
                 if k not in ("a", "b", "c", "verb", "object"):
@@ -145,23 +123,18 @@ def main():
                 elif k == "c":
                     fc = int(v)
                 elif k == "object":
-                    if event_type != "Deed":
-                        die("%s: filter object= belongs to bus:Deed rows only" % rid)
                     try:
                         fobj = cond_rows.object_ref(v, tables)[0]
                     except cond_rows.CondError as e:
                         die("%s: filter %s" % (rid, e))
                 else:
-                    if event_type != "Deed":
-                        die("%s: filter verb= belongs to bus:Deed rows only" % rid)
                     if v not in verb_id:
                         die("%s: filter verb %r is not an id in data/verbs.csv" % (rid, v))
                     fc = verb_id[v]
             if filter_mask & 4 and filter_mask & 8:
                 die("%s: filter c= and verb= both judge the word c — name one" % rid)
         elif source != "Poll":
-            die("%s: a bus row names no payload filter — it would fire on every "
-                "event of the type" % rid)
+            die("%s: a deed row names no filter — it would fire on every deed" % rid)
 
         cond_text = (row["cond"] or "").strip()
         why = cond_rows.check(conds, cond_text, cond_rows.TRIGGER) if cond_text else None
@@ -173,8 +146,7 @@ def main():
         where, floor_n = "None", 0
         if where_text:
             if source != "Poll":
-                die("%s: bus rows take the place from the event payload, not "
-                    "the where column" % rid)
+                die("%s: deed rows take the place from the deed, not the where column" % rid)
             if where_text.startswith("floor:"):
                 where, floor_n = "Floor", int(where_text[6:])
             else:
@@ -228,14 +200,13 @@ def main():
             ".what = Deed{%s, %du, %d}, .filterObject = %s, "
             ".condId = %su, .whereFloor = %d, "
             ".source = static_cast<std::uint8_t>(TriggerSource::%s), "
-            ".eventType = static_cast<std::uint8_t>(EventType::%s), "
             ".filterMask = 0x%02Xu, .where = static_cast<std::uint8_t>(TriggerWhere::%s), "
             ".repeat = static_cast<std::uint8_t>(TriggerRepeat::%s), "
             ".enabled = %su},  // %s"
             % (fnv1a32(rid), poll_period, cooldown, int(duration), fa, fb, fc,
                what_object, int(amount), verb_id[verb], fobj,
                ("0x%X" % cond_index) if cond_index != 0xFFFF else "0xFFFF", floor_n,
-               source, event_type if source == "Bus" else "None", filter_mask, where,
+               source, filter_mask, where,
                repeat, enabled, rid))
 
     header = (
@@ -245,7 +216,6 @@ def main():
         "#pragma once\n\n"
         "#include <array>\n#include <cstddef>\n#include <cstdint>\n\n"
         "#include \"core/tick.h\"\n"
-        "#include \"game/event_bus.h\"\n"
         "#include \"game/trigger_row.h\"\n\n"
         "namespace giga::game {\n\n"
         "inline constexpr std::size_t kTriggerTableCount = %d;\n\n"

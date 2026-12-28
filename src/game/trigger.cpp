@@ -21,13 +21,6 @@ const std::uint64_t* journal_last(const std::array<TriggerJournalEntry,
     return nullptr;
 }
 
-bool event_matches(const TriggerRow& r, const Event& e) {
-    if ((r.filterMask & 0x1u) != 0u && r.filterA != e.a) return false;
-    if ((r.filterMask & 0x2u) != 0u && r.filterB != e.b) return false;
-    if ((r.filterMask & 0x4u) != 0u && r.filterC != e.c) return false;
-    return true;
-}
-
 bool deed_matches(const TriggerRow& r, const Fact& f, Entity actor) {
     if (f.outcome != DeedRefusal::None) return false;
     if ((r.filterMask & 0x1u) != 0u &&
@@ -79,26 +72,10 @@ void TriggerSystem::mark_fired(std::uint32_t rowId, std::uint64_t tick) {
 }
 
 void TriggerSystem::drain(const TriggerCtx& ctx) {
-    if (ctx.bus != nullptr) {
-        const std::size_t n = ctx.bus->size();
-        const Event* evs = ctx.bus->events();
-        for (std::size_t i = 0; i < n; ++i) dispatch_bus(ctx, evs[i]);
+    if (ctx.bus != nullptr)
         for (std::uint32_t s = ctx.bus->deeds_begin(); s != ctx.bus->deeds_end(); ++s)
             dispatch_deed(ctx, ctx.bus->deed(s), ctx.bus->deed_actor(s));
-    }
     dispatch_cold(ctx);
-}
-
-void TriggerSystem::dispatch_bus(const TriggerCtx& ctx, const Event& e) {
-    for (const TriggerRow& r : kTriggerTable) {
-        if (!r.enabled) continue;
-        if (r.source != static_cast<std::uint8_t>(TriggerSource::Bus)) continue;
-        if (r.eventType != static_cast<std::uint8_t>(e.type)) continue;
-        if (!event_matches(r, e)) continue;
-        if (!repeat_opens(r, ctx.simTick)) continue;
-        if (!cond_holds(ctx, r)) continue;
-        fire(ctx, r, kFactNoCell);
-    }
 }
 
 void TriggerSystem::dispatch_deed(const TriggerCtx& ctx, const Fact& f, Entity actor) {
