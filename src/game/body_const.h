@@ -51,10 +51,11 @@ inline float step_stride_m(float heightM) {
     return kStepStrideOfHeight * heightM;
 }
 
-inline constexpr float kImpactHpPerJoule = 0.05f;
+// Целое и степень двойки: 1/16 — точная двоичная дробь, перевод энергии в здоровье не округляет множитель
+inline constexpr std::int32_t kJoulesPerHp = 16;
 
 inline std::int16_t hp_of_energy(float joules) {
-    const float hp = joules * kImpactHpPerJoule + 0.5f;
+    const float hp = joules / static_cast<float>(kJoulesPerHp) + 0.5f;
     if (!(hp >= 1.0f)) return 0;
     return hp >= 32767.0f ? std::int16_t{32767} : static_cast<std::int16_t>(hp);
 }

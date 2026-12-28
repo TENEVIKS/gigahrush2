@@ -133,7 +133,7 @@ void LightBridgeState::collect_scene_lights(gpu::GpuLightGrid& grid,
                     const float eTot =
                         0.5f * static_cast<float>(
                                    game::prop_def(static_cast<game::PropId>(rd->projProp)).massG) *
-                        0.001f * rv * rv * game::kImpactHpPerJoule *
+                        0.001f * rv * rv / static_cast<float>(game::kJoulesPerHp) *
                         static_cast<float>(rd->pellets > 0u ? rd->pellets : 1u);
                     energyScale = std::clamp(std::sqrt(std::max(eTot, 1.0f)) * 0.16f, 0.70f, 1.65f);
                 }

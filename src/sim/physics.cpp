@@ -267,15 +267,6 @@ bool legs_fit(const World& w, vec3& pos, vec3& half, int comp, float sgn, float 
     return true;
 }
 
-// Свой ход ног вниз со скорости now: пока v² <= 2·a·room, ноги встанут на остатке хода. Крейсер держит это
-// с запасом в подшаг разгона a·h; последний подшаг — средняя скорость ровно в дно: (now + v)/2·h = room
-float legs_descent(float room, float h, float a, float vMax, float now) {
-    if (!(room > 0.0f)) return 0.0f;
-    const float exact = 2.0f * room / h - now;
-    if (exact >= 0.0f && std::fabs(exact - now) <= a * h) return std::min(exact, vMax);
-    return std::clamp(std::sqrt(2.0f * a * room) - a * h, 0.0f, vMax);
-}
-
 bool on_feet(const World& w, const vec3& pos, const vec3& half, int comp, float sgn) {
     vec3 slab = half;
     vec_axis(slab, comp) = 0.5f * kFaceProbe;
@@ -425,8 +416,8 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
             }
         }
 
-        const Mass mass = reg.all_of<Mass>(e) ? reg.get<const Mass>(e) : Mass{};
-        const float kg = mass.kg;
+        const float kg =
+            reg.all_of<Mass>(e) ? reg.get<const Mass>(e).kg : Mass{}.kg;
 
         float ax = std::fabs(up.x), ay = std::fabs(up.y),
               az = std::fabs(up.z);
@@ -444,9 +435,8 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
         const float low = vec_axis(half, upComp);
         const float stand = m != nullptr ? 0.5f * m->stroke : 0.0f;
         const bool legged = hasGravity && stand > kLieHalf && reg.all_of<AABB>(e);
-        const float legAccel = legged ? motor_legs(m, gMag, mass) : 0.0f;
         const float was = vec_axis(before, upComp) * upSign;
-        float sunk = 0.0f;
+        float pressed2 = 0.0f;
         if (m != nullptr && hasGravity) {
             const vec3 wantTan = m->want - up * lift;
             const float tan2 = dot(wantTan, wantTan);
@@ -505,13 +495,8 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
             }
             const float rising = dot(vel.v, up);
             // Грань держит вес, пока мотор толкает вверх; быстрее цели тело летит само, тормозит его тяжесть
-            if (onFace && rising < target) {
-                // Грань берёт тело у ног: остаток посадки они гасят разом, непогашенное — удар
-                const bool landing = legged && grounded && was < 0.0f;
-                if (landing) sunk = legs_excess(was, legAccel, low - kLieHalf);
-                const float from = landing ? std::max(rising, -gMag * h) : rising;
-                vel.v += up * (std::min(target, from + (gMag + m->accel) * h) - rising);
-            }
+            if (onFace && rising < target)
+                vel.v += up * (std::min(target, rising + (gMag + m->accel) * h) - rising);
         }
 
         if (m != nullptr) {
@@ -532,25 +517,28 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
         bool leaves = false;
         if (legs) {
             // Вес стоящего держит опора: прирост тяжести за подшаг снят
-            const float held = rising < was ? std::min(was, rising + gMag * h) : rising;
+            float held = rising < was ? std::min(was, rising + gMag * h) : rising;
+            // Свой ход ног не быстрее top в обе стороны: быстрее вниз тело вдавил удар — это касание пола
+            if (held < -m->top) {
+                pressed2 = held * held;
+                held = 0.0f;
+            }
             float goal = 0.0f;
             if (lift == 0.0f)
-                goal = motor_speed(stand - low, h, legAccel, m->top);
+                goal = motor_speed(stand - low, h, m->accel, m->top);
             else if (lift > 0.0f && (held > 0.0f || low <= kLieHalf ||
-                                     held * held + 2.0f * legAccel * (stand - low) >= lift * lift))
+                                     held * held + 2.0f * m->accel * (stand - low) >= lift * lift))
                 goal = lift;
             else
-                goal = -legs_descent(low - kLieHalf, h, legAccel, std::fabs(lift), -held);
+                goal = -motor_speed(low - kLieHalf, h, m->accel, std::fabs(lift));
             vec3 want = vel.v;
             vec_axis(want, upComp) = upSign * goal;
             vec_axis(vel.v, upComp) = upSign * held;
-            motor_push(vel.v, want, legAccel, h);
+            motor_push(vel.v, want, m->accel, h);
             const float rise = vec_axis(vel.v, upComp) * upSign;
             // Средняя скорость держит u² + 2·a·ход точно; с конечной подсед дребезжит у своей глубины
             bend = 0.5f * (held + rise) * h;
-            // Своё разгибание не быстрее top: быстрее тело бросил удар, и ноги его не держат
             leaves = low + bend >= stand && (lift > 0.0f || rise > m->top);
-            if (low + bend < kLieHalf) sunk = legs_excess(held, legAccel, low - kLieHalf);
         } else if (legged && !onFace && !grounded && low < stand) {
             vec3 box = half;
             vec_axis(box, upComp) = std::min(stand, low + m->top * h);
@@ -583,12 +571,8 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
             int struckAxis = -1;
             float struckSign = 0.0f;
             vec3 left = vel.v;
-            const float landed =
-                hitAxis[upComp] ? std::min(0.0f, vec_axis(vel.v, upComp) * upSign) : 0.0f;
-            // Посадку на ноги касание не судит: её гасит ход сжатия, непогашенное — удар у дна
-            const bool onLegs = legged && !onFace && landed < 0.0f;
             for (int c = 0; c < 3; ++c) {
-                if (!hitAxis[c] || (onLegs && c == upComp)) continue;
+                if (!hitAxis[c]) continue;
                 const float now = vec_axis(vel.v, c);
                 // О грань, которую тело берёт, свой ход не гаснет: тело несёт его на край. Свой — быстрее
                 // замысла не больше, чем мотор снимает за подшаг; иначе это удар, как о стену
@@ -604,8 +588,19 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
                     struckSign = now > 0.0f ? 1.0f : -1.0f;
                 }
             }
-            const float gAlong =
-                landed < 0.0f && !onLegs ? gMag * landed * landed / killed2 : 0.0f;
+            float landed2 =
+                hitAxis[upComp] && vec_axis(vel.v, upComp) * upSign < 0.0f
+                    ? vec_axis(vel.v, upComp) * vec_axis(vel.v, upComp)
+                    : 0.0f;
+            if (pressed2 > 0.0f) {
+                killed2 += pressed2;
+                landed2 = pressed2;
+                if (pressed2 > strongest * strongest) {
+                    struckAxis = upComp;
+                    struckSign = -upSign;
+                }
+            }
+            const float gAlong = landed2 > 0.0f ? gMag * landed2 / killed2 : 0.0f;
             const float hit =
                 touch_excess(killed2, motor_absorb2(reg.try_get<const Motor>(e), gAlong));
             if (hit > 0.0f) {
@@ -613,11 +608,6 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
                 const CellType mat =
                     struck_atom(w, tr.pos, half, struckAxis, struckSign, at);
                 impact_note_matter(reg, e, hit, kg, mat, at);
-            }
-            if (sunk > 0.0f) {
-                vec3 at = tr.pos;
-                const CellType mat = struck_atom(w, tr.pos, half, upComp, -upSign, at);
-                impact_note_matter(reg, e, sunk, kg, mat, at);
             }
             vel.v = left;
         }

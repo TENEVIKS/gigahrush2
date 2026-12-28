@@ -44,20 +44,11 @@ inline float motor_absorb(const Motor* m, float gAlong) { return std::sqrt(motor
 // Лёжа тело занимает один атом высоты
 inline constexpr float kLieHalf = 0.5f * kVoxelSize;
 
-// Ноги гасят погашаемое ровно на своём ходе, от стойки до лежания: a = v²/2X; ноша — доля хода
-inline float motor_legs(const Motor* m, float g, const Mass& mass) {
-    const float travel = 0.5f * m->stroke - kLieHalf;
-    return motor_absorb2(m, g) / (2.0f * travel) * (mass.kg - mass.load) / mass.kg;
-}
-
-// Удар — энергия касания сверх погашенной: v² = u² − absorbed²; у ног на остатке хода room погашено 2·a·room.
+// Удар — энергия касания сверх погашенной: v² = u² − absorbed².
 // Счёт в квадратах: корень туда и обратно давал бы удар телу, идущему ровно со своей скоростью
 inline float touch_excess(float speed2, float absorbed2) {
     const float v2 = speed2 - absorbed2;
     return v2 > 0.0f ? std::sqrt(v2) : 0.0f;
-}
-inline float legs_excess(float sinking, float accel, float room) {
-    return touch_excess(sinking * sinking, 2.0f * accel * std::max(0.0f, room));
 }
 
 // kg — масса, которая ударила: приведённая масса пары в точке касания, у мира — самого тела
