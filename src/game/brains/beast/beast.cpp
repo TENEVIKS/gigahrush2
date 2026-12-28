@@ -184,6 +184,13 @@ bool lob(const vec3& to, float mps, const vec3& g, vec3& aim) {
     return true;
 }
 
+// Удар и снаряд идут по центру взгляда: ждать, пока он не ляжет в цель шириной с тело
+bool gaze_on(BrainCtx& c, BrainSelf& s, const vec3& to) {
+    const float d2 = dot(to, to);
+    const float half = s.body.half.x;
+    return brain_looking(c, s, to, std::sqrt(d2 / (d2 + half * half)));
+}
+
 // Дальность меряет мозг: замах мимо стоит того же темпа, что попавший. Вблизи — касание, иначе выстрел
 void strike(BrainCtx& c, BrainSelf& s) {
     if (s.words.w[kBeastWordFight] == 0u) return;
@@ -198,7 +205,8 @@ void strike(BrainCtx& c, BrainSelf& s) {
         if (!(h.reach > 0.0f) || d2 > h.reach * h.reach) continue;
         // касание — только по свежей точке: по устаревшей оно бьёт мимо идущего и зря платит темп
         if (h.verb == HandVerb::Swing) {
-            if (s.sensed.age == 0u) brain_hands(c, s, static_cast<std::uint8_t>(1u << i));
+            if (s.sensed.age == 0u && gaze_on(c, s, to))
+                brain_hands(c, s, static_cast<std::uint8_t>(1u << i));
             return;
         }
         // выстрел идёт по взгляду: выше цели целит мозг, каждый тик, пока держит спуск
@@ -206,7 +214,7 @@ void strike(BrainCtx& c, BrainSelf& s) {
             h.verb == HandVerb::Shoot && shot == 0 && d2 >= h.nearest * h.nearest &&
             lob(to, h.shotMps, s.body.gravity, aim)) {
             brain_aim(c, s, s.body.eye + aim);
-            shot = static_cast<std::uint8_t>(1u << i);
+            if (gaze_on(c, s, aim)) shot = static_cast<std::uint8_t>(1u << i);
         }
     }
     if (shot != 0) brain_hands(c, s, shot);
