@@ -105,10 +105,10 @@ void land_thing(Registry& reg, const HitSinks& s, Entity e, Entity owner, const 
         return;
     }
     if (reg.all_of<StaticPropTag>(e)) {
-        prop_shot(reg, e, push, h.at, *s.bus, s.particles, seed, s.world, s.dirtyCells);
+        prop_shot(reg, e, push, h.at, s.particles, seed, s.world, s.dirtyCells);
         return;
     }
-    destroy_prop(reg, s.world, e, push, *s.bus, s.particles, s.dirtyCells, seed);
+    destroy_prop(reg, s.world, e, push, s.particles, s.dirtyCells, seed);
     if (pd.matId < kMaterialStepCount) {
         const SoundRow st = kMaterialStep[pd.matId];
         const SoundRow row =

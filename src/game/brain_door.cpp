@@ -64,8 +64,6 @@ void brain_face(const BrainCtx& c, BrainSelf& s) {
     b.map = c.zones.built();
     b.zones = c.zones.dist.zones;
     b.zone = zone_of_body(c.zones, cx, cy, cz);
-    b.rooms = c.rooms.roomAt.empty() ? 0u : static_cast<std::uint32_t>(c.rooms.features.size());
-    b.room = b.rooms != 0u ? room_at(c.rooms, cx, cy, cz) : kNoRoom;
     const BodySheet sheet = body_sheet(c.reg, c.pool, e);
     if (sheet.row != nullptr) {
         b.speed = static_cast<float>(sheet.row->speedMmps) * 0.001f;

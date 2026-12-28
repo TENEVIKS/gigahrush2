@@ -5,7 +5,6 @@
 #include "core/math.h"
 #include "ecs/registry.h"
 #include "ecs/components.h"
-#include "game/event_bus.h"
 #include "game/interact_table.h"
 #include "game/particles.h"
 #include "game/prop_table.h"
@@ -56,18 +55,18 @@ Entity spawn_prop_body(Registry& reg, LayerId layer, const BodyState& at,
 Entity attach_prop_interact(Registry& reg, Entity prop, InteractId id,
                             std::uint32_t group = kNoPortal);
 
-void prop_detach(Registry& reg, const World& world, Entity prop, EventBus& bus);
+void prop_detach(Registry& reg, const World& world, Entity prop);
 
 bool interact_fits_room(InteractId id,
                         std::span<const std::int16_t, kVerbCount> declared);
 
-bool prop_shot(Registry& reg, Entity prop, const vec3& p, const vec3& at, EventBus& bus,
+bool prop_shot(Registry& reg, Entity prop, const vec3& p, const vec3& at,
                ParticleBurstQueue* bursts = nullptr, std::uint32_t seed = 0,
                World* world = nullptr,
                std::vector<std::uint32_t>* dirtyCells = nullptr);
 
 void destroy_prop(Registry& reg, World* world, Entity prop,
-                  const vec3& impulse, EventBus& bus,
+                  const vec3& impulse,
                   ParticleBurstQueue* bursts,
                   std::vector<std::uint32_t>* dirtyCells,
                   std::uint32_t seed);
@@ -96,7 +95,7 @@ Entity pinned_prop_at(const Registry& reg, const MacroGrid& grid,
                       LayerId layer, const vec3& p);
 
 std::uint32_t anchor_validate_step(Registry& reg, World& world,
-                                   LayerId layer, EventBus& bus,
+                                   LayerId layer,
                                    const std::vector<std::uint32_t>& dirtyCells,
                                    ParticleBurstQueue* bursts = nullptr,
                                    std::uint32_t seed = 0,

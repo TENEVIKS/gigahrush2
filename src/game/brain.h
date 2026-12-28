@@ -45,7 +45,6 @@ inline BrainWords& body_words(Registry& reg, Entity e) { return reg.get<BrainWor
 struct BrainCtx {
     Registry& reg;
     NpcPool& pool;
-    FloorRooms& rooms;
     const ZoneNav& zones;
     const FloorPlace& place;
     const ObjectPlace& objects;

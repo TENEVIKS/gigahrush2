@@ -46,7 +46,7 @@ static void mark_dynamic(Registry& reg, Entity prop) {
 
 static void destroy_prop_at(Registry& reg, World* world, Entity prop,
                             const vec3& impulse, const vec3& pos,
-                            EventBus& bus, ParticleBurstQueue* bursts,
+                            ParticleBurstQueue* bursts,
                             std::vector<std::uint32_t>* dirtyCells,
                             std::uint32_t seed) {
     if (world != nullptr && world->masks().shielded_at(pos)) return;
@@ -84,7 +84,7 @@ static void destroy_prop_at(Registry& reg, World* world, Entity prop,
 }
 
 void destroy_prop(Registry& reg, World* world, Entity prop,
-                  const vec3& impulse, EventBus& bus,
+                  const vec3& impulse,
                   ParticleBurstQueue* bursts,
                   std::vector<std::uint32_t>* dirtyCells,
                   std::uint32_t seed) {
@@ -92,8 +92,7 @@ void destroy_prop(Registry& reg, World* world, Entity prop,
     const vec3 pos = reg.all_of<Transform>(prop)
                          ? reg.get<Transform>(prop).pos
                          : vec3{};
-    destroy_prop_at(reg, world, prop, impulse, pos, bus, bursts, dirtyCells,
-                    seed);
+    destroy_prop_at(reg, world, prop, impulse, pos, bursts, dirtyCells, seed);
 }
 
 static void attach_prop_form(Registry& reg, Entity e, const vec3& half,
@@ -113,7 +112,7 @@ static void attach_prop_form(Registry& reg, Entity e, const vec3& half,
 }
 
 static void detach_single_prop(Registry& reg, Entity prop, const vec3& impulse,
-                               const vec3& pos, EventBus& bus, const World* world)
+                               const vec3& pos, const World* world)
 {
     if (world != nullptr && world->masks().shielded_at(pos)) return;
 
@@ -153,12 +152,12 @@ static void detach_single_prop(Registry& reg, Entity prop, const vec3& impulse,
     reg.emplace_or_replace<AABB>(prop, AABB{half});
 }
 
-void prop_detach(Registry& reg, const World& world, Entity prop, EventBus& bus) {
+void prop_detach(Registry& reg, const World& world, Entity prop) {
     if (!reg.valid(prop)) return;
     const vec3 pos = reg.all_of<Transform>(prop)
                          ? reg.get<Transform>(prop).pos
                          : vec3{};
-    detach_single_prop(reg, prop, vec3{}, pos, bus, &world);
+    detach_single_prop(reg, prop, vec3{}, pos, &world);
 }
 
 namespace {
@@ -195,7 +194,7 @@ void rebuild_anchor_bins(Registry& reg, AnchorBins& ab) {
 
 }
 
-bool prop_shot(Registry& reg, Entity prop, const vec3& p, const vec3& at, EventBus& bus,
+bool prop_shot(Registry& reg, Entity prop, const vec3& p, const vec3& at,
                ParticleBurstQueue* bursts, std::uint32_t seed, World* world,
                std::vector<std::uint32_t>* dirtyCells) {
     if (!reg.valid(prop) || !reg.all_of<StaticPropTag, Transform>(prop))
@@ -203,16 +202,16 @@ bool prop_shot(Registry& reg, Entity prop, const vec3& p, const vec3& at, EventB
     const vec3 hitPos = reg.get<Transform>(prop).pos;
     if (const PropOf* po = reg.try_get<PropOf>(prop);
         po && prop_valid(po->id) && prop_has_filling(prop_def(po->id))) {
-        destroy_prop_at(reg, world, prop, p, at, bus, bursts, dirtyCells, seed);
+        destroy_prop_at(reg, world, prop, p, at, bursts, dirtyCells, seed);
         return true;
     }
-    detach_single_prop(reg, prop, vec3{}, hitPos, bus, world);
+    detach_single_prop(reg, prop, vec3{}, hitPos, world);
     impulse_at(reg, prop, p, at);
     return true;
 }
 
 std::uint32_t anchor_validate_step(Registry& reg, World& world,
-                                   LayerId layer, EventBus& bus,
+                                   LayerId layer,
                                    const std::vector<std::uint32_t>& dirtyCells,
                                    ParticleBurstQueue* bursts, std::uint32_t seed,
                                    AntourageBake* antourage)
@@ -258,7 +257,7 @@ std::uint32_t anchor_validate_step(Registry& reg, World& world,
     }
 
     for (const auto& item : detached)
-        detach_single_prop(reg, item.entity, item.impulse, item.pos, bus, &world);
+        detach_single_prop(reg, item.entity, item.impulse, item.pos, &world);
 
     return static_cast<std::uint32_t>(detached.size()) + letGo;
 }

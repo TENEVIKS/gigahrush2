@@ -35,9 +35,7 @@ struct BrainBody {
     float reach = 0.0f;
     float health = 1.0f;
     std::uint32_t zones = 0;
-    std::uint32_t rooms = 0;
     RoomId zone = kNoRoom;
-    RoomId room = kNoRoom;
     std::uint8_t tier = 0;
     bool map = false;
     bool rooted = false;

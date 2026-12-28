@@ -859,8 +859,7 @@ static void gather_floor_entities(Registry& reg, const World& world, LayerId lay
 }
 
 static std::size_t spawn_prop_records(Registry& reg, const World& world, LayerId layer,
-                                      const FloorEntityState& ents, EventBus& bus,
-                                      std::uint64_t tick) {
+                                      const FloorEntityState& ents, std::uint64_t tick) {
     std::size_t made = 0;
     for (std::size_t i = 0; i < ents.props.size(); ++i) {
         const PropRecord& rec = ents.props[i];
@@ -888,7 +887,7 @@ static std::size_t spawn_prop_records(Registry& reg, const World& world, LayerId
             reg.emplace_or_replace<Container>(e, rec.box);
         if (rec.flags & kPropRecLootPending) loot_request(reg, e, rec.lootSeed);
         ++made;
-        if (body == nullptr && !anchor_alive(world, rec.anchor)) prop_detach(reg, world, e, bus);
+        if (body == nullptr && !anchor_alive(world, rec.anchor)) prop_detach(reg, world, e);
     }
     return made;
 }
@@ -945,7 +944,7 @@ void floor_things_raise(Registry& reg, const World& world, LayerId layer,
                         int floorNumber, const FloorEntityState& ents,
                         FloorRooms& rooms, EventBus& bus, std::uint64_t tick,
                         Doors* doors) {
-    const std::size_t np = spawn_prop_records(reg, world, layer, ents, bus, tick);
+    const std::size_t np = spawn_prop_records(reg, world, layer, ents, tick);
     spawn_body_rows(reg, layer, ents);
     const std::size_t ni = spawn_item_rows(reg, layer, ents.solids, tick);
     restore_room_deltas(rooms, ents.roomDeltas);

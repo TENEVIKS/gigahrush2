@@ -112,8 +112,7 @@ void charge_step(Registry& reg, NpcPool& pool, LevelStack& stack, LayerId layer,
             if (reg.all_of<PropOf>(b.e)) {
                 // Черепки — против гравитации слоя ([AGENTS.md]: never assume −Z).
                 const vec3 up = w ? w->gravity().at(b.at) * -1.0f : vec3{};
-                destroy_prop(reg, explosive ? nullptr : w, b.e,
-                             up, *bus, particles,
+                destroy_prop(reg, explosive ? nullptr : w, b.e, up, particles,
                              explosive ? nullptr : dirtyCells, seed);
             } else {
                 reg.destroy(b.e);

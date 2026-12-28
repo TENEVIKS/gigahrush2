@@ -567,7 +567,6 @@ void step_brains(Core& c) {
     steer_pool_warm(reg);
     BrainCtx ctx{reg,
                  pool,
-                 f.rooms,
                  f.nav.zones(),
                  f.place,
                  f.objects,
@@ -1037,7 +1036,7 @@ std::uint32_t core_geometry_changed(Core& c, GeomWriter who, LayerId layer,
     lap(&GeomDebtMs::rebake);
     std::uint32_t woken = 0;
     if (live && (debt & kDebtAnchors) != 0 &&
-        anchor_validate_step(f.reg, w, layer, f.bus, cells, &f.particleBursts, seed,
+        anchor_validate_step(f.reg, w, layer, cells, &f.particleBursts, seed,
                              c.streamer.antourage_at_layer(c.tower.registry, layer)) > 0)
         ++f.anchorsLost;
     if (live && (debt & kDebtBodies) != 0)
