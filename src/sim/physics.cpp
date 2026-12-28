@@ -510,10 +510,14 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
             vel.v = along + tan;
         }
 
+        // Опора отдаёт телу скорость замысла за тик, как забирает её на посадке
+        const bool jumps = grounded && lift > 0.0f;
+        if (jumps && lift > dot(vel.v, up)) vel.v += up * (lift - dot(vel.v, up));
+
         const float rising = vec_axis(vel.v, upComp) * upSign;
         // Тело в полный рост, летящее вверх без замысла, ноги не держат
-        const bool legs = legged && !onFace && grounded &&
-                          (low < stand || !(rising > 0.0f) || lift > 0.0f);
+        const bool legs = legged && !onFace && grounded && !jumps &&
+                          (low < stand || !(rising > 0.0f));
         float bend = 0.0f;
         bool leaves = false;
         if (legs) {
@@ -524,14 +528,8 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
                 pressed2 = held * held;
                 held = 0.0f;
             }
-            float goal = 0.0f;
-            if (lift == 0.0f)
-                goal = motor_speed(stand - low, h, m->accel, m->top);
-            else if (lift > 0.0f && (held > 0.0f || low <= kLieHalf ||
-                                     held * held + 2.0f * m->accel * (stand - low) >= lift * lift))
-                goal = lift;
-            else
-                goal = -motor_speed(low - kLieHalf, h, m->accel, std::fabs(lift));
+            const float goal = lift < 0.0f ? -motor_speed(low - kLieHalf, h, m->accel, -lift)
+                                           : motor_speed(stand - low, h, m->accel, m->top);
             vec3 want = vel.v;
             vec_axis(want, upComp) = upSign * goal;
             vec_axis(vel.v, upComp) = upSign * held;
@@ -539,7 +537,7 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
             const float rise = vec_axis(vel.v, upComp) * upSign;
             // Средняя скорость держит u² + 2·a·ход точно; с конечной подсед дребезжит у своей глубины
             bend = 0.5f * (held + rise) * h;
-            leaves = low + bend >= stand && (lift > 0.0f || rise > m->top);
+            leaves = low + bend >= stand && rise > m->top;
         } else if (legged && !onFace && !grounded && low < stand) {
             vec3 box = half;
             vec_axis(box, upComp) = std::min(stand, low + m->top * h);
