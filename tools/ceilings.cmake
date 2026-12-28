@@ -36,7 +36,7 @@ set(GIGA_CORE_PRINTS_CEILING 87)
 set(GIGA_PLACE_COPIES_CEILING 3)
 
 # Гейт isotropy, tools/check_isotropy.py: векторы {0,0,±1} в роли вертикали в ядре и оболочке.
-set(GIGA_ISOTROPY_LITERALS_CEILING 16)
+set(GIGA_ISOTROPY_LITERALS_CEILING 14)
 
 # Гейт docs. Строк AGENTS.md — грубый потолок с запасом; упоминаний доков контента в документах ядра.
 set(GIGA_AGENTS_LINES_CEILING 560)
