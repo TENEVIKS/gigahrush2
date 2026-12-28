@@ -345,23 +345,35 @@ static Entity lift_put_on_wall(Registry& reg, const World& world, LayerId layer,
 }
 
 static Entity lift_put_under_ceiling(Registry& reg, const World& world, LayerId layer,
-                                     int hub, PropId id) {
+                                     int hub, std::uint8_t backWallFace, PropId id) {
     if (!prop_valid(id)) return entt::null;
     const GravityFrame gf = steer_frame_of(&world.gravity());
+    const int backAxis = anchor_face_axis(backWallFace);
+    if (backAxis == gf.axis) return entt::null;
     const CabinCell cab = lift_cabin_cell(gf, hub, kFloorArrivalCoord);
     const int at[3] = {cab.cx, cab.cy, cab.cz};
     int sup[3] = {at[0], at[1], at[2]};
     sup[gf.axis] += gf.upSign;
+    vec3 pos{(static_cast<float>(at[0]) + 0.5f) * kCellSize,
+             (static_cast<float>(at[1]) + 0.5f) * kCellSize,
+             (static_cast<float>(at[2]) + 0.5f) * kCellSize};
+    // Кубик у задней стены: посреди кабины вещь под потолком упирает в себя ездока выше её низа,
+    // и он не может отойти от проёма. От центра клетки до центра крайнего кубика — полклетки без полкубика
+    vec_axis(pos, backAxis) -= static_cast<float>(anchor_face_dir(backWallFace)) * 0.5f *
+                               (kCellSize - kVoxelSize);
+    int col[3];
+    for (int i = 0; i < 3; ++i)
+        col[i] = std::clamp(static_cast<int>(std::floor(vec_axis(pos, i) / kVoxelSize)) -
+                                at[i] * kSubDim,
+                            0, kSubDim - 1);
     const std::uint8_t face = anchor_face_pack(gf.axis, -gf.upSign);
-    const SurfaceFace sf = surface_face_at(world.grid(), sup[0], sup[1], sup[2], face);
+    const SurfaceFace sf = surface_column_at(world.grid(), sup[0], sup[1], sup[2], face,
+                                             col[gf.tanA], col[gf.tanB]);
     if (sf.columns == 0) return entt::null;
     SubVoxelAnchor anchor = anchor_from_surface(sf);
     if (!anchor_alive(world, anchor)) return entt::null;
     const int edge = gf.upSign < 0 ? sf.layer + 1 : sf.layer;
     const float half = static_cast<float>(prop_def(id).sizeZMm) * 0.0005f;
-    vec3 pos{(static_cast<float>(at[0]) + 0.5f) * kCellSize,
-             (static_cast<float>(at[1]) + 0.5f) * kCellSize,
-             (static_cast<float>(at[2]) + 0.5f) * kCellSize};
     vec_axis(pos, gf.axis) = static_cast<float>(sup[gf.axis]) * kCellSize +
                              static_cast<float>(edge) * kVoxelSize -
                              static_cast<float>(gf.upSign) * half;
@@ -430,7 +442,8 @@ void dress_lift_portals(Registry& reg, World& w, const Doors& doors, LayerId lay
                              "[lift] hub %d: у стены кабины нет открытой "
                              "грани — панель не рождена\n",
                              hub);
-            const Entity lamp = lift_put_under_ceiling(reg, w, layer, hub, PropId::BareBulb);
+            const Entity lamp =
+                lift_put_under_ceiling(reg, w, layer, hub, outFace, PropId::BareBulb);
             if (lamp != entt::null) {
                 attach_prop_light(reg, lamp, light_row("bare_bulb"));
                 reg.emplace<CabinFixture>(lamp);
