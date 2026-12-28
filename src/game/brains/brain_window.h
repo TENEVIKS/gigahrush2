@@ -217,7 +217,7 @@ int brain_near(const BrainCtx& c, const BrainSelf& s, InteractId row, float metr
 
 bool brain_go(BrainCtx& c, BrainSelf& s, std::uint8_t why, const BrainGo& go);
 
-void brain_aim(BrainCtx& c, BrainSelf& s, const vec3& point, bool ready = true);
+void brain_aim(BrainCtx& c, BrainSelf& s, const vec3& point, AimKind kind = AimKind::Ready);
 
 void brain_hands(BrainCtx& c, BrainSelf& s, std::uint8_t sockets);
 

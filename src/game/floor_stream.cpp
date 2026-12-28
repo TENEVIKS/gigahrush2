@@ -273,8 +273,7 @@ bool FloorStreamer::embody_saved(Registry& ecs, NpcPool& pool, const World& worl
         }
         const Entity e = bodies.back();
         (void)place_body_at(ecs, world, e, rec.pos);
-        if (rec.look.x != 0.0f || rec.look.y != 0.0f || rec.look.z != 0.0f)
-            ecs.emplace_or_replace<Look>(e, Look{rec.look});
+        ecs.emplace_or_replace<Look>(e, rec.look);
         ++residents;
     }
     std::uint32_t k = 0;

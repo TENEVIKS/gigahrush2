@@ -570,7 +570,8 @@ bool put_matter(const PutCall& c) {
     vec3 mid = c.at;
     if (c.where == Where::Ahead) {
         const Look* look = c.ctx.ecs->try_get<const Look>(c.ctx.player);
-        mid += (look != nullptr ? look->dir : c.me.fwd) * (1.0f + r * kVoxelSize);
+        const float pitch = look != nullptr ? look->pitch : 0.0f;
+        mid += (c.me.fwd * std::cos(pitch) + c.me.up * std::sin(pitch)) * (1.0f + r * kVoxelSize);
     }
     const int home[3] = {atom_of_metres(mid.x), atom_of_metres(mid.y), atom_of_metres(mid.z)};
     // в шаре на атом шире кубиков заведомо не меньше заказа: обход оболочек кончается всегда

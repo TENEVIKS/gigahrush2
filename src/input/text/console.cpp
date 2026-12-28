@@ -336,8 +336,13 @@ bool cmd_carve(ConsoleContext& ctx, int argc, const char* const* argv,
         put(out, cap, "carve: no live player");
         return false;
     }
-    const vec3 at = ctx.ecs->get<const Transform>(ctx.player).pos +
-                    ctx.ecs->get<const Look>(ctx.player).dir;
+    const Transform& self = ctx.ecs->get<const Transform>(ctx.player);
+    const Look& look = ctx.ecs->get<const Look>(ctx.player);
+    const vec3 at = self.pos +
+                    camera_forward(look.yaw, look.pitch,
+                                   ctx.stack != nullptr && ctx.stack->valid(self.layer)
+                                       ? steer_frame_of(&ctx.stack->layer(self.layer).gravity())
+                                       : GravityFrame{});
     if (!ctx.carves->push(at.x, at.y, at.z, energy, static_cast<std::uint32_t>(ctx.tick))) {
         put(out, cap, "carve: очередь ударов этого тика полна");
         return false;
@@ -789,8 +794,7 @@ bool cmd_look(ConsoleContext& ctx, int argc, const char* const* argv, char* out,
                                 ? steer_frame_of(&ctx.stack->layer(me.layer).gravity())
                                 : GravityFrame{};
     const auto look_to = [&](float yaw, float pitch) {
-        const float p = std::clamp(pitch, -kLookPitchLimit, kLookPitchLimit);
-        reg.emplace_or_replace<Look>(ctx.player, Look{camera_forward(yaw, p, gf)});
+        reg.emplace_or_replace<Look>(ctx.player, Look{yaw, pitch});
     };
     if (argc >= 3) {
         char* end1 = nullptr;

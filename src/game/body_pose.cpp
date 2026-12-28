@@ -481,7 +481,8 @@ Entity spawn_form_segments(Registry& reg, LayerId layer, const FormBodyRow& body
 BodyFrame carrier_frame(const Registry& reg, Entity carrier,
                         const GravityFrame& gf) {
     const Look* lk = reg.try_get<const Look>(carrier);
-    return body_frame(gf, lk ? lk->dir : vec3{0.0f, 0.0f, 0.0f}, reg.get<const Transform>(carrier).q);
+    return body_frame(gf, lk ? look_heading(*lk, gf) : vec3{0.0f, 0.0f, 0.0f},
+                      reg.get<const Transform>(carrier).q);
 }
 
 // Перёд вещи — от сустава к гнезду, верх — перёд сегмента: поднятая рука держит ствол мушкой вверх

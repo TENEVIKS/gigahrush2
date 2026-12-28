@@ -112,10 +112,6 @@ bool same_record(const std::vector<std::uint8_t>& a, const std::vector<std::uint
 // тот же пакет, что собирает окно: взгляд держится прежний, заявки консоли идут кнопками и деянием
 void seat_say(game::Core& core, game::ConsoleContext& ctx) {
     game::PlayerCommand cmd{};
-    if (const Look* const held = core.floor.reg.valid(core.floor.player)
-                                     ? core.floor.reg.try_get<const Look>(core.floor.player)
-                                     : nullptr)
-        cmd.look = held->dir;
     cmd.buttons = std::exchange(ctx.buttons, 0u);
     if (!ctx.deeds.empty()) {
         cmd.act = ctx.deeds.front();

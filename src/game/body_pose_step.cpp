@@ -94,9 +94,9 @@ void pose_input(const Registry& reg, const NpcPool& pool, const GravityFrame& gf
         aps.body = read_slot(ActSlot::Body);
     }
     if (const Look* lk = reg.try_get<const Look>(e)) {
-        const vec3 dir = quat_rotate(quat_conj(reg.get<const Transform>(e).q), lk->dir);
+        const vec3 dir = quat_rotate(quat_conj(reg.get<const Transform>(e).q), look_heading(*lk, gf));
         aps.lookYaw = std::atan2(dir.y, dir.x);
-        aps.lookPitch = std::atan2(dir.z, std::sqrt(dir.x * dir.x + dir.y * dir.y));
+        aps.lookPitch = lk->pitch;
     }
     ItemId* held = in.held;
     for (std::size_t r = 0; r < kPersonSlots; ++r) held[r] = kInvalidItem;
@@ -105,7 +105,7 @@ void pose_input(const Registry& reg, const NpcPool& pool, const GravityFrame& gf
     if (nr != nullptr && eq != nullptr && npc_ref_current(pool, *nr) &&
         !reg.all_of<Dead>(e)) {
         const Aim* aim = reg.try_get<const Aim>(e);
-        const bool aimFresh = aim != nullptr && aim->ready &&
+        const bool aimFresh = aim != nullptr && aim->kind == AimKind::Ready &&
                               static_cast<std::uint32_t>(tick) - aim->tick < kAimFreshTicks;
         const Inventory& inv = pool.inventory(nr->id);
         for (std::size_t r = 0; r < kPersonSlots; ++r) {
@@ -243,7 +243,7 @@ void root_turn(Registry& reg, Entity e, const GravityFrame& gf, PoseDrive& d, co
     const Look* look = reg.try_get<const Look>(e);
     if (look == nullptr) return;
     Transform& tr = reg.get<Transform>(e);
-    const quat to = body_frame_quat(body_frame(gf, look->dir, tr.q));
+    const quat to = body_frame_quat(body_frame(gf, look_heading(*look, gf), tr.q));
     vec3& w = d.w[0];
     if (born || reg.all_of<NoClip>(e)) {
         tr.q = to;

@@ -8,6 +8,8 @@
 #include "core/row_law.h"
 #include "ecs/components.h"
 #include "ecs/registry.h"
+#include "game/brain_face.h"
+#include "sim/camera.h"
 #include "world/gravity.h"
 
 namespace giga::game {
@@ -17,37 +19,39 @@ inline constexpr float kLookMovingFrac = 0.01f;
 struct Aim {
     vec3 point{0.0f, 0.0f, 0.0f};
     std::uint32_t tick = 0;
-    // Изготовка: ствол в руке встаёт в позу стрельбы; без неё тело только смотрит в точку
-    bool ready = true;
+    AimKind kind = AimKind::Ready;
 };
-// = kPerceivePeriod
-inline constexpr std::uint32_t kAimFreshTicks = 8;
+inline constexpr std::uint32_t kAimFreshTicks = static_cast<std::uint32_t>(kPerceivePeriod);
 
-inline void aim_claim(Registry& reg, Entity e, const vec3& point, std::uint32_t tick, bool ready) {
-    reg.emplace_or_replace<Aim>(e, Aim{point, tick, ready});
+inline void aim_claim(Registry& reg, Entity e, const vec3& point, std::uint32_t tick, AimKind kind) {
+    reg.emplace_or_replace<Aim>(e, Aim{point, tick, kind});
+}
+
+inline float look_birth_yaw(std::uint32_t seed) {
+    return static_cast<float>(hash_u32(seed) & 0xFFFFu) * (6.2831853f / 65536.0f);
 }
 
 inline vec3 look_birth_dir(const GravityFrame& gf, std::uint32_t seed) {
-    const float a = static_cast<float>(hash_u32(seed) & 0xFFFFu) *
-                    (6.2831853f / 65536.0f);
-    const float ca = std::cos(a), sa = std::sin(a);
-    vec3 d{0.0f, 0.0f, 0.0f};
-    float* comp[3] = {&d.x, &d.y, &d.z};
-    *comp[gf.tanA] = ca;
-    *comp[gf.tanB] = sa;
-    return d;
+    return camera_forward(look_birth_yaw(seed), 0.0f, gf);
 }
 
-inline Look& look_born(Registry& reg, Entity e, const GravityFrame& gf) {
+inline Look& look_born(Registry& reg, Entity e, const GravityFrame&) {
     if (Look* look = reg.try_get<Look>(e)) return *look;
     return reg.emplace<Look>(
-        e, Look{look_birth_dir(gf, static_cast<std::uint32_t>(entt::to_integral(e)))});
+        e, Look{look_birth_yaw(static_cast<std::uint32_t>(entt::to_integral(e)))});
+}
+
+inline vec3 look_fwd(const Look& look, const GravityFrame& gf) {
+    return camera_forward(look.yaw, look.pitch, gf);
+}
+
+inline vec3 look_heading(const Look& look, const GravityFrame& gf) {
+    return camera_forward(look.yaw, 0.0f, gf);
 }
 
 inline bool looking_at(const vec3& fwd, float dx, float dy, float dz,
                        float cosHalf) {
     const float d2 = dx * dx + dy * dy + dz * dz;
-    // стою внутри — тот же закон, что у заморозки
     if (d2 < 1e-6f) return true;
     const float f2 = fwd.x * fwd.x + fwd.y * fwd.y + fwd.z * fwd.z;
     if (f2 < 1e-6f) return false;

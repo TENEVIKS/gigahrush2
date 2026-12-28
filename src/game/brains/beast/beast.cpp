@@ -104,7 +104,7 @@ void look_around(BrainCtx& c, BrainSelf& s, std::uint32_t step) {
     // Взгляд этого тика уже заявлен — цель, сторона удара, прицел выстрела: круг его затёр бы
     if (vec3 held{0.0f, 0.0f, 0.0f}; brain_aimed(c, s, 0u, held)) return;
     const vec3 dir = ring_dir(s.body.gravity, step);
-    if (dot(dir, dir) > 0.0f) brain_aim(c, s, s.body.eye + dir * kGazeReachM, false);
+    if (dot(dir, dir) > 0.0f) brain_aim(c, s, s.body.eye + dir * kGazeReachM, AimKind::Look);
 }
 
 void walk(BrainCtx& c, BrainSelf& s, WordLeg& wt) {

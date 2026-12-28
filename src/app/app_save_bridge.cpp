@@ -168,11 +168,6 @@ void clear_floor_state(AppState& ctx) {
     ctx.wireClockReset = true;
 }
 
-GravityFrame player_frame(const AppState& ctx) {
-    return steer_frame_of(
-        &ctx.core.floor.stack.layer(ctx.core.floor.reg.get<const Transform>(ctx.core.floor.player).layer).gravity());
-}
-
 }
 
 void raise_new_world(AppState& ctx, std::uint32_t worldSeed) {
@@ -443,8 +438,7 @@ void perform_load_run(AppState& ctx, LiftRideState& lift) {
 
     if (ctx.core.floor.reg.valid(ctx.core.floor.player) && ctx.core.floor.reg.all_of<Look>(ctx.core.floor.player)) {
         const vec3& lp = ctx.core.floor.reg.get<const Transform>(ctx.core.floor.player).pos;
-        const LookAngles la =
-            camera_angles(ctx.core.floor.reg.get<const Look>(ctx.core.floor.player).dir, player_frame(ctx));
+        const Look la = ctx.core.floor.reg.get<const Look>(ctx.core.floor.player);
         std::fprintf(
             stderr, "[load] тело @%.2f,%.2f,%.2f, взгляд yaw %.3f pitch %.3f\n",
             static_cast<double>(lp.x), static_cast<double>(lp.y),
@@ -633,8 +627,7 @@ void process_save_and_run_requests(AppState& ctx, LiftRideState& lift) {
         std::fprintf(stderr, "[save] %s\n", ctx.saveLine);
         if (ctx.core.floor.reg.valid(ctx.core.floor.player) && ctx.core.floor.reg.all_of<Look>(ctx.core.floor.player)) {
             const vec3& sp = ctx.core.floor.reg.get<const Transform>(ctx.core.floor.player).pos;
-            const LookAngles sa =
-                camera_angles(ctx.core.floor.reg.get<const Look>(ctx.core.floor.player).dir, player_frame(ctx));
+            const Look sa = ctx.core.floor.reg.get<const Look>(ctx.core.floor.player);
             std::fprintf(
                 stderr,
                 "[save] тело @%.2f,%.2f,%.2f, взгляд yaw %.3f pitch %.3f\n",

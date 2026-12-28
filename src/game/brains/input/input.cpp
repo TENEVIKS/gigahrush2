@@ -8,9 +8,6 @@ namespace giga::game {
 
 namespace {
 
-// Четверть тора 256 м: точка взгляда ближе половины тора, ближайший образ однозначен
-constexpr float kLookReachM = 64.0f;
-
 // (1e-4)²: короче — дрожь стика в мёртвой зоне, а не замысел
 constexpr float kWishMin2 = 1e-8f;
 
@@ -57,8 +54,7 @@ std::uint8_t fill_cell(const BrainCtx& c, const BrainSelf& s) {
 void input_think(BrainCtx& c, BrainSelf& s) {
     if (s.command == nullptr) return;
     const PlayerCommand& cmd = *s.command;
-    if (dot(cmd.look, cmd.look) > 0.0f)
-        brain_aim(c, s, s.body.eye + cmd.look * kLookReachM, false);
+    brain_aim(c, s, cmd.turn, AimKind::Turn);
     const std::uint8_t hands = static_cast<std::uint8_t>(
         (has_button(cmd.buttons, Button::HandL) ? 1u : 0u) |
         (has_button(cmd.buttons, Button::HandR) ? 2u : 0u));

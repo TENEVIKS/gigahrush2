@@ -26,6 +26,7 @@
 #include "game/room.h"
 #include "game/combat.h"
 #include "game/door.h"
+#include "game/look.h"
 #include "game/loot.h"
 #include "game/prop_light.h"
 #include "game/prop_system.h"
@@ -778,7 +779,8 @@ static void gather_floor_entities(Registry& reg, const World& world, LayerId lay
             const Look* look = reg.try_get<const Look>(e);
             out.residents.push_back(ResidentBodyRecord{
                 npc_handle(r.id, r.gen), stand_place(world, reg, e),
-                look != nullptr ? look->dir : vec3{}});
+                look != nullptr ? *look
+                                : Look{look_birth_yaw(static_cast<std::uint32_t>(entt::to_integral(e)))}});
         }
         const auto byBytes = [](const auto& a, const auto& b) {
             return std::memcmp(&a, &b, sizeof(a)) < 0;

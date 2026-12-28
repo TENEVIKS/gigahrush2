@@ -24,6 +24,9 @@ struct Claim {
 
 inline void claim_act(Claim& c, const Deed& deed) { c.act = deed; }
 
+// Заявка взгляда: Look — в точку; Ready — и ствол в изготовку; Turn — приращение углов за тик: крен, тангаж, рысканье
+enum class AimKind : std::uint8_t { Look, Ready, Turn };
+
 struct BrainBody {
     vec3 pos{0.0f, 0.0f, 0.0f};
     vec3 eye{0.0f, 0.0f, 0.0f};

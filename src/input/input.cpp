@@ -196,7 +196,8 @@ game::PlayerCommand InputState::build_command(const Registry& reg, Entity avatar
     const Look* look = reg.try_get<const Look>(avatar);
     if (look == nullptr) return cmd;
 
-    cmd.look = look->dir;
+    float yaw = look->yaw;
+    float pitch = look->pitch;
     const float safeDt = (std::isfinite(dt) && dt > 0.0f) ? dt : 0.0f;
     const Stick2 moveStick = shape_stick_radial(
         gamepadAxes_.moveX, gamepadAxes_.moveY, deadzone_, false);
@@ -210,13 +211,9 @@ game::PlayerCommand InputState::build_command(const Registry& reg, Entity avatar
         const float turnYaw = dx * sensitivity_ + lookStick.x * lookSpeed_ * safeDt;
         const float turnPitch =
             (dy * sensitivity_ + lookStick.y * lookSpeed_ * safeDt) * ySign;
-        LookAngles a = camera_angles(look->dir, gf);
-        // Без поворота вектор идёт как есть: пересчёт через углы копил бы округление каждый тик
-        if (turnYaw != 0.0f || turnPitch != 0.0f) {
-            a.yaw -= turnYaw;
-            a.pitch = std::clamp(a.pitch - turnPitch, -kLookPitchLimit, kLookPitchLimit);
-            cmd.look = camera_forward(a.yaw, a.pitch, gf);
-        }
+        cmd.turn = vec3{0.0f, -turnPitch, -turnYaw};
+        yaw -= turnYaw;
+        pitch -= turnPitch;
 
         int numKeys = 0;
         const bool* ks = SDL_GetKeyboardState(&numKeys);
@@ -240,11 +237,11 @@ game::PlayerCommand InputState::build_command(const Registry& reg, Entity avatar
             tapped(kTapPadDescend))
             up -= 1.0f;
 
-        const float headingPitch = flying ? a.pitch : 0.0f;
+        const float headingPitch = flying ? pitch : 0.0f;
         vec3 upAxis{0.0f, 0.0f, 0.0f};
         vec_axis(upAxis, gf.axis) = static_cast<float>(gf.upSign);
-        cmd.wish = camera_forward(a.yaw, headingPitch, gf) * std::clamp(fwd, -1.0f, 1.0f) +
-                   camera_right(a.yaw, gf) * std::clamp(right, -1.0f, 1.0f) +
+        cmd.wish = camera_forward(yaw, headingPitch, gf) * std::clamp(fwd, -1.0f, 1.0f) +
+                   camera_right(yaw, gf) * std::clamp(right, -1.0f, 1.0f) +
                    upAxis * std::clamp(up, -1.0f, 1.0f);
 
         const bool stickMoving = (moveStick.x * moveStick.x + moveStick.y * moveStick.y) > 0.04f;

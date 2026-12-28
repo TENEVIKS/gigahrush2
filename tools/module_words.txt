@@ -54,6 +54,7 @@ word_f32                     # мозг: beast,resident
 word_f32_set                 # мозг: beast,resident
 
 # --- game/brain_face.h
+AimKind                      # мозг: beast,input
 BrainSensed                  # мозг: beast,resident
 
 # --- game/brains/brain_window.h

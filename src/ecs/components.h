@@ -58,7 +58,10 @@ struct GravityAffected {
 };
 
 struct Look {
-    vec3 dir{1.0f, 0.0f, 0.0f};
+    // рад в кадре режима этажа: рысканье вокруг «вверх», тангаж от опоры вверх, крен вокруг взгляда
+    float yaw = 0.0f;
+    float pitch = 0.0f;
+    float roll = 0.0f;
 };
 
 struct SelfIntegrating {};

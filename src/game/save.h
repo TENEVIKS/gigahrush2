@@ -44,7 +44,7 @@ class EventBus;
 // leading bytes of a save file are readable in a hex dump on any host.
 inline constexpr std::uint32_t kSaveMagic = 0x53324847u;
 
-inline constexpr std::uint32_t kSaveVersion = 111u;
+inline constexpr std::uint32_t kSaveVersion = 112u;
 
 enum class SaveError : std::uint8_t {
     None = 0,
@@ -201,7 +201,7 @@ GIGA_ROW_BYTES(giga::game::MobBodyRecord, 2 + 2 + 12 + 64 + 8 * kTimedEffectCoun
 struct ResidentBodyRecord {
     NpcHandle who = kInvalidHandle;
     vec3 pos{};
-    vec3 look{};
+    Look look{};
 };
 GIGA_ROW_BYTES(giga::game::ResidentBodyRecord, 4 + 12 + 12);
 

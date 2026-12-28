@@ -235,7 +235,8 @@ BrainGoing brain_going(const BrainCtx& c, const BrainSelf& s) {
 bool brain_aimed(const BrainCtx& c, const BrainSelf& s, std::uint32_t fresh, vec3& point) {
     const Registry& reg = c.reg;
     const Aim* aim = reg.try_get<const Aim>(s.e);
-    if (aim == nullptr || s.tick - aim->tick > fresh) return false;
+    // Поворот несёт приращение углов, а не место: тому, кто спрашивает точку, его не отдают
+    if (aim == nullptr || aim->kind == AimKind::Turn || s.tick - aim->tick > fresh) return false;
     point = aim->point;
     return true;
 }
@@ -346,8 +347,8 @@ bool brain_go(BrainCtx& c, BrainSelf& s, std::uint8_t why, const BrainGo& go) {
     return false;
 }
 
-void brain_aim(BrainCtx& c, BrainSelf& s, const vec3& point, bool ready) {
-    aim_claim(c.reg, s.e, point, s.tick, ready);
+void brain_aim(BrainCtx& c, BrainSelf& s, const vec3& point, AimKind kind) {
+    aim_claim(c.reg, s.e, point, s.tick, kind);
 }
 
 void brain_hands(BrainCtx& c, BrainSelf& s, std::uint8_t sockets) {

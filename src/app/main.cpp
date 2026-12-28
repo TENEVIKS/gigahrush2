@@ -674,9 +674,6 @@ int main(int argc, char** argv) {
                             ? steer_frame_of(&stack.layer(activeLayer).gravity())
                             : GravityFrame{},
                         kSimDt);
-                } else if (const Look* held =
-                               reg.valid(player) ? reg.try_get<const Look>(player) : nullptr) {
-                    cmd.look = held->dir;
                 }
                 if (hands && app.input.hand_left_held())
                     cmd.buttons |= game::bit(game::Button::HandL);
