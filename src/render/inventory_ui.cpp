@@ -1,6 +1,7 @@
 #include "render/inventory_ui.h"
 
 #include <algorithm>
+#include <cmath>
 #include <iterator>
 #include <limits>
 
@@ -107,6 +108,7 @@ void draw_side(const BagSide& side, float cellPx, bool focused, GridState& st, G
                            static_cast<double>(side.capacityG) / 1000.0);
     else
         ImGui::TextColored(crt::kPhosphor, "%s  %.1f кг", side.title, mass);
+    ImGui::SameLine();
     hit = grid_draw({game::kInvSlots, game::kInvCols, &side, bag_cell, kOrders,
                      static_cast<int>(std::size(kOrders)), bag_weight},
                     cellPx, focused, st);
@@ -122,8 +124,18 @@ void inventory_ui_draw(InvUiState& st, const BagSide* sides, int count,
     st.focus %= count;
 
     const ImGuiViewport* vp = ImGui::GetMainViewport();
-    const float cellPx = std::clamp((vp->WorkSize.x - 64.0f) /
-                                        static_cast<float>(count * game::kInvCols), 32.0f, 72.0f);
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float line = ImGui::GetTextLineHeightWithSpacing();
+    // Карточка — имя, числа, заряд и пять строк описания; место держит и пустая ячейка, иначе окно меняет высоту
+    const float cardH = 3.0f * line + 5.0f * ImGui::GetTextLineHeight();
+    // Всё, что в окне выше и ниже сетки: поля окна и экрана, заголовок, черта, карточка, кнопки, подсказка
+    const float around = 2.0f * (style.WindowPadding.y + style.DisplaySafeAreaPadding.y) + line +
+                         3.0f * style.ItemSpacing.y + 1.0f + cardH +
+                         ImGui::GetFrameHeightWithSpacing() + ImGui::GetTextLineHeight();
+    const float cellPx = std::floor(std::clamp(
+        std::min((vp->WorkSize.x - 64.0f) / static_cast<float>(count * game::kInvCols),
+                 (vp->WorkSize.y - around) / static_cast<float>(game::kInvRows)),
+        32.0f, 72.0f));
     ImGui::SetNextWindowPos(ImVec2(vp->WorkPos.x + vp->WorkSize.x * 0.5f,
                                    vp->WorkPos.y + vp->WorkSize.y * 0.5f),
                             ImGuiCond_Always, ImVec2(0.5f, 0.5f));
@@ -146,8 +158,13 @@ void inventory_ui_draw(InvUiState& st, const BagSide* sides, int count,
     const int cell = st.grid[st.focus].sel;
     const std::uint32_t lot = io.KeyShift ? 0u : 1u;
     std::vector<PageAct> acts;
-    if (filled(side.inv->slots[cell])) {
-        draw_item(side.inv->slots[cell]);
+    ImGui::BeginChild("##card", ImVec2(static_cast<float>(count * game::kInvCols) * cellPx, cardH), 0,
+                      ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse |
+                          ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoNavInputs);
+    const bool has = filled(side.inv->slots[cell]);
+    if (has) draw_item(side.inv->slots[cell]);
+    ImGui::EndChild();
+    if (has) {
         if (own(side)) {
             own_acts(side, cell, acts);
             acts.push_back({"Выбросить", ImGuiKey_G, carry(side, cell, {}, lot)});
@@ -165,6 +182,7 @@ void inventory_ui_draw(InvUiState& st, const BagSide* sides, int count,
             acts.push_back({"Взять всё", ImGuiKey_T, all});
         }
     page_acts(acts.data(), acts.size(), out);
+    if (acts.empty()) ImGui::Dummy(ImVec2(0.0f, ImGui::GetFrameHeight()));
     ImGui::TextColored(crt::kPhosphorDim, "Стрелки или мышь · Tab — сторона · Shift — вся стопка");
     ImGui::End();
 }
