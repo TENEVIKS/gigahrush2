@@ -332,12 +332,8 @@ static void throw_one(Registry& reg, NpcPool& pool, LayerId layer, Entity throwe
         Frame grip;
         if (!body_slot_frame(reg, thrower, gf, hand_slot(isR), grip)) continue;
 
-        ItemSlot* from = nullptr;
-        for (ItemSlot& sl : inv.slots)
-            if (sl.item == item && sl.count > 0) {
-                from = &sl;
-                break;
-            }
+        const int cell = equipped_index(inv, *eqp, hand_slot(isR));
+        ItemSlot* const from = cell >= 0 && inv.slots[cell].count > 0 ? &inv.slots[cell] : nullptr;
         if (!act_start(act, def->action,
                        ActCarrier{.lenMs = def->cooldownMs, .what = Deed{item_ref(item)}, .slot = hs},
                        tick, ActPurse{.carrier = from, .bag = &inv}))
