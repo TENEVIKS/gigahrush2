@@ -221,11 +221,6 @@ inline bool spawn_point(SpawnPoints& pts, Place at, SpawnWho who,
     return true;
 }
 
-inline bool room_offers(const FloorRooms& fr, RoomId id, VerbId v) noexcept {
-    if (id == kNoRoom || v >= kVerbCount) return false;
-    return fr.room_declared(id)[v] > 0 || fr.room_supply(id)[v] > 0;
-}
-
 }
 
 #include "core/po2.h"

@@ -57,10 +57,6 @@ pack_mule_3,Привычная ноша 3,carry,pct,0.18,,,ранг 3 перка
 siphon_grip,Хват слесаря,climb,pct,0.18,,,перк: +18% к скорости лазанья
 crowbar_brace,Упор проходчика,climb,pct,0.30,,holding_crowbar,перк: +30% скорости лазанья с тяжёлым ломом
 ration_discipline,Берёженый паёк,upkeep,inv,0.16,,,перк: снижение расхода еды и воды (1/1.16)
-medbay_care,Медпунктная экономия,upkeep,inv,0.30,,in_medbay,перк: -23% расхода еды и воды на медпосту
-medbay_care_2,Медпунктная экономия 2,upkeep,inv,0.30,,in_medbay,перк: -23% расхода еды и воды на медпосту
-workshop_knack,Сметка мастера,xp,pct,0.28,,in_workshop,перк: +28% опыта за деяния в мастерской
-workshop_knack_2,Сметка мастера 2,xp,pct,0.28,,in_workshop,перк: +28% опыта за деяния в мастерской
 field_study,Записная книжка,xp,pct,0.15,,,перк: +15% к опыту за деяния
 lantern_step,Шаг по лучу,speed,pct,0.18,,holding_flashlight,перк: +18% скорости хода с фонариком
 lantern_step_2,Шаг по лучу 2,speed,pct,0.18,,holding_flashlight,перк: +18% скорости хода с фонариком
@@ -102,13 +98,10 @@ water_wade_brace,Опора в затопе,climb,pct,0.24,,in_water,перк: +
 water_wade_brace_2,Опора в затопе 2,climb,pct,0.24,,in_water,перк: +24% скорости лазанья по пояс в воде
 harness_rig,Разгрузка ГУСЛ,carry,pct,0.28,,wearing_liquidator_armor,перк: +28% переносимого веса в химброне ГУСЛ
 harness_rig_2,Разгрузка ГУСЛ 2,carry,pct,0.28,,wearing_liquidator_armor,перк: +28% переносимого веса в химброне ГУСЛ
-bench_belt,Пояс цеха,carry,pct,0.28,,in_workshop,перк: +28% переносимого веса в мастерской
 siren_grab,Сборы по тревоге,carry,pct,0.30,,samosbor_warning,перк: +30% переносимого веса при вое сирены
 siren_grab_2,Сборы по тревоге 2,carry,pct,0.30,,samosbor_warning,перк: +30% переносимого веса при вое сирены
 field_study_2,Записная книжка 2,xp,pct,0.15,,,ранг 2 перка: тот же множитель поверх ранга 1 — один эффект у тела считается раз
 field_study_3,Записная книжка 3,xp,pct,0.15,,,ранг 3 перка: тот же множитель поверх ранга 2 — один эффект у тела считается раз
-medbay_study,Санитарная практика,xp,pct,0.28,,in_medbay,перк: +28% опыта за деяния на медпосту
-medbay_study_2,Санитарная практика 2,xp,pct,0.28,,in_medbay,перк: +28% опыта за деяния на медпосту
 samosbor_witness,Опыт бури,xp,pct,0.30,,samosbor_active,перк: +30% опыта за деяния в активном Самосборе
 samosbor_witness_2,Опыт бури 2,xp,pct,0.30,,samosbor_active,перк: +30% опыта за деяния в активном Самосборе
 ration_discipline_2,Берёженый паёк 2,upkeep,inv,0.16,,,ранг 2 перка: тот же множитель поверх ранга 1 — один эффект у тела считается раз
@@ -137,17 +130,10 @@ blast_evasion_2,Отход из-под взрыва 2,speed,pct,0.20,,in_smoke,�
 hermetic_breach_force,Упор у затвора,climb,pct,0.28,,in_hermetic,перк: +28% скорости лазанья в гермозоне
 hermetic_breach_force_2,Упор у затвора 2,climb,pct,0.28,,in_hermetic,перк: +28% скорости лазанья в гермозоне
 suit_heavy_swing,Замах в броне ГУСЛ,heavycooldown,inv,0.30,,wearing_liquidator_armor,перк: -23% отката тяжёлого замаха в химброне ГУСЛ
-medbay_calm,Спокойствие санпоста,psimax,pct,0.28,,in_medbay,перк: +28% запаса ПСИ на медпосту
-medbay_calm_2,Спокойствие санпоста 2,psimax,pct,0.28,,in_medbay,перк: +28% запаса ПСИ на медпосту
-medbay_vitality,Перевязочный тонус,hpmax,pct,0.28,,in_medbay,перк: +28% запаса здоровья на медпосту
 mask_quick_hands,Сноровка в маске,cooldown,inv,0.24,,wearing_gasmask,перк: -19% отката удара и выстрела в противогазе ИП-4
 mask_quick_hands_2,Сноровка в маске 2,cooldown,inv,0.24,,wearing_gasmask,перк: -19% отката удара и выстрела в противогазе ИП-4
 gas_vitality,Живучесть в яде,hpmax,pct,0.28,,in_toxic_gas,перк: +28% запаса здоровья в ядовитом газе
-workshop_focus,Холодный ум у щитка,psimax,pct,0.28,,in_workshop,перк: +28% запаса ПСИ в мастерской
-workshop_focus_2,Холодный ум у щитка 2,psimax,pct,0.28,,in_workshop,перк: +28% запаса ПСИ в мастерской
 lantern_calm,Ровный луч,psimax,pct,0.22,,holding_flashlight,перк: +22% запаса ПСИ с фонариком
-workshop_thrift,Сухой паёк цеха,upkeep,inv,0.28,,in_workshop,перк: -22% расхода еды и воды в мастерской
-workshop_thrift_2,Сухой паёк цеха 2,upkeep,inv,0.28,,in_workshop,перк: -22% расхода еды и воды в мастерской
 wrench_snap,Быстрый перехват ключа,cooldown,inv,0.25,,holding_wrench,перк: -20% отката удара и выстрела с гаечным ключом
 smuggler_stride,Скользкий шаг,speed,pct,0.16,,,перк: +16% к скорости хода по любым пролётам
 smuggler_stride_2,Скользкий шаг 2,speed,pct,0.16,,,ранг 2 перка: тот же множитель поверх ранга 1 — один эффект у тела считается раз
@@ -191,14 +177,8 @@ acid_boot_stride,Шаг над кислотой,speed,pct,0.26,,in_acid,перк
 acid_boot_stride_2,Шаг над кислотой 2,speed,pct,0.26,,in_acid,перк: +26% скорости хода в кислоте
 acid_channel_grit,Стойкость в электролите,hpmax,pct,0.30,,in_acid,перк: +30% запаса здоровья в кислоте
 acid_channel_grit_2,Стойкость в электролите 2,hpmax,pct,0.30,,in_acid,перк: +30% запаса здоровья в кислоте
-fos_lantern_stride,Луч ФОС в шахте,speed,pct,0.20,,holding_bunker_lantern,перк: +20% скорости хода с фонарём ФОС
 fos_lantern_aim,Наводка фонарём ФОС,spread,inv,0.30,,holding_bunker_lantern,перк: -23% разброса стрельбы с фонарём ФОС
-archive_terminal_xp,Перфокартный учёт,xp,pct,0.30,,in_work_room,перк: +30% опыта за деяния в машзале/у терминала
-archive_terminal_xp_2,Перфокартный учёт 2,xp,pct,0.30,,in_work_room,перк: +30% опыта за деяния в машзале/у терминала
-archive_terminal_psi,Шум магнитных лент,psimax,pct,0.30,,in_work_room,перк: +30% запаса ПСИ в машзале/у терминала
-archive_terminal_psi_2,Шум магнитных лент 2,psimax,pct,0.30,,in_work_room,перк: +30% запаса ПСИ в машзале/у терминала
 solder_precision,Пайка под напряжением,cooldown,inv,0.28,,holding_soldering_iron,перк: -22% отката удара и выстрела с паяльником ЭПСН-40
-storage_pack_haul,Кладовой вьюк,carry,pct,0.30,,in_storage,перк: +30% переносимого веса в кладовой
 aftermath_sweep,Выход по отбою,speed,pct,0.22,,samosbor_aftermath,перк: +22% скорости хода в фазе отбоя
 aftermath_sweep_2,Выход по отбою 2,speed,pct,0.22,,samosbor_aftermath,перк: +22% скорости хода в фазе отбоя
 aftermath_salvage_xp,Опись после волны,xp,pct,0.32,,samosbor_aftermath,перк: +32% опыта за деяния в фазе отбоя
@@ -405,16 +385,11 @@ pk_resilient_tenant_2_ration_discipline_2,Малый паёк гермы: рас
 pk_resilient_tenant_3_iron_constitution_2,Старожил блока: здоровье,hpmax,pct,0.15,,,перк resilient_tenant_3: свой эффект (выделен из iron_constitution_2)
 pk_resilient_tenant_3_cold_mind,Старожил блока: пси,psimax,pct,0.18,,,перк resilient_tenant_3: свой эффект (выделен из cold_mind)
 pk_resilient_tenant_3_ration_discipline_3,Старожил блока: расход,upkeep,inv,0.16,,,перк resilient_tenant_3: свой эффект (выделен из ration_discipline_3)
-pk_field_surgeon_1_medbay_study,Скальпель и журнал: опыт 1,xp,pct,0.28,,in_medbay,перк field_surgeon_1: свой эффект (выделен из medbay_study)
-pk_field_surgeon_1_medbay_care,Скальпель и журнал: расход,upkeep,inv,0.30,,in_medbay,перк field_surgeon_1: свой эффект (выделен из medbay_care)
 pk_field_surgeon_1_field_study,Скальпель и журнал: опыт 2,xp,pct,0.15,,,перк field_surgeon_1: свой эффект (выделен из field_study)
-pk_field_surgeon_2_medbay_vitality,Выдержка перевязки: здоровье,hpmax,pct,0.28,,in_medbay,перк field_surgeon_2: свой эффект (выделен из medbay_vitality)
 pk_field_surgeon_2_cold_mind,Выдержка перевязки: пси,psimax,pct,0.18,,,перк field_surgeon_2: свой эффект (выделен из cold_mind)
 pk_field_surgeon_2_quick_hands,Выдержка перевязки: откат,cooldown,inv,0.15,,,перк field_surgeon_2: свой эффект (выделен из quick_hands)
-pk_field_surgeon_3_medbay_care_2,Старший хирург: расход,upkeep,inv,0.30,,in_medbay,перк field_surgeon_3: свой эффект (выделен из medbay_care_2)
 pk_field_surgeon_3_iron_constitution,Старший хирург: здоровье,hpmax,pct,0.15,,,перк field_surgeon_3: свой эффект (выделен из iron_constitution)
 pk_sanitar_runner_1_siren_sprint,Выезд по сирене: скорость,speed,pct,0.22,,samosbor_warning,перк sanitar_runner_1: свой эффект (выделен из siren_sprint)
-pk_sanitar_runner_2_medbay_care,Санитарный марш: расход 1,upkeep,inv,0.30,,in_medbay,перк sanitar_runner_2: свой эффект (выделен из medbay_care)
 pk_sanitar_runner_2_ration_discipline,Санитарный марш: расход 2,upkeep,inv,0.16,,,перк sanitar_runner_2: свой эффект (выделен из ration_discipline)
 pk_sanitar_runner_3_siren_sprint_2,Срочный добег: скорость 1,speed,pct,0.22,,samosbor_warning,перк sanitar_runner_3: свой эффект (выделен из siren_sprint_2)
 pk_sanitar_runner_3_fleet,Срочный добег: скорость 2,speed,pct,0.18,,,перк sanitar_runner_3: свой эффект (выделен из fleet)
@@ -437,17 +412,13 @@ pk_wrench_rigger_2_siphon_grip,Перехват задвижки: хват,climb
 pk_wrench_rigger_2_brawler_tempo,Перехват задвижки: откат 2,cooldown,inv,0.16,,,перк wrench_rigger_2: свой эффект (выделен из brawler_tempo)
 pk_wrench_rigger_3_wrench_swing_2,Бригадир котельной: ближний бой,melee,pct,0.32,,holding_wrench,перк wrench_rigger_3: свой эффект (выделен из wrench_swing_2)
 pk_wrench_rigger_3_heavy_blow_rhythm,Бригадир котельной: тяжёлый удар,heavycooldown,inv,0.20,,,перк wrench_rigger_3: свой эффект (выделен из heavy_blow_rhythm)
-pk_armory_tuner_1_workshop_knack,Заводской затвор: опыт,xp,pct,0.28,,in_workshop,перк armory_tuner_1: свой эффект (выделен из workshop_knack)
 pk_armory_tuner_1_quick_hands,Заводской затвор: откат,cooldown,inv,0.15,,,перк armory_tuner_1: свой эффект (выделен из quick_hands)
 pk_armory_tuner_1_steady_aim,Заводской затвор: разброс,spread,pct,-0.20,,,перк armory_tuner_1: свой эффект (выделен из steady_aim)
 pk_armory_tuner_2_quick_hands_2,Пристрелка цеха: откат,cooldown,inv,0.15,,,перк armory_tuner_2: свой эффект (выделен из quick_hands_2)
 pk_armory_tuner_2_steady_aim_2,Пристрелка цеха: разброс,spread,pct,-0.20,,,перк armory_tuner_2: свой эффект (выделен из steady_aim_2)
-pk_armory_tuner_2_workshop_focus,Пристрелка цеха: пси,psimax,pct,0.28,,in_workshop,перк armory_tuner_2: свой эффект (выделен из workshop_focus)
-pk_armory_tuner_3_workshop_knack_2,Мастер оружейки: опыт,xp,pct,0.28,,in_workshop,перк armory_tuner_3: свой эффект (выделен из workshop_knack_2)
 pk_armory_tuner_3_quick_hands_3,Мастер оружейки: откат,cooldown,inv,0.15,,,перк armory_tuner_3: свой эффект (выделен из quick_hands_3)
 pk_armory_tuner_3_steady_aim_3,Мастер оружейки: разброс,spread,pct,-0.20,,,перк armory_tuner_3: свой эффект (выделен из steady_aim_3)
 pk_supply_porter_1_pack_mule,Завскладом блока: ноша 1,carry,pct,0.18,,,перк supply_porter_1: свой эффект (выделен из pack_mule)
-pk_supply_porter_1_storage_pack_haul,Завскладом блока: ноша 2,carry,pct,0.30,,in_storage,перк supply_porter_1: свой эффект (выделен из storage_pack_haul)
 pk_supply_porter_1_ration_discipline,Завскладом блока: расход,upkeep,inv,0.16,,,перк supply_porter_1: свой эффект (выделен из ration_discipline)
 pk_supply_porter_2_ration_discipline_2,Обвязка цеха: расход,upkeep,inv,0.16,,,перк supply_porter_2: свой эффект (выделен из ration_discipline_2)
 pk_supply_porter_2_smuggler_pack,Обвязка цеха: ноша 2,carry,pct,0.20,,,перк supply_porter_2: свой эффект (выделен из smuggler_pack)
@@ -545,34 +516,20 @@ pk_hermetic_sapper_2_harness_rig,Рычаг в ГУСЛ: ноша,carry,pct,0.28
 pk_hermetic_sapper_3_hermetic_breach_force_2,Мастер подрыва шлюзов: хват 1,climb,pct,0.28,,in_hermetic,перк hermetic_sapper_3: свой эффект (выделен из hermetic_breach_force_2)
 pk_hermetic_sapper_3_chem_suit_brace,Мастер подрыва шлюзов: хват 2,climb,pct,0.24,,wearing_liquidator_armor,перк hermetic_sapper_3: свой эффект (выделен из chem_suit_brace)
 pk_hermetic_sapper_3_suit_plating,Мастер подрыва шлюзов: здоровье,hpmax,pct,0.26,,wearing_liquidator_armor,перк hermetic_sapper_3: свой эффект (выделен из suit_plating)
-pk_triage_orderly_1_medbay_calm,Стол сортировки: пси 1,psimax,pct,0.28,,in_medbay,перк triage_orderly_1: свой эффект (выделен из medbay_calm)
 pk_triage_orderly_1_cold_mind,Стол сортировки: пси 2,psimax,pct,0.18,,,перк triage_orderly_1: свой эффект (выделен из cold_mind)
 pk_triage_orderly_1_quick_hands,Стол сортировки: откат,cooldown,inv,0.15,,,перк triage_orderly_1: свой эффект (выделен из quick_hands)
-pk_triage_orderly_2_medbay_vitality,Дежурный санитар: здоровье,hpmax,pct,0.28,,in_medbay,перк triage_orderly_2: свой эффект (выделен из medbay_vitality)
-pk_triage_orderly_2_medbay_care,Дежурный санитар: расход,upkeep,inv,0.30,,in_medbay,перк triage_orderly_2: свой эффект (выделен из medbay_care)
-pk_triage_orderly_3_medbay_study,Старший санитар: опыт,xp,pct,0.28,,in_medbay,перк triage_orderly_3: свой эффект (выделен из medbay_study)
 pk_quarantine_medic_1_mask_quick_hands,Карантинный кордон: откат,cooldown,inv,0.24,,wearing_gasmask,перк quarantine_medic_1: свой эффект (выделен из mask_quick_hands)
 pk_quarantine_medic_1_gasmask_seal,Карантинный кордон: расход,upkeep,inv,0.28,,wearing_gasmask,перк quarantine_medic_1: свой эффект (выделен из gasmask_seal)
 pk_quarantine_medic_1_gas_vitality,Карантинный кордон: здоровье,hpmax,pct,0.28,,in_toxic_gas,перк quarantine_medic_1: свой эффект (выделен из gas_vitality)
 pk_quarantine_medic_2_gas_endurance,Выход в хлор: расход 1,upkeep,inv,0.32,,in_toxic_gas,перк quarantine_medic_2: свой эффект (выделен из gas_endurance)
 pk_quarantine_medic_2_gasmask_seal_2,Выход в хлор: расход 2,upkeep,inv,0.28,,wearing_gasmask,перк quarantine_medic_2: свой эффект (выделен из gasmask_seal_2)
 pk_quarantine_medic_2_mask_detachment,Выход в хлор: пси,psimax,pct,0.22,,wearing_gasmask,перк quarantine_medic_2: свой эффект (выделен из mask_detachment)
-pk_quarantine_medic_3_medbay_care_2,Врач очага: расход,upkeep,inv,0.30,,in_medbay,перк quarantine_medic_3: свой эффект (выделен из medbay_care_2)
 pk_quarantine_medic_3_gas_nerve,Врач очага: пси,psimax,pct,0.30,,in_toxic_gas,перк quarantine_medic_3: свой эффект (выделен из gas_nerve)
-pk_switchboard_tech_1_workshop_focus,Холодный ум щитка: пси 1,psimax,pct,0.28,,in_workshop,перк switchboard_tech_1: свой эффект (выделен из workshop_focus)
-pk_switchboard_tech_1_workshop_knack,Холодный ум щитка: опыт,xp,pct,0.28,,in_workshop,перк switchboard_tech_1: свой эффект (выделен из workshop_knack)
 pk_switchboard_tech_1_cold_mind,Холодный ум щитка: пси 2,psimax,pct,0.18,,,перк switchboard_tech_1: свой эффект (выделен из cold_mind)
 pk_switchboard_tech_2_lantern_calm,Кабель под лучом: пси,psimax,pct,0.22,,holding_flashlight,перк switchboard_tech_2: свой эффект (выделен из lantern_calm)
-pk_switchboard_tech_2_workshop_knack_2,Кабель под лучом: опыт,xp,pct,0.28,,in_workshop,перк switchboard_tech_2: свой эффект (выделен из workshop_knack_2)
 pk_switchboard_tech_2_solder_precision,Кабель под лучом: откат,cooldown,inv,0.28,,holding_soldering_iron,перк switchboard_tech_2: свой эффект (выделен из solder_precision)
 pk_switchboard_tech_3_lantern_aim,Главный электрик: разброс,spread,inv,0.28,,holding_flashlight,перк switchboard_tech_3: свой эффект (выделен из lantern_aim)
 pk_switchboard_tech_3_cold_mind_2,Главный электрик: пси 2,psimax,pct,0.18,,,перк switchboard_tech_3: свой эффект (выделен из cold_mind_2)
-pk_grid_lineman_1_bench_belt,Смена у щитка: ноша,carry,pct,0.28,,in_workshop,перк grid_lineman_1: свой эффект (выделен из bench_belt)
-pk_grid_lineman_1_workshop_knack,Смена у щитка: опыт,xp,pct,0.28,,in_workshop,перк grid_lineman_1: свой эффект (выделен из workshop_knack)
-pk_grid_lineman_2_wrench_snap,Линейный обход: откат,cooldown,inv,0.25,,holding_wrench,перк grid_lineman_2: свой эффект (выделен из wrench_snap)
-pk_grid_lineman_2_lantern_step,Линейный обход: скорость 1,speed,pct,0.18,,holding_flashlight,перк grid_lineman_2: свой эффект (выделен из lantern_step)
-pk_grid_lineman_3_pack_mule_2,Старший линейщик: ноша,carry,pct,0.18,,,перк grid_lineman_3: свой эффект (выделен из pack_mule_2)
-pk_grid_lineman_3_workshop_knack_2,Старший линейщик: опыт,xp,pct,0.28,,in_workshop,перк grid_lineman_3: свой эффект (выделен из workshop_knack_2)
 pk_shaft_smuggler_1_build_glass_sprint,Бегун чёрных лестниц: скорость,speed,pct,0.30,,,перк shaft_smuggler_1: свой эффект (выделен из build_glass_sprint)
 pk_shaft_smuggler_1_build_ascetic_cost,Бегун чёрных лестниц: хват,climb,pct,-0.15,,,перк shaft_smuggler_1: свой эффект (выделен из build_ascetic_cost)
 pk_shaft_smuggler_2_build_mule_haul,Чёрный спуск: ноша,carry,pct,0.40,,,перк shaft_smuggler_2: свой эффект (выделен из build_mule_haul)
@@ -641,11 +598,6 @@ pk_boiler_stoker_2_heavy_blow_rhythm,Закалка котлов: тяжёлый
 pk_acid_diver_2_fos_lantern_stride,Стойкость электролита: скорость,speed,pct,0.20,,holding_bunker_lantern,перк acid_diver_2: свой эффект (выделен из fos_lantern_stride)
 pk_acid_diver_2_gas_vitality,Стойкость электролита: здоровье,hpmax,pct,0.28,,in_toxic_gas,перк acid_diver_2: свой эффект (выделен из gas_vitality)
 pk_acid_diver_2_chem_suit_brace,Стойкость электролита: хват,climb,pct,0.24,,wearing_liquidator_armor,перк acid_diver_2: свой эффект (выделен из chem_suit_brace)
-pk_archive_sysop_1_workshop_thrift,Оператор ЭВМ: расход,upkeep,inv,0.28,,in_workshop,перк archive_sysop_1: свой эффект (выделен из workshop_thrift)
-pk_archive_sysop_2_solder_precision,Шум магнитных лент: откат,cooldown,inv,0.28,,holding_soldering_iron,перк archive_sysop_2: свой эффект (выделен из solder_precision)
-pk_archive_sysop_2_workshop_focus,Шум магнитных лент: пси 1,psimax,pct,0.28,,in_workshop,перк archive_sysop_2: свой эффект (выделен из workshop_focus)
-pk_archive_sysop_2_cold_mind,Шум магнитных лент: пси 2,psimax,pct,0.18,,,перк archive_sysop_2: свой эффект (выделен из cold_mind)
-pk_archive_sysop_3_storage_pack_haul,Мастер перфокарт: ноша,carry,pct,0.30,,in_storage,перк archive_sysop_3: свой эффект (выделен из storage_pack_haul)
 pk_aftermath_looter_2_smuggler_pack,Тёплый след: ноша,carry,pct,0.20,,,перк aftermath_looter_2: свой эффект (выделен из smuggler_pack)
 pk_aftermath_looter_2_field_study_2,Тёплый след: опыт,xp,pct,0.15,,,перк aftermath_looter_2: свой эффект (выделен из field_study_2)
 pk_aftermath_looter_2_lantern_step,Тёплый след: скорость,speed,pct,0.18,,holding_flashlight,перк aftermath_looter_2: свой эффект (выделен из lantern_step)
@@ -658,7 +610,6 @@ pk_pistol_sidearm_2_brawler_tempo,Быстрый добор: откат 2,cooldo
 pk_assault_ak_2_guard_cadence,Прорыв в броне: откат,cooldown,inv,0.24,,in_hermetic,перк assault_ak_2: свой эффект (выделен из guard_cadence)
 pk_assault_ak_2_iron_constitution,Прорыв в броне: здоровье,hpmax,pct,0.15,,,перк assault_ak_2: свой эффект (выделен из iron_constitution)
 pk_hightech_emitter_1_cold_mind,Магнитный фокус: пси,psimax,pct,0.18,,,перк hightech_emitter_1: свой эффект (выделен из cold_mind)
-pk_hightech_emitter_2_archive_terminal_psi,Разгон шины: пси,psimax,pct,0.30,,in_work_room,перк hightech_emitter_2: свой эффект (выделен из archive_terminal_psi)
 origin_add_cha,Служба в секретариате: харизма,cha,add,1,,,дарёный перк начала: +1 к харизме
 origin_add_end,Казарменная выправка: выносливость,end,add,1,,,дарёный перк начала: +1 к выносливости
 origin_add_vit,Коммунальная закалка: живучесть,vit,add,1,,,дарёный перк начала: +1 к живучести
@@ -694,10 +645,8 @@ stealth_sight_3,Дальний глаз 3: дальность,sightrange,pct,0.2
 stealth_fov_1,Боковое зрение 1: обзор,sightfov,pct,0.15,,,перк восприятия: +15% ширины угла обзора
 stealth_fov_2,Боковое зрение 2: обзор,sightfov,pct,0.15,,,ранг 2 перка восприятия: ещё +15% ширины угла обзора
 stealth_fov_3,Боковое зрение 3: обзор,sightfov,pct,0.18,,,ранг 3 перка восприятия: ещё +18% ширины угла обзора
-origin_trait_clerk,Служба в секретариате: учёт,xp,pct,0.10,,in_work_room,дарёный перк начала: +10% опыта у терминала и на посту
 origin_trait_liquidator,Казарменная выправка: клапан,upkeep,inv,0.14,,wearing_gasmask,дарёный перк начала: -12% трат еды и воды в противогазе ИП-4
 origin_trait_resident,Коммунальная закалка: тамбур,upkeep,inv,0.12,,in_hermetic,дарёный перк начала: -11% трат еды и воды в гермозоне
-origin_trait_labtech,Лабораторный учёт: стойка,psimax,pct,0.12,,in_workshop,дарёный перк начала: +12% запаса ПСИ в мастерской и у приборов
 origin_trait_worker,Цеховые руки: ноша,carry,pct,0.12,,,дарёный перк начала: +12% переносимого веса
 origin_trait_thief,Притонная сноровка: шаг,noise,inv,0.14,,,дарёный перк начала: -12% шумности шагов
 origin_trait_stray,Бег нижних пролётов: тень,visibility,inv,0.14,,,дарёный перк начала: -12% заметности в коридорах

@@ -12,7 +12,7 @@ namespace giga::game {
 
 using CondId = std::uint16_t;
 inline constexpr CondId kNoCond = 0xFFFFu;
-inline constexpr std::size_t kCondCount = 100;
+inline constexpr std::size_t kCondCount = 96;
 
 inline constexpr std::array<CondDef, kCondCount> kCondTable = {{
     CondDef{{CondAtom{CondAtomKind::Bag, CondRole::Self, false, 0, 1, ObjectRef{ObjectKind::CtxItem, {}, 0, 0u}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // own_item: предмет этого навеса (ключ своего замка) в сумке у открывающего
@@ -37,13 +37,9 @@ inline constexpr std::array<CondDef, kCondCount> kCondTable = {{
     CondDef{{CondAtom{CondAtomKind::Worn, CondRole::Self, false, 0, 1, ObjectRef{ObjectKind::Row, RowTable::Items, 0, 141u}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // holding_flashlight: в слоте инструмента держится фонарик
     CondDef{{CondAtom{CondAtomKind::Worn, CondRole::Self, false, 0, 1, ObjectRef{ObjectKind::Row, RowTable::Items, 0, 433u}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // holding_wrench: в руках гаечный ключ слесаря
     CondDef{{CondAtom{CondAtomKind::Worn, CondRole::Self, false, 0, 1, ObjectRef{ObjectKind::Row, RowTable::Items, 0, 109u}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // holding_crowbar: в руках тяжёлый лом
-    CondDef{{CondAtom{CondAtomKind::Offers, CondRole::Self, false, 14, 1, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // in_workshop: тело находится в комнате с верстаком или мастерской
-    CondDef{{CondAtom{CondAtomKind::Offers, CondRole::Self, false, 5, 1, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // in_medbay: тело находится в комнате медпоста или санитарного пункта
     CondDef{{CondAtom{CondAtomKind::Medium, CondRole::Self, false, 23, 1, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // in_acid: хотя бы одна из трёх выборок тела в кислоте
     CondDef{{CondAtom{CondAtomKind::Medium, CondRole::Self, false, 26, 1, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // in_fire: хотя бы одна из трёх выборок тела в открытом огне
     CondDef{{CondAtom{CondAtomKind::Medium, CondRole::Self, false, 34, 1, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // in_methane: хотя бы одна из трёх выборок тела в облаке метана
-    CondDef{{CondAtom{CondAtomKind::Offers, CondRole::Self, false, 4, 1, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // in_work_room: тело находится в рабочей комнате (терминал или пост)
-    CondDef{{CondAtom{CondAtomKind::Offers, CondRole::Self, false, 6, 1, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // in_storage: тело находится в кладовой или хранилище
     CondDef{{CondAtom{CondAtomKind::Anomaly, CondRole::Self, false, 32, 1, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // samosbor_aftermath: на этаже идёт вызываемая аномалия; фазы отбоя у аномалии нет
     CondDef{{CondAtom{CondAtomKind::Worn, CondRole::Self, false, 0, 1, ObjectRef{ObjectKind::Row, RowTable::Items, 0, 445u}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // holding_pipe_wrench: в руках тяжёлый трубный ключ слесаря
     CondDef{{CondAtom{CondAtomKind::Worn, CondRole::Self, false, 0, 1, ObjectRef{ObjectKind::Row, RowTable::Items, 0, 452u}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // holding_bunker_lantern: в слоте инструмента аккумуляторный фонарь ФОС
@@ -140,13 +136,9 @@ inline constexpr std::array<const char*, kCondCount> kCondIds = {{
     "holding_flashlight",
     "holding_wrench",
     "holding_crowbar",
-    "in_workshop",
-    "in_medbay",
     "in_acid",
     "in_fire",
     "in_methane",
-    "in_work_room",
-    "in_storage",
     "samosbor_aftermath",
     "holding_pipe_wrench",
     "holding_bunker_lantern",

@@ -7709,8 +7709,8 @@ const std::array<std::array<EffectId, kItemEffectsMax>, kItemCount> kItemEffects
     {{kNoEffect, kNoEffect, kNoEffect}},  // ammo_shells
     {{33, kNoEffect, kNoEffect}},  // anti_spore_inhaler: antispore_clear
     {{kNoEffect, kNoEffect, kNoEffect}},  // antibiotic
-    {{220, kNoEffect, kNoEffect}},  // antidep: psi_antidep_bar
-    {{222, kNoEffect, kNoEffect}},  // antiemetic: antiemetic_relief
+    {{200, kNoEffect, kNoEffect}},  // antidep: psi_antidep_bar
+    {{202, kNoEffect, kNoEffect}},  // antiemetic: antiemetic_relief
     {{kNoEffect, kNoEffect, kNoEffect}},  // antifungal_ointment
     {{kNoEffect, kNoEffect, kNoEffect}},  // archive_access_permit
     {{kNoEffect, kNoEffect, kNoEffect}},  // arena_gold_trophy
@@ -7751,7 +7751,7 @@ const std::array<std::array<EffectId, kItemEffectsMax>, kItemCount> kItemEffects
     {{kNoEffect, kNoEffect, kNoEffect}},  // brown_slime_cleanup_act
     {{kNoEffect, kNoEffect, kNoEffect}},  // brt2_foam_projector
     {{kNoEffect, kNoEffect, kNoEffect}},  // burn_gel
-    {{219, kNoEffect, kNoEffect}},  // calm_brew: psi_calm_brew
+    {{199, kNoEffect, kNoEffect}},  // calm_brew: psi_calm_brew
     {{kNoEffect, kNoEffect, kNoEffect}},  // camera
     {{kNoEffect, kNoEffect, kNoEffect}},  // canned
     {{kNoEffect, kNoEffect, kNoEffect}},  // caravan_route
@@ -7880,7 +7880,7 @@ const std::array<std::array<EffectId, kItemEffectsMax>, kItemCount> kItemEffects
     {{kNoEffect, kNoEffect, kNoEffect}},  // instant_coffee
     {{kNoEffect, kNoEffect, kNoEffect}},  // iodine
     {{27, kNoEffect, kNoEffect}},  // ip4_gasmask: gasmask_seal
-    {{223, 224, kNoEffect}},  // istotit_candle: istotit_psi_bar, istotit_ward
+    {{203, 204, kNoEffect}},  // istotit_candle: istotit_psi_bar, istotit_ward
     {{kNoEffect, kNoEffect, kNoEffect}},  // jackhammer
     {{kNoEffect, kNoEffect, kNoEffect}},  // junior_tech_case
     {{kNoEffect, kNoEffect, kNoEffect}},  // karkarov_pistol
@@ -7946,7 +7946,7 @@ const std::array<std::array<EffectId, kItemEffectsMax>, kItemCount> kItemEffects
     {{kNoEffect, kNoEffect, kNoEffect}},  // ozk_patch
     {{kNoEffect, kNoEffect, kNoEffect}},  // p14_gasmask_receipt
     {{kNoEffect, kNoEffect, kNoEffect}},  // p41_heavy_mg
-    {{221, kNoEffect, kNoEffect}},  // painkiller_pack: painkiller_steady
+    {{201, kNoEffect, kNoEffect}},  // painkiller_pack: painkiller_steady
     {{kNoEffect, kNoEffect, kNoEffect}},  // part_ticket
     {{kNoEffect, kNoEffect, kNoEffect}},  // party_might_launcher
     {{kNoEffect, kNoEffect, kNoEffect}},  // party_portrait_pin
@@ -7984,7 +7984,7 @@ const std::array<std::array<EffectId, kItemEffectsMax>, kItemCount> kItemEffects
     {{kNoEffect, kNoEffect, kNoEffect}},  // psi_shadow_lance
     {{kNoEffect, kNoEffect, kNoEffect}},  // psi_shield
     {{kNoEffect, kNoEffect, kNoEffect}},  // psi_siren_pulse
-    {{218, 34, kNoEffect}},  // psi_stabilizer: psi_stab_bar, stim_focus
+    {{198, 34, kNoEffect}},  // psi_stabilizer: psi_stab_bar, stim_focus
     {{kNoEffect, kNoEffect, kNoEffect}},  // psi_storm
     {{kNoEffect, kNoEffect, kNoEffect}},  // psi_strike
     {{kNoEffect, kNoEffect, kNoEffect}},  // psi_void_needle
@@ -8165,9 +8165,9 @@ const std::array<std::array<EffectId, kItemEffectsMax>, kItemCount> kItemEffects
     {{kNoEffect, kNoEffect, kNoEffect}},  // note_depot_dead_drop
     {{kNoEffect, kNoEffect, kNoEffect}},  // note_padic_cult_chalk
     {{kNoEffect, kNoEffect, kNoEffect}},  // note_blame_relay_cipher
-    {{209, 210, 211}},  // seam_heart_clamp: clamp_storm_fury, clamp_storm_rush, clamp_hermetic_dread
-    {{212, 213, 214}},  // veretar_lens: veretar_focus, veretar_tempo, veretar_fragile_mind
-    {{215, 216, 217}},  // copper_anchor_belt: anchor_force, anchor_carry, anchor_lead_feet
+    {{189, 190, 191}},  // seam_heart_clamp: clamp_storm_fury, clamp_storm_rush, clamp_hermetic_dread
+    {{192, 193, 194}},  // veretar_lens: veretar_focus, veretar_tempo, veretar_fragile_mind
+    {{195, 196, 197}},  // copper_anchor_belt: anchor_force, anchor_carry, anchor_lead_feet
     {{kNoEffect, kNoEffect, kNoEffect}},  // bit_mechanics
     {{kNoEffect, kNoEffect, kNoEffect}},  // bit_electronics
     {{kNoEffect, kNoEffect, kNoEffect}},  // bit_consumables

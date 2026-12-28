@@ -21,13 +21,9 @@ samosbor_warning,anomaly:self:called:1,на этаже идёт вызываем
 holding_flashlight,worn:self:flashlight:1,в слоте инструмента держится фонарик
 holding_wrench,worn:self:wrench:1,в руках гаечный ключ слесаря
 holding_crowbar,worn:self:crowbar:1,в руках тяжёлый лом
-in_workshop,offers:self:craft:1,тело находится в комнате с верстаком или мастерской
-in_medbay,offers:self:heal:1,тело находится в комнате медпоста или санитарного пункта
 in_acid,medium:self:acid:1,хотя бы одна из трёх выборок тела в кислоте
 in_fire,medium:self:fire:1,хотя бы одна из трёх выборок тела в открытом огне
 in_methane,medium:self:methane:1,хотя бы одна из трёх выборок тела в облаке метана
-in_work_room,offers:self:work:1,тело находится в рабочей комнате (терминал или пост)
-in_storage,offers:self:store:1,тело находится в кладовой или хранилище
 samosbor_aftermath,anomaly:self:called:1,на этаже идёт вызываемая аномалия; фазы отбоя у аномалии нет
 holding_pipe_wrench,worn:self:pipe_wrench:1,в руках тяжёлый трубный ключ слесаря
 holding_bunker_lantern,worn:self:bunker_hand_lantern:1,в слоте инструмента аккумуляторный фонарь ФОС

@@ -270,7 +270,6 @@ NAMED = {
     "worn": lambda it, pk, vb, fa, rt, ph, mt, pe: (it, 1, 3, "an id in data/items.csv"),
     "faction": lambda it, pk, vb, fa, rt, ph, mt, pe: (fa, 1, 1, "a row of factions.csv"),
     "room": lambda it, pk, vb, fa, rt, ph, mt, pe: (rt, 1, 1, "a kRoomTag of room.h"),
-    "offers": lambda it, pk, vb, fa, rt, ph, mt, pe: (vb, 1, 1, "an id in data/verbs.csv"),
     "anomaly": lambda it, pk, vb, fa, rt, ph, mt, pe: (
         ph, 1, 1, "an id in data/anomalies.csv or a mode (called, permanent)"),
     "medium": lambda it, pk, vb, fa, rt, ph, mt, pe: (

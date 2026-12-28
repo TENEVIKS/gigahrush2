@@ -126,15 +126,11 @@ bool body_answer(const BodyView& v, const CondAtom& a, const CondWho& subject, I
             out = rec != kInvalidNpc && rec == a.arg ? 1 : 0;
             return true;
         }
-        case CondAtomKind::Room:
-        case CondAtomKind::Offers: {
+        case CondAtomKind::Room: {
             const FloorRooms* fr = live_rooms(v, who);
             if (fr == nullptr) return false;
             const RoomId room = room_at_pos(*fr, v.reg->get<const Transform>(who).pos);
-            if (a.kind == CondAtomKind::Room)
-                out = room != kNoRoom && (fr->room_tags(room) >> a.arg & 1u) != 0 ? 1 : 0;
-            else
-                out = room_offers(*fr, room, static_cast<VerbId>(a.arg)) ? 1 : 0;
+            out = room != kNoRoom && (fr->room_tags(room) >> a.arg & 1u) != 0 ? 1 : 0;
             return true;
         }
         case CondAtomKind::Anomaly: {
