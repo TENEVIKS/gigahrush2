@@ -176,6 +176,7 @@ ranged_table        T    8      этаж
 design_plan_table   T    34     башня   # кодоген gen_design_plan_table: строки плана мира design_plan.csv — когда, шанс, этажи, глагол, объект, длительность
 persona_table       T    12     башня   # кодоген gen_persona_table: анкеты personas.csv — авторские записи первыми номерами пула
 anomaly_table       T    25     этаж    # кодоген gen_anomaly_table: реестр аномалий anomalies.csv — режим, тексты
+zone_type_table     T    11     этаж    # кодоген gen_zone_type_table: типы зон zone_types.csv — значение поля «тип зоны»
 sound_table         T    4      этаж    # кодоген gen_sound_table: строки sounds.csv — род, громкость, жизнь шума, тембр
 sound_cue_table     T    4      этаж    # кодоген gen_sound_cue_table: строки sound_cues.csv — звук, действие, предмет, момент
 verb_table          T    23     этаж
@@ -207,7 +208,7 @@ floor_column        P    28     башня   # столб этажей: стро
 # --- M СБОРЩИК -------------------------------------------------------------------
 floor_gen           M    -      этаж
 floor_modules       M    -      этаж    # кодоген gen_floor_table: строка диспетча на модуль этажа (шов)
-floor_seam          M    -      этаж    # контракт шва модуля: FloorPlaceCtx, floor_room_owner
+floor_seam          M    -      этаж    # контракт шва модуля: FloorPlaceCtx, floor_owner_lot
 floor_crates        M    10     этаж    # ящик: проп становится контейнером вида, наполнение профилем вида, ключ
 floor_window        M    -      этаж
 floor_stream        M    1      этаж
@@ -240,6 +241,7 @@ world/atom_box      -    38     этаж
 world/destruct      -    2      этаж
 world/field         -    4      этаж
 world/field_names   -    4      этаж
+world/cell_field    -    11     этаж
 world/floor_awaken  -    2      этаж
 world/gravity       -    4      этаж
 world/grid_ray      -    38     этаж

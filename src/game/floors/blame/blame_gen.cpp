@@ -18,6 +18,9 @@ namespace giga::game {
 
 namespace {
 
+// признак плана модуля: комната — гермозона
+inline constexpr std::uint16_t kPlanHermetic = 1u;
+
 struct BlameMats {
     CellType acid;
     CellType alcohol;
@@ -1978,7 +1981,7 @@ void bl_room_plan(int number, std::uint32_t seed, std::vector<BlRoomPlan>& out) 
             zoneVerbs[kVerbShelter] = 10;
             zoneVerbs[kVerbPatrol] = 4;
             zoneVerbs[kVerbStore] = 4;
-            declare_zone(box, kRoomTagHermetic, zoneVerbs);
+            declare_zone(box, kPlanHermetic, zoneVerbs);
         }
     }
 }
@@ -2001,9 +2004,16 @@ std::uint32_t blame_rooms(int number, std::uint32_t seed, FloorRooms& out) {
     std::uint32_t n = 0u;
     std::uint32_t idx = 0u;
     for (const BlRoomPlan& z : plan) {
-        const std::uint16_t owner = floor_room_owner(seed, number, idx++, z.tags);
-        if (room_declare(out, &z.box, 1, z.tags, owner, z.verbs.data()) != kNoRoom) ++n;
-        if ((z.tags & kRoomTagHermetic) != 0u) bl_mask_shell(out, z.box);
+        const bool hermetic = (z.tags & kPlanHermetic) != 0u;
+        const std::uint8_t owner =
+            hermetic ? std::uint8_t{0} : floor_owner_lot(seed, number, idx);
+        ++idx;
+        if (room_declare(out, &z.box, 1, z.verbs.data()) != kNoRoom) ++n;
+        field_paint(out, CellField::Land, z.box, owner);
+        if (hermetic) {
+            field_paint(out, CellField::ZoneType, z.box, zone_type("hermetic"));
+            bl_mask_shell(out, z.box);
+        }
     }
     return n;
 }

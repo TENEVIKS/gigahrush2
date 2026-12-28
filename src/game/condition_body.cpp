@@ -34,10 +34,6 @@ bool on_live_layer(const BodyView& v, Entity who) {
     return v.liveLayer != nullptr && tr != nullptr && tr->layer == *v.liveLayer;
 }
 
-const FloorRooms* live_rooms(const BodyView& v, Entity who) {
-    return on_live_layer(v, who) ? v.reg->ctx().find<FloorRooms>() : nullptr;
-}
-
 std::int32_t medium_points(const World& w, const vec3& pos, const vec3& half, const vec3& eye,
                            CellType mat) {
     const GravityFrame gf = steer_frame_of(&w.gravity());
@@ -125,13 +121,14 @@ bool body_answer(const BodyView& v, const CondAtom& a, const CondWho& subject, I
             out = rec != kInvalidNpc && rec == a.arg ? 1 : 0;
             return true;
         }
-        case CondAtomKind::Room: {
-            const FloorRooms* fr = live_rooms(v, who);
-            if (fr == nullptr) return false;
-            const vec3 pos = v.reg->get<const Transform>(who).pos;
-            const RoomId room =
-                room_at(*fr, cell_of_metres(pos.x), cell_of_metres(pos.y), cell_of_metres(pos.z));
-            out = room != kNoRoom && (fr->room_tags(room) >> a.arg & 1u) != 0 ? 1 : 0;
+        case CondAtomKind::Zone: {
+            if (v.stack == nullptr || !on_live_layer(v, who)) return false;
+            const Transform& tr = v.reg->get<const Transform>(who);
+            if (!v.stack->valid(tr.layer)) return false;
+            const std::uint8_t here = v.stack->layer(tr.layer).cell(
+                CellField::ZoneType, cell_of_metres(tr.pos.x), cell_of_metres(tr.pos.y),
+                cell_of_metres(tr.pos.z));
+            out = here == a.arg + 1u ? 1 : 0;
             return true;
         }
         case CondAtomKind::Anomaly: {

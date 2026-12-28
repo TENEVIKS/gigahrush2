@@ -12,8 +12,8 @@ class World;
 
 namespace giga::game {
 
-std::uint16_t floor_room_owner(unsigned seed, int number, std::uint32_t roomIdx,
-                               std::uint16_t tags);
+// жребий хозяина места по смеси фракций этажа: 0 — ничья, k — строка factions.csv + 1
+std::uint8_t floor_owner_lot(unsigned seed, int number, std::uint32_t key);
 
 struct FloorRooms;
 struct FloorPlaceCtx {

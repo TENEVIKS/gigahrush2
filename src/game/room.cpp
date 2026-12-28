@@ -6,9 +6,9 @@ namespace giga::game {
 
 void rooms_reset(FloorRooms& fr) {
     fr.features.clear();
-    fr.records.clear();
     fr.boxes.clear();
     fr.masked.clear();
+    fr.paints.clear();
     fr.declaredArchetypes.clear();
     // слот 0: нулевой профиль декларации
     fr.declaredArchetypes.push_back({});
@@ -19,7 +19,6 @@ void rooms_reset(FloorRooms& fr) {
 }
 
 RoomId room_declare(FloorRooms& fr, const RoomBox* boxes, int boxCount,
-                    std::uint16_t tags, std::uint16_t owner,
                     const std::int16_t* declared) {
     if (boxes == nullptr || boxCount <= 0) {
         ++fr.refused;
@@ -41,7 +40,6 @@ RoomId room_declare(FloorRooms& fr, const RoomBox* boxes, int boxCount,
     if (fr.declaredArchetypes.empty()) fr.declaredArchetypes.push_back({});
 
     RoomFeature feat{};
-    feat.tags = tags;
     feat.boxFirst = static_cast<std::uint32_t>(fr.boxes.size());
     feat.boxCount = static_cast<std::uint16_t>(boxCount);
 
@@ -77,15 +75,7 @@ RoomId room_declare(FloorRooms& fr, const RoomBox* boxes, int boxCount,
     }
     fr.boxes.insert(fr.boxes.end(), boxes, boxes + boxCount);
     fr.features.push_back(feat);
-    RoomRecord rec{};
-    rec.owner = owner;
-    fr.records.push_back(rec);
     return id;
-}
-
-RoomId room_at(const FloorRooms& fr, int x, int y, int z) {
-    if (fr.roomAt.empty()) return kNoRoom;
-    return fr.roomAt[macro_index(wrap_macro(x), wrap_macro(y), wrap_macro(z))];
 }
 
 }

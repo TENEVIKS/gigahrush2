@@ -22,6 +22,9 @@ namespace giga::game {
 
 namespace {
 
+// признак плана модуля: комната — гермозона
+inline constexpr std::uint16_t kPlanHermetic = 1u;
+
 struct PadicMats {
     CellType alcohol;
     CellType asbestos_slate;
@@ -1145,8 +1148,8 @@ void pd_room_plan(const Plan& p, Visit&& visit) {
     declared[kRoleStash][kVerbStore] = 10;
 
     std::uint16_t tags[kRoleCount] = {};
-    tags[kRoleAirlock] = kRoomTagHermetic;
-    tags[kRoleLiqPost] = kRoomTagHermetic;
+    tags[kRoleAirlock] = kPlanHermetic;
+    tags[kRoleLiqPost] = kPlanHermetic;
 
     auto is_hermetic_cand = [&](std::size_t ri, int storeyB) -> bool {
         if (is_room_excluded_at(p, ri, storeyB)) return false;
@@ -1299,7 +1302,7 @@ void pd_room_plan(const Plan& p, Visit&& visit) {
             const std::uint16_t tag = tags[role];
             // Гермобокс строго по внутреннему воздуху (sz=2), чтобы щит покрыл плиту потолка b+2.
             const std::uint8_t boxSz =
-                (tag & kRoomTagHermetic) != 0u ? 2u : static_cast<std::uint8_t>(kStorey);
+                (tag & kPlanHermetic) != 0u ? 2u : static_cast<std::uint8_t>(kStorey);
             const RoomBox box{w8(pr.r.x0 + 1), w8(pr.r.y0 + 1),
                               static_cast<std::uint8_t>(b),
                               static_cast<std::uint8_t>(sx),
@@ -1501,9 +1504,15 @@ std::uint32_t padic_rooms(int number, std::uint32_t seed, FloorRooms& out) {
     build_plan(p, seed, number);
     std::uint32_t n = 0;
     pd_room_plan(p, [&](const RoomBox& box, std::uint16_t tags, const std::int16_t* decl) {
-        const std::uint16_t owner = floor_room_owner(seed, number, n, tags);
-        if (room_declare(out, &box, 1, tags, owner, decl) != kNoRoom) ++n;
-        if ((tags & kRoomTagHermetic) != 0u) pd_mask_shell(out, box);
+        const bool hermetic = (tags & kPlanHermetic) != 0u;
+        const std::uint8_t owner =
+            hermetic ? std::uint8_t{0} : floor_owner_lot(seed, number, n);
+        if (room_declare(out, &box, 1, decl) != kNoRoom) ++n;
+        field_paint(out, CellField::Land, box, owner);
+        if (hermetic) {
+            field_paint(out, CellField::ZoneType, box, zone_type("hermetic"));
+            pd_mask_shell(out, box);
+        }
     });
     return n;
 }

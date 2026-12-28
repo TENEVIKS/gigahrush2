@@ -9,6 +9,8 @@
 #include "game/condition_table.h"
 #include "game/object_ref.h"
 #include "game/verb_table.h"
+#include "game/zone_type_table.h"
+#include "world/cell_field.h"
 #include "world/macro_grid.h"
 #include "world/types.h"
 
@@ -36,8 +38,6 @@ struct Doorway {
     bool shown = false;
 };
 
-inline constexpr std::uint16_t kRoomTagHermetic = 1u << 0;
-
 struct RoomBox {
     // origin, wrapped
     std::uint8_t x = 0, y = 0, z = 0;
@@ -49,25 +49,25 @@ struct RoomFeature {
     // композиция: боксы в общем пуле FloorRooms
     std::uint32_t boxFirst = 0;
     std::uint16_t boxCount = 0;
-    // маска kRoomTag*
-    std::uint16_t tags = 0;
     // индекс профиля в FloorRooms::declaredArchetypes
     std::uint8_t declaredArchetype = 0;
 };
 
-struct RoomRecord {
-    std::uint16_t owner = 0;
+struct FieldPaint {
+    RoomBox box;
+    CellField field = CellField::ZoneType;
+    std::uint8_t value = 0;
 };
 
 struct FloorRooms {
     // неизменяемые фичи этажа; RoomId = индекс + 1
     std::vector<RoomFeature> features;
-    std::vector<RoomRecord> records;
     std::vector<RoomBox> boxes;
     std::vector<std::array<std::int16_t, kVerbCount>> declaredArchetypes;
     // kMacroDim^3, u16; пуст до rooms_reset
     std::vector<RoomId> roomAt;
     std::vector<std::uint32_t> masked;
+    std::vector<FieldPaint> paints;
     // Клетки, объявленные дважды. Гейт: 0. Первый объявивший владеет клеткой
     // (детерминизм); второй считается вслух, а не молчит.
     std::uint32_t overlapCells = 0;
@@ -77,12 +77,6 @@ struct FloorRooms {
     [[nodiscard]] std::size_t size() const noexcept { return features.size(); }
     [[nodiscard]] bool empty() const noexcept { return features.empty(); }
 
-    [[nodiscard]] std::uint16_t room_tags(RoomId id) const noexcept {
-        return (id != kNoRoom && id <= features.size()) ? features[id - 1].tags : 0u;
-    }
-    [[nodiscard]] std::uint16_t room_owner(RoomId id) const noexcept {
-        return (id != kNoRoom && id <= records.size()) ? records[id - 1].owner : 0u;
-    }
     [[nodiscard]] std::span<const RoomBox> room_boxes(RoomId id) const noexcept {
         if (id == kNoRoom || id > features.size()) return {};
         const auto& f = features[id - 1];
@@ -107,11 +101,13 @@ inline void mask_declare(FloorRooms& fr, int x, int y, int z) {
         static_cast<std::uint32_t>(macro_index(wrap_macro(x), wrap_macro(y), wrap_macro(z))));
 }
 
-RoomId room_declare(FloorRooms& fr, const RoomBox* boxes, int boxCount,
-                    std::uint16_t tags, std::uint16_t owner,
-                    const std::int16_t* declared = nullptr);
+// покрасить поле: клетки коробки получают число; поля кладёт подъём этажа, красит последний сказавший
+inline void field_paint(FloorRooms& fr, CellField field, const RoomBox& box, std::uint8_t value) {
+    fr.paints.push_back(FieldPaint{box, field, value});
+}
 
-RoomId room_at(const FloorRooms& fr, int x, int y, int z);
+RoomId room_declare(FloorRooms& fr, const RoomBox* boxes, int boxCount,
+                    const std::int16_t* declared = nullptr);
 
 
 enum class SpawnWho : std::uint8_t {
@@ -184,7 +180,7 @@ inline bool spawn_point(SpawnPoints& pts, Place at, SpawnWho who,
 #include "core/row_law.h"
 
 GIGA_ROW_BYTES(giga::game::RoomBox, 6);
-GIGA_ROW_BYTES(giga::game::RoomFeature, 12);
-GIGA_ROW_BYTES(giga::game::RoomRecord, 2);
+GIGA_ROW_BYTES(giga::game::RoomFeature, 8);
+GIGA_ROW_BYTES(giga::game::FieldPaint, 8);
 GIGA_ROW_BYTES(giga::game::SpawnPoint, 8);
 

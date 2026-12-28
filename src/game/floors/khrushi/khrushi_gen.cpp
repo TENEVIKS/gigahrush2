@@ -17,6 +17,9 @@ namespace giga::game {
 
 namespace {
 
+// признак плана модуля: комната — гермозона
+inline constexpr std::uint16_t kPlanHermetic = 1u;
+
 struct KhrushiMats {
     CellType alcohol;
     CellType asbestos_slate;
@@ -1673,7 +1676,7 @@ void kh_room_plan(int number, std::uint32_t seed, Visit&& visit) {
                         const bool isShelter =
                             (s == 0 && fr.role == kFlatPantry);
                         const std::uint16_t tags =
-                            isShelter ? kRoomTagHermetic : 0u;
+                            isShelter ? kPlanHermetic : 0u;
                         visit(box, tags,
                               isShelter ? declShelter : declared[fr.role]);
                     }
@@ -1767,9 +1770,15 @@ std::uint32_t khrushi_rooms(int number, std::uint32_t seed, FloorRooms& out) {
     std::uint32_t n = 0;
     kh_room_plan(number, seed,
                  [&](const RoomBox& box, std::uint16_t tags, const std::int16_t* decl) {
-                     const std::uint16_t owner = floor_room_owner(seed, number, n, tags);
-                     if (room_declare(out, &box, 1, tags, owner, decl) != kNoRoom) ++n;
-                     if ((tags & kRoomTagHermetic) != 0u) kh_mask_shell(out, box);
+                     const bool hermetic = (tags & kPlanHermetic) != 0u;
+                     const std::uint8_t owner =
+                         hermetic ? std::uint8_t{0} : floor_owner_lot(seed, number, n);
+                     if (room_declare(out, &box, 1, decl) != kNoRoom) ++n;
+                     field_paint(out, CellField::Land, box, owner);
+                     if (hermetic) {
+                         field_paint(out, CellField::ZoneType, box, zone_type("hermetic"));
+                         kh_mask_shell(out, box);
+                     }
                  });
     return n;
 }

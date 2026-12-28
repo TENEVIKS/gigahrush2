@@ -118,8 +118,7 @@ Entity emplace_mob(Registry& reg, LayerId layer, MobKind kind,
 
 }
 
-EmbodyCensus embody_points(Registry& reg, NpcPool* pool, const FloorRooms* rooms,
-                           const World& world, LayerId layer,
+EmbodyCensus embody_points(Registry& reg, NpcPool* pool, const World& world, LayerId layer,
                            const SpawnPoints& pts, std::uint32_t first,
                            std::uint32_t last, const EmbodyOrder& order,
                            std::uint64_t tick, std::vector<Entity>& bodies) {
@@ -172,9 +171,7 @@ EmbodyCensus embody_points(Registry& reg, NpcPool* pool, const FloorRooms* rooms
             if (pts.at[i].who != SpawnWho::Resident) continue;
             int c[3];
             place_cell_xyz(pts.at[i].at, c);
-            std::size_t owner =
-                rooms != nullptr ? rooms->room_owner(room_at(*rooms, c[0], c[1], c[2]))
-                                 : 0u;
+            std::size_t owner = world.cell(CellField::Land, c[0], c[1], c[2]);
             if (owner > kSocietyCount) owner = 0;
             land[owner].push_back(i);
             land[kAnyLand].push_back(i);

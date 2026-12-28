@@ -28,7 +28,7 @@ inline constexpr std::array<CondDef, kCondCount> kCondTable = {{
     CondDef{{CondAtom{CondAtomKind::Worn, CondRole::Self, false, 0, 1, ObjectRef{ObjectKind::Row, RowTable::Items, 0, 33u}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // wearing_liquidator_armor: на теле надета броня ликвидатора
     CondDef{{CondAtom{CondAtomKind::Medium, CondRole::Self, false, 18, 1, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // in_toxic_gas: хотя бы одна из трёх выборок тела в удушливом газе
     CondDef{{CondAtom{CondAtomKind::Medium, CondRole::Self, false, 24, 1, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // in_smoke: хотя бы одна из трёх выборок тела в дыму
-    CondDef{{CondAtom{CondAtomKind::Room, CondRole::Self, false, 0, 1, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // in_hermetic: тело находится в гермозоне
+    CondDef{{CondAtom{CondAtomKind::Zone, CondRole::Self, false, 0, 1, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // in_hermetic: тело находится в гермозоне
     CondDef{{CondAtom{CondAtomKind::Anomaly, CondRole::Self, false, 32, 1, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // samosbor_active: на этаже идёт вызываемая аномалия (самосбор)
     CondDef{{CondAtom{CondAtomKind::Attr, CondRole::Self, false, 5, 2, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // enduring_2: выносливость не ниже 2
     CondDef{{CondAtom{CondAtomKind::Attr, CondRole::Self, false, 6, 2, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // vital_2: живучесть не ниже 2
@@ -48,7 +48,7 @@ inline constexpr std::array<CondDef, kCondCount> kCondTable = {{
     CondDef{{CondAtom{CondAtomKind::Worn, CondRole::Self, false, 0, 1, ObjectRef{ObjectKind::Row, RowTable::Items, 0, 30u}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // wearing_cultist_robe: на теле надета ряса культиста
     CondDef{{CondAtom{CondAtomKind::Worn, CondRole::Self, false, 0, 1, ObjectRef{ObjectKind::Row, RowTable::Items, 0, 31u}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // wearing_heavy_armor: на теле надета тяжёлая штурмовая броня
     CondDef{{CondAtom{CondAtomKind::Attr, CondRole::Self, false, 3, 2, ObjectRef{}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // cha_2: харизма не ниже 2
-    CondDef{{CondAtom{CondAtomKind::Room, CondRole::Self, false, 0, 1, ObjectRef{}}, CondAtom{CondAtomKind::Anomaly, CondRole::Self, false, 32, 1, ObjectRef{}}, CondAtom{}, CondAtom{}}},  // in_hermetic_samosbor: тело в гермозоне во время вызываемой аномалии (самосбора)
+    CondDef{{CondAtom{CondAtomKind::Zone, CondRole::Self, false, 0, 1, ObjectRef{}}, CondAtom{CondAtomKind::Anomaly, CondRole::Self, false, 32, 1, ObjectRef{}}, CondAtom{}, CondAtom{}}},  // in_hermetic_samosbor: тело в гермозоне во время вызываемой аномалии (самосбора)
     CondDef{{CondAtom{CondAtomKind::Worn, CondRole::Self, false, 0, 1, ObjectRef{ObjectKind::Row, RowTable::Items, 0, 37u}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // holding_axe: в руках пожарный топор
     CondDef{{CondAtom{CondAtomKind::Worn, CondRole::Self, false, 0, 1, ObjectRef{ObjectKind::Row, RowTable::Items, 0, 214u}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // holding_liquidator_axe: в руках тяжёлый топор аварийной группы
     CondDef{{CondAtom{CondAtomKind::Worn, CondRole::Self, false, 0, 1, ObjectRef{ObjectKind::Row, RowTable::Items, 0, 481u}}, CondAtom{}, CondAtom{}, CondAtom{}}},  // wearing_seam_heart_clamp: на теле Сердечный Зажим Шва — Дар Шва

@@ -312,13 +312,13 @@ Entity padic_hang(Registry& reg, const World& world, LayerId layer, int supCx, i
                     padic_orient_on_face(anchor_face_pack(axis, -dir), yaw));
 }
 
-bool pd_door_touches_hermetic(const FloorRooms& rooms, const Doorway& dw, int upAxis) {
-    if (rooms.roomAt.empty() || dw.axis == upAxis) return false;
+bool pd_door_touches_hermetic(const World& world, const Doorway& dw, int upAxis) {
+    if (dw.axis == upAxis) return false;
     for (int side : {-1, +1}) {
         int c[3] = {dw.cx, dw.cy, dw.cz};
         c[dw.axis] = wrap_macro(c[dw.axis] + side);
-        const RoomId rid = rooms.roomAt[pd_ci(c[0], c[1], c[2])];
-        if ((rooms.room_tags(rid) & kRoomTagHermetic) != 0u) return true;
+        if (world.cell(CellField::ZoneType, c[0], c[1], c[2]) == zone_type("hermetic"))
+            return true;
     }
     return false;
 }
@@ -386,7 +386,7 @@ std::uint32_t pd_place_door_switches(const FloorPlaceCtx& ctx,
         if (dw.leaf.empty()) continue;
         // 42 яруса дают ~14.8k проёмов (~29.6k кнопок к потолку 65536 записей): ставим на z=3 и все гермопосты.
         const bool equip = dw.cz == static_cast<std::uint8_t>(kPadicGroundCoord) ||
-                           pd_door_touches_hermetic(ctx.rooms, dw, gf.axis);
+                           pd_door_touches_hermetic(ctx.world, dw, gf.axis);
         if (!equip) continue;
         for (int side : {+1, -1}) {
             if (pd_put_door_switch(ctx.reg, ctx.world, ctx.layer, gf, doorGuard,
@@ -860,7 +860,8 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
         if (bx.sx == 6u && bx.sy == 2u && ctx.rooms.room_declared(id)[kVerbSocial] == 2)
             continue;
         const auto decl = ctx.rooms.room_declared(id);
-        const bool hermetic = (ctx.rooms.room_tags(id) & kRoomTagHermetic) != 0u;
+        const bool hermetic =
+            ctx.world.cell(CellField::ZoneType, bx.x, bx.y, bx.z) == zone_type("hermetic");
         const std::uint32_t lh = hash_u32(ctx.seed ^ 0x4C414D50u ^
                       (static_cast<std::uint32_t>(i + 1) * 0x9E3779B9u));
         const std::uint32_t mod = hermetic

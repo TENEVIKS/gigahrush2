@@ -1,4 +1,5 @@
 #pragma once
+#include "world/cell_field.h"
 #include "world/field.h"
 #include "world/field_names.h"
 #include "world/gravity.h"
@@ -131,6 +132,22 @@ public:
         sync_fields();
         return ref;
     }
+    std::uint8_t cell(CellField f, int x, int y, int z) const {
+        const std::size_t i = static_cast<std::size_t>(f);
+        const Field<std::uint8_t>* field =
+            slots_.fieldsCount == fields_.count()
+                ? slots_.cell[i]
+                : fields_.find<std::uint8_t>(kCellFieldNames[i]);
+        return field != nullptr ? field->at(x, y, z) : std::uint8_t{0};
+    }
+    Field<std::uint8_t>& cell_field_mut(CellField f) {
+        const std::size_t i = static_cast<std::size_t>(f);
+        if (slots_.fieldsCount != fields_.count()) sync_fields();
+        if (slots_.cell[i]) return *slots_.cell[i];
+        Field<std::uint8_t>& ref = fields_.get_or_create<std::uint8_t>(kCellFieldNames[i]);
+        sync_fields();
+        return ref;
+    }
     bool has_any_medium_field() {
         if (slots_.fieldsCount != fields_.count()) sync_fields();
         return slots_.medLevel || slots_.medMobile || slots_.medHarm;
@@ -145,6 +162,7 @@ private:
         Field<std::uint8_t>* medMobile = nullptr;
         Field<std::uint32_t>* medHarm = nullptr;
         Field<std::uint8_t>* anomaly = nullptr;
+        Field<std::uint8_t>* cell[kCellFieldCount] = {};
     };
 
     void invalidate_slots() {
@@ -155,6 +173,7 @@ private:
         slots_.medMobile = nullptr;
         slots_.medHarm = nullptr;
         slots_.anomaly = nullptr;
+        for (Field<std::uint8_t>*& c : slots_.cell) c = nullptr;
     }
     void sync_subfields() {
         slots_.subMat = subfields_.find<CellType>(kSubMaterialName);
@@ -165,6 +184,8 @@ private:
         slots_.medMobile = fields_.find<std::uint8_t>(kMediumMobileField);
         slots_.medHarm = fields_.find<std::uint32_t>(kMediumHarmField);
         slots_.anomaly = fields_.find<std::uint8_t>(kAnomalyField);
+        for (std::size_t i = 0; i < kCellFieldCount; ++i)
+            slots_.cell[i] = fields_.find<std::uint8_t>(kCellFieldNames[i]);
         slots_.fieldsCount = fields_.count();
     }
 

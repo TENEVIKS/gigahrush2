@@ -16,7 +16,7 @@ enum class CondAtomKind : std::uint8_t {
     Perk,
     Worn,
     Faction,
-    Room,
+    Zone,
     Anomaly,
     Medium,
     Light,

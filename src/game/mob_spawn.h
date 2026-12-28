@@ -51,8 +51,7 @@ struct EmbodyCensus {
     bool seatedPlaced = false;
 };
 
-EmbodyCensus embody_points(Registry& reg, NpcPool* pool, const FloorRooms* rooms,
-                           const World& world, LayerId layer,
+EmbodyCensus embody_points(Registry& reg, NpcPool* pool, const World& world, LayerId layer,
                            const SpawnPoints& pts, std::uint32_t first,
                            std::uint32_t last, const EmbodyOrder& order,
                            std::uint64_t tick, std::vector<Entity>& bodies);

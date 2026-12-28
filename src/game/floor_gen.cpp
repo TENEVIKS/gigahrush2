@@ -121,6 +121,18 @@ void stamp_protection(World& world, const FloorRooms& rooms) {
                  kFastHubsPerFloor);
 }
 
+void stamp_paints(World& world, const FloorRooms& rooms) {
+    for (std::size_t f = 0; f < kCellFieldCount; ++f)
+        world.cell_field_mut(static_cast<CellField>(f)).fill(0);
+    for (const FieldPaint& p : rooms.paints) {
+        Field<std::uint8_t>& field = world.cell_field_mut(p.field);
+        for (int dz = 0; dz < p.box.sz; ++dz)
+            for (int dy = 0; dy < p.box.sy; ++dy)
+                for (int dx = 0; dx < p.box.sx; ++dx)
+                    field.at(p.box.x + dx, p.box.y + dy, p.box.z + dz) = p.value;
+    }
+}
+
 static void stamp_lift_pillars(World& world, FloorKind kind) {
     const GravityFrame frame = steer_frame_of(&world.gravity());
     MacroGrid& g = world.grid();

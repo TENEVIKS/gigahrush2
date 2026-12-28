@@ -35,6 +35,7 @@ void rooms_build(FloorRooms& rooms, SpawnPoints& points, const World& world,
                  int number, FloorKind kind, unsigned seed);
 
 void stamp_protection(World& world, const FloorRooms& rooms);
+void stamp_paints(World& world, const FloorRooms& rooms);
 
 struct Doors;
 void floor_declare_doors(Doors& doors, int number, FloorKind kind,

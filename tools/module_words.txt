@@ -118,7 +118,7 @@ attach_crate                 # padic
 
 # --- game/floor_seam.h
 FloorPlaceCtx                # blame,khrushi,padic
-floor_room_owner             # khrushi,padic
+floor_owner_lot              # blame,khrushi,padic
 
 # --- game/guide.h
 SteerFail                    # мозг: beast,resident
@@ -186,7 +186,7 @@ RoomId                       # khrushi,padic · мозг: beast,resident
 SpawnPoints                  # hub_zero,khrushi
 SpawnWho                     # hub_zero,khrushi
 kNoRoom                      # blame,khrushi,padic · мозг: beast,resident
-kRoomTagHermetic             # blame,khrushi,padic
+field_paint                  # blame,khrushi,padic
 mask_declare                 # blame,khrushi,padic
 room_declare                 # blame,khrushi,padic
 spawn_cond                   # hub_zero
@@ -209,6 +209,10 @@ VerbId                       # мозг: resident
 kVerbHeal                    # мозг: resident
 kVerbNone                    # мозг: resident
 
+
 # --- game/weapon_table.h
 MeleeDef                     # мозг: resident
 melee_for_item               # мозг: resident
+
+# --- game/zone_type_table.h
+zone_type                    # blame,khrushi,padic

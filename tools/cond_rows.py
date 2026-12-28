@@ -25,7 +25,7 @@ RPG_H = os.path.join(REPO, "src", "game", "rpg.h")
 PERKS_CSV = os.path.join(REPO, "data", "perks.csv")
 VERBS_CSV = os.path.join(REPO, "data", "verbs.csv")
 FACTIONS_CSV = os.path.join(REPO, "data", "factions.csv")
-ROOM_H = os.path.join(REPO, "src", "game", "room.h")
+ZONE_TYPES_CSV = os.path.join(REPO, "data", "zone_types.csv")
 OBJECT_REF_H = os.path.join(REPO, "src", "game", "object_ref.h")
 ANOMALIES_CSV = os.path.join(REPO, "data", "anomalies.csv")
 ANOMALY_MODES = ("called", "permanent")
@@ -120,8 +120,8 @@ def load():
     verb_id = {(r["id"] or "").strip(): i for i, r in enumerate(verb_rows)}
     with open(FACTIONS_CSV, encoding="utf-8", newline="") as fh:
         factions = {(r["id"] or "").strip(): i for i, r in enumerate(csv.DictReader(fh))}
-    room_tags = {m.group(1).lower(): int(m.group(2)) for m in re.finditer(
-        r"kRoomTag(\w+)\s*=\s*1u\s*<<\s*(\d+)", open(ROOM_H, encoding="utf-8").read())}
+    with open(ZONE_TYPES_CSV, encoding="utf-8", newline="") as fh:
+        zone_types = {(r["id"] or "").strip(): i for i, r in enumerate(csv.DictReader(fh))}
     with open(ANOMALIES_CSV, encoding="utf-8", newline="") as fh:
         phases = {(r["id"] or "").strip(): i for i, r in enumerate(csv.DictReader(fh))}
     if len(phases) > ANOMALY_MODE_BASE or set(phases) & set(ANOMALY_MODES):
@@ -132,8 +132,8 @@ def load():
     materials = {r["name"].strip(): int(r["id"]) for r in mat_rows.load()}
     with open(PERSONAS_CSV, encoding="utf-8", newline="") as fh:
         personas = {(r["id"] or "").strip(): i for i, r in enumerate(csv.DictReader(fh))}
-    if not room_tags or not phases or not factions:
-        raise CondError("room tags, anomalies or factions not found in the sources")
+    if not zone_types or not phases or not factions:
+        raise CondError("zone types, anomalies or factions not found in the sources")
 
     with open(CSV_PATH, encoding="utf-8", newline="") as fh:
         reader = csv.DictReader(fh)
@@ -215,7 +215,7 @@ def load():
                     raise CondError("%s: atom kind %r has no object rule in the generator"
                                     % (cid, kind))
                 names, n_lo, n_hi, what = rule(item_id, perk_id, verb_id,
-                                               factions, room_tags, phases, materials,
+                                               factions, zone_types, phases, materials,
                                                personas)
                 if names is None:
                     if obj:
@@ -268,7 +268,7 @@ NAMED = {
     "perk": lambda it, pk, vb, fa, rt, ph, mt, pe: (pk, 1, 1, "an id in data/perks.csv"),
     "worn": lambda it, pk, vb, fa, rt, ph, mt, pe: (it, 1, 3, "an id in data/items.csv"),
     "faction": lambda it, pk, vb, fa, rt, ph, mt, pe: (fa, 1, 1, "a row of factions.csv"),
-    "room": lambda it, pk, vb, fa, rt, ph, mt, pe: (rt, 1, 1, "a kRoomTag of room.h"),
+    "zone": lambda it, pk, vb, fa, zt, ph, mt, pe: (zt, 1, 1, "an id in data/zone_types.csv"),
     "anomaly": lambda it, pk, vb, fa, rt, ph, mt, pe: (
         ph, 1, 1, "an id in data/anomalies.csv or a mode (called, permanent)"),
     "medium": lambda it, pk, vb, fa, rt, ph, mt, pe: (

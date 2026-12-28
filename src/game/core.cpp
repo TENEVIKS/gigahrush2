@@ -878,8 +878,8 @@ void step_world_clock(Core& c) {
     t.chron.plan_step(now);
     if (!towerStep) return;
     t.sim.step_world(t.pool, t.passport.tick, t.params, input_record(c.floor));
-    c.streamer.embody_arrivals(c.floor.stack, t.registry, c.floor.reg, t.pool,
-                               c.floor.rooms, c.floor.number, now);
+    c.streamer.embody_arrivals(c.floor.stack, t.registry, c.floor.reg, t.pool, c.floor.number,
+                               now);
 }
 
 void step_surface_debt(Core& c) {

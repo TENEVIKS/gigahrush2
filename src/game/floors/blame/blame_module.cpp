@@ -1014,11 +1014,11 @@ std::uint32_t bl_dress_props_and_lights(const FloorPlaceCtx& ctx) {
 
     for (std::size_t ri = 0u; ri < ctx.rooms.size(); ++ri) {
         const RoomId id = static_cast<RoomId>(ri + 1u);
-        const bool isHermetic =
-            (ctx.rooms.room_tags(id) & kRoomTagHermetic) != 0u;
         const auto rboxes = ctx.rooms.room_boxes(id);
         if (rboxes.empty()) continue;
         const RoomBox& bx = rboxes[0];
+        const bool isHermetic =
+            ctx.world.cell(CellField::ZoneType, bx.x, bx.y, bx.z) == zone_type("hermetic");
         if (bx.sx < 3 || bx.sy < 3 || bx.sz < 2) continue;
 
         if (isHermetic) {

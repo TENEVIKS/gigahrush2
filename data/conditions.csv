@@ -12,7 +12,7 @@ wearing_gasmask,worn:self:ip4_gasmask:1,на теле надет противо�
 wearing_liquidator_armor,worn:self:armor_liquidator:1,на теле надета броня ликвидатора
 in_toxic_gas,medium:self:toxic_gas:1,хотя бы одна из трёх выборок тела в удушливом газе
 in_smoke,medium:self:smoke:1,хотя бы одна из трёх выборок тела в дыму
-in_hermetic,room:self:hermetic:1,тело находится в гермозоне
+in_hermetic,zone:self:hermetic:1,тело находится в гермозоне
 samosbor_active,anomaly:self:called:1,на этаже идёт вызываемая аномалия (самосбор)
 enduring_2,attr:self:end:2,выносливость не ниже 2
 vital_2,attr:self:vit:2,живучесть не ниже 2
@@ -32,7 +32,7 @@ holding_soldering_iron,worn:self:soldering_iron:1,в руках паяльник
 wearing_cultist_robe,worn:self:armor_cultist:1,на теле надета ряса культиста
 wearing_heavy_armor,worn:self:armor_heavy:1,на теле надета тяжёлая штурмовая броня
 cha_2,attr:self:cha:2,харизма не ниже 2
-in_hermetic_samosbor,room:self:hermetic:1|anomaly:self:called:1,тело в гермозоне во время вызываемой аномалии (самосбора)
+in_hermetic_samosbor,zone:self:hermetic:1|anomaly:self:called:1,тело в гермозоне во время вызываемой аномалии (самосбора)
 holding_axe,worn:self:axe:1,в руках пожарный топор
 holding_liquidator_axe,worn:self:liquidator_axe:1,в руках тяжёлый топор аварийной группы
 wearing_seam_heart_clamp,worn:self:seam_heart_clamp:1,на теле Сердечный Зажим Шва — Дар Шва
