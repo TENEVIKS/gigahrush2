@@ -227,11 +227,13 @@ struct RebakeSection {
     }
 
     static void bake_zones(Self& s, int threads) {
-        if (!s.haveZones_ || cancelled(s)) return;
+        if (cancelled(s)) return;
         const auto t0 = Clock::now();
         bake_stand(s, threads);
         if (!s.zonesPending_.stand.built() || cancelled(s)) return;
-        bake_zone_nav(s.snapRooms_, s.zonesPending_, threads, &s.cancel_);
+        // прежние номера областей читает воркер: живую разбивку главный поток до свапа не пишет
+        bake_zone_nav(s.zonesPending_, s.zones_.part.built() ? &s.zones_.part : nullptr, threads,
+                      &s.cancel_);
         if (s.mode_ == Self::Mode::Cycle && !cancelled(s))
             std::fprintf(stderr,
                          "[rebake] floor %d gen %llu baked: zones %.0f ms @ %d threads "
@@ -264,7 +266,7 @@ struct RebakeSection {
     }
 
     static void swap_zones(Self& s) {
-        if (s.haveZones_) s.zones_ = std::move(s.zonesPending_);
+        s.zones_ = std::move(s.zonesPending_);
     }
 
     static void patch_zones(Self& s, const std::uint32_t* cells, std::size_t n, bool) {
@@ -382,8 +384,7 @@ void RebakeScheduler::cancel() {
     if (running_) cancel_.store(true, std::memory_order_relaxed);
 }
 
-void RebakeScheduler::start_fresh(const World& world, int floorNumber,
-                                  const FloorRooms* rooms, GravityRegime gravity) {
+void RebakeScheduler::start_fresh(const World& world, int floorNumber, GravityRegime gravity) {
     const auto tJoin = Clock::now();
     cancel_.store(true, std::memory_order_relaxed);
     join_worker();
@@ -432,14 +433,7 @@ void RebakeScheduler::start_fresh(const World& world, int floorNumber,
     // живой граф освободить сразу: до свапа ready() == false и толпа стоит, а не ходит по чужому этажу
     forget_live_graph();
 
-    haveZones_ = rooms != nullptr && !rooms->roomAt.empty();
-    if (haveZones_) {
-        snapRooms_.roomAt = rooms->roomAt;
-        snapRooms_.features.assign(rooms->features.size(), RoomFeature{});
-        snapGravity_ = gravity;
-    } else {
-        snapRooms_ = FloorRooms{};
-    }
+    snapGravity_ = gravity;
     liveSubMat_ = world.cached_sub_material();
 
     for (float& ms : sectionMs_) ms = 0.0f;

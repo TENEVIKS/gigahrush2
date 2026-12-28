@@ -57,7 +57,6 @@ public:
     std::uint32_t light_table_baked_tag() const { return lightTableBakedTag_; }
 
     void start_fresh(const World& world, int floorNumber,
-                     const FloorRooms* rooms = nullptr,
                      GravityRegime gravity = GravityRegime::Zero);
 
     void cancel();
@@ -158,10 +157,7 @@ private:
     game::ZoneNav zones_;
     game::ZoneNav zonesPending_;
     const SubField<CellType>* liveSubMat_ = nullptr;
-    // только `roomAt` и `list.size()` — остальное бейку не нужно
-    FloorRooms snapRooms_;
     GravityRegime snapGravity_ = GravityRegime::Zero;
-    bool haveZones_ = false;
     bool live_ = false;
     std::unique_ptr<MacroGrid> shadowGrid_;
     std::unique_ptr<MacroGrid> builtShadow_;

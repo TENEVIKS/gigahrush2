@@ -515,32 +515,6 @@ void flood_toward(std::uint8_t* plane, std::vector<std::uint32_t>& q,
     }
 }
 
-void bake_zone_home(const FloorRooms& fr, const ZonePartition& part,
-                    const StandField& stand, ZoneFlow& out) {
-    out.home.clear();
-    if (!part.built() || !stand.built() ||
-        fr.roomAt.size() < kMacroCells || part.at.size() < kMacroCells)
-        return;
-    out.home.assign(kMacroCells, kZoneFlowNone);
-    std::vector<std::uint32_t> q, next;
-    q.reserve(1u << 16);
-    next.reserve(1u << 12);
-    const int W = kMacroDim;
-    for (std::size_t i = 0; i < kMacroCells; ++i) {
-        const RoomId z = part.at[i];
-        if (z == kNoRoom || fr.roomAt[i] != z) continue;
-        out.home[i] = kZoneFlowHome;
-        const int cz = static_cast<int>(i) / (W * W);
-        const int cy = (static_cast<int>(i) / W) % W;
-        const int cx = static_cast<int>(i) % W;
-        if (!hangs(stand, cx, cy, cz))
-            q.push_back(static_cast<std::uint32_t>(i));
-        else
-            next.push_back(static_cast<std::uint32_t>(i));
-    }
-    flood_toward(out.home.data(), q, next, part.at.data(), stand);
-}
-
 }
 
 static RoomId part_cell(const ZonePartition& part, int x, int y, int z) {
@@ -548,54 +522,106 @@ static RoomId part_cell(const ZonePartition& part, int x, int y, int z) {
     return part.at[macro_index(wrap_macro(x), wrap_macro(y), wrap_macro(z))];
 }
 
-static void bake_zone_partition(const FloorRooms& fr, const StandField& stand,
+// Область путей — связная компонента стояния внутри блока 16 м (8 клеток); блок — тот же, что у места этажа
+constexpr int kAreaBlockShift = 3;
+
+static void bake_zone_partition(const StandField& stand, const ZonePartition* prev,
                                 ZonePartition& out) {
     out = ZonePartition{};
-    if (!stand.built() || fr.roomAt.size() < kMacroCells ||
-        fr.empty() || fr.size() >= kZoneUnreachable)
-        return;
-    out.zones = static_cast<std::uint32_t>(fr.size());
+    if (!stand.built()) return;
     out.at.assign(kMacroCells, kNoRoom);
     RoomId* at = out.at.data();
 
+    std::vector<std::uint32_t> first;
     std::vector<std::uint32_t> q;
-    q.reserve(1u << 16);
-    // Семена тоже проходят касание: объявленная клетка посреди воздуха — не место, тело из неё упадёт
-    for (std::size_t i = 0; i < kMacroCells; ++i) {
-        const RoomId rid = fr.roomAt[i];
-        if (rid == kNoRoom || rid > out.zones) continue;
-        const int x = static_cast<int>(i % kMacroDim);
-        const int y = static_cast<int>((i / kMacroDim) % kMacroDim);
-        const int z = static_cast<int>(i / (kMacroDim * kMacroDim));
-        if (!stand.rest(x, y, z)) continue;
-        at[i] = rid;
-        q.push_back(static_cast<std::uint32_t>(i));
-    }
-    if (q.empty()) {
+    q.reserve(1u << 9);
+    const int blocks = kMacroDim >> kAreaBlockShift;
+    const int side = 1 << kAreaBlockShift;
+    std::uint32_t cells = 0;
+    for (int bz = 0; bz < blocks; ++bz)
+        for (int by = 0; by < blocks; ++by)
+            for (int bx = 0; bx < blocks; ++bx)
+                for (int lz = 0; lz < side; ++lz)
+                    for (int ly = 0; ly < side; ++ly)
+                        for (int lx = 0; lx < side; ++lx) {
+                            const int sx = (bx << kAreaBlockShift) + lx;
+                            const int sy = (by << kAreaBlockShift) + ly;
+                            const int sz = (bz << kAreaBlockShift) + lz;
+                            const std::size_t seed = macro_index(sx, sy, sz);
+                            if (at[seed] != kNoRoom || !stand.rest(sx, sy, sz)) continue;
+                            // номер u16: область сверх него карта не вместит — честнее не строить карту вовсе
+                            if (first.size() + 1u >= kZoneUnreachable) {
+                                out = ZonePartition{};
+                                return;
+                            }
+                            first.push_back(static_cast<std::uint32_t>(seed));
+                            const RoomId tmp = static_cast<RoomId>(first.size());
+                            at[seed] = tmp;
+                            q.clear();
+                            q.push_back(static_cast<std::uint32_t>(seed));
+                            for (std::size_t head = 0; head < q.size(); ++head) {
+                                const std::uint32_t c = q[head];
+                                const int cx = static_cast<int>(c % kMacroDim);
+                                const int cy = static_cast<int>((c / kMacroDim) % kMacroDim);
+                                const int cz = static_cast<int>(c / (kMacroDim * kMacroDim));
+                                for (int d = 0; d < 6; ++d) {
+                                    const int nx = wrap_macro(cx + nav::kNavDir[d][0]);
+                                    const int ny = wrap_macro(cy + nav::kNavDir[d][1]);
+                                    const int nz = wrap_macro(cz + nav::kNavDir[d][2]);
+                                    if ((nx >> kAreaBlockShift) != bx || (ny >> kAreaBlockShift) != by ||
+                                        (nz >> kAreaBlockShift) != bz)
+                                        continue;
+                                    const std::size_t ni = macro_index(nx, ny, nz);
+                                    if (at[ni] != kNoRoom) continue;
+                                    if (!stand.window(cx, cy, cz, d).open) continue;
+                                    if (!stand.rest(nx, ny, nz)) continue;
+                                    at[ni] = tmp;
+                                    q.push_back(static_cast<std::uint32_t>(ni));
+                                }
+                            }
+                            cells += static_cast<std::uint32_t>(q.size());
+                        }
+    if (first.empty()) {
         out = ZonePartition{};
         return;
     }
 
-    const int W = kMacroDim;
-    for (std::size_t head = 0; head < q.size(); ++head) {
-        const std::uint32_t ci = q[head];
-        const int cz = static_cast<int>(ci) / (W * W);
-        const int cy = (static_cast<int>(ci) / W) % W;
-        const int cx = static_cast<int>(ci) % W;
-        const RoomId owner = at[ci];
-        for (int d = 0; d < 6; ++d) {
-            const int nx = wrap_macro(cx + nav::kNavDir[d][0]);
-            const int ny = wrap_macro(cy + nav::kNavDir[d][1]);
-            const int nz = wrap_macro(cz + nav::kNavDir[d][2]);
-            const std::size_t ni = macro_index(nx, ny, nz);
-            if (at[ni] != kNoRoom) continue;
-            if (!stand.window(cx, cy, cz, d).open) continue;
-            if (!stand.rest(nx, ny, nz)) continue;
-            at[ni] = owner;
-            q.push_back(static_cast<std::uint32_t>(ni));
+    // Номер держится за клетку-якорь прежней печи: иначе после пробоя стены ведение и память мозга укажут в чужую область
+    const std::size_t found = first.size();
+    std::vector<RoomId> idOf(found + 1u, kNoRoom);
+    std::vector<std::uint32_t> anchorOf(found + 1u, kNoAnchor);
+    std::vector<std::uint8_t> used(kZoneUnreachable, 0u);
+    if (prev != nullptr)
+        for (std::size_t k = 0; k < prev->anchor.size(); ++k) {
+            const std::uint32_t a = prev->anchor[k];
+            if (a == kNoAnchor) continue;
+            const RoomId tmp = at[a];
+            if (tmp == kNoRoom || idOf[tmp] != kNoRoom) continue;
+            idOf[tmp] = static_cast<RoomId>(k + 1u);
+            anchorOf[tmp] = a;
+            used[k + 1u] = 1u;
         }
+    std::uint32_t freeId = 1u;
+    std::uint32_t top = 0u;
+    for (std::size_t t = 1; t <= found; ++t) {
+        if (idOf[t] == kNoRoom) {
+            while (freeId < kZoneUnreachable && used[freeId] != 0u) ++freeId;
+            if (freeId >= kZoneUnreachable) {
+                out = ZonePartition{};
+                return;
+            }
+            idOf[t] = static_cast<RoomId>(freeId);
+            anchorOf[t] = first[t - 1u];
+            used[freeId] = 1u;
+        }
+        if (idOf[t] > top) top = idOf[t];
     }
-    out.cells = static_cast<std::uint32_t>(q.size());
+    out.zones = top;
+    out.cells = cells;
+    out.anchor.assign(top, kNoAnchor);
+    for (std::size_t t = 1; t <= found; ++t) out.anchor[idOf[t] - 1u] = anchorOf[t];
+    for (std::size_t i = 0; i < kMacroCells; ++i)
+        if (at[i] != kNoRoom) at[i] = idOf[at[i]];
 }
 
 static void bake_zone_graph(const ZonePartition& part, const StandField& stand, ZoneGraph& out) {
@@ -1118,7 +1144,7 @@ static float zone_span_m(const ZonePartition& part) {
     return static_cast<float>(std::cbrt(perZone) * static_cast<double>(kCellSize));
 }
 
-void bake_zone_nav(const FloorRooms& fr, ZoneNav& out, int threads,
+void bake_zone_nav(ZoneNav& out, const ZonePartition* prev, int threads,
                    const std::atomic<bool>* cancel) {
     const auto clear = [&]() {
         out.part = ZonePartition{};
@@ -1133,15 +1159,13 @@ void bake_zone_nav(const FloorRooms& fr, ZoneNav& out, int threads,
     };
     clear();
     const StandField& stand = out.stand;
-    bake_zone_partition(fr, stand, out.part);
+    bake_zone_partition(stand, prev, out.part);
     if (stop()) return;
     bake_zone_graph(out.part, stand, out.graph);
     if (stop()) return;
     bake_zone_dist(out.graph, out.dist, threads, cancel);
     if (stop()) return;
     bake_zone_flow(out.part, out.graph, stand, out.flow, cancel);
-    if (stop()) return;
-    bake_zone_home(fr, out.part, stand, out.flow);
     stop();
 }
 
@@ -1228,7 +1252,7 @@ std::uint8_t zone_walk_dir(const ZoneNav& zn, RoomId myZone, RoomId target,
     };
     const auto dir_at = [&](int x, int y, int z) {
         const std::size_t ci = macro_index(x, y, z);
-        return curZone == target ? zn.flow.home_at(ci) : zn.flow.at(slot, ci);
+        return curZone == target ? kZoneFlowHome : zn.flow.at(slot, ci);
     };
     if (!aim()) return kZoneFlowNone;
 

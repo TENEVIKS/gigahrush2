@@ -18,12 +18,15 @@ namespace game {
 
 inline constexpr std::uint16_t kZoneUnreachable = 0xFFFFu;
 
+inline constexpr std::uint32_t kNoAnchor = 0xFFFFFFFFu;
+
 struct ZonePartition {
-    // Z — столько же, сколько объявлено
     std::uint32_t zones = 0;
     // kMacroCells, u16; kNoRoom = толща
     std::vector<RoomId> at;
     std::uint32_t cells = 0;
+    // клетка-якорь номера области; kNoAnchor — номер свободен
+    std::vector<std::uint32_t> anchor;
 
     bool built() const { return zones != 0 && at.size() >= kMacroCells; }
 };
@@ -145,8 +148,6 @@ struct ZoneFlow {
     std::uint32_t planes = 0;
     // planes × kMacroCells
     std::vector<std::uint8_t> dir;
-    // kMacroCells или пусто = шага к комнате нет
-    std::vector<std::uint8_t> home;
 
     bool built() const {
         return planes != 0 &&
@@ -159,10 +160,7 @@ struct ZoneFlow {
         const std::size_t idx = static_cast<std::size_t>(slot) * kMacroCells + cell;
         return idx < dir.size() ? dir[idx] : kZoneFlowNone;
     }
-    std::uint8_t home_at(std::size_t cell) const {
-        return cell < home.size() ? home[cell] : kZoneFlowNone;
-    }
-    std::size_t bytes() const { return dir.size() + home.size(); }
+    std::size_t bytes() const { return dir.size(); }
 };
 
 struct ZoneNav {
@@ -183,7 +181,7 @@ struct ZoneNav {
     }
 };
 
-void bake_zone_nav(const FloorRooms& fr, ZoneNav& io, int threads = 0,
+void bake_zone_nav(ZoneNav& io, const ZonePartition* prev, int threads = 0,
                    const std::atomic<bool>* cancel = nullptr);
 
 std::uint8_t zone_walk_dir(const ZoneNav& zn, RoomId myZone, RoomId target,

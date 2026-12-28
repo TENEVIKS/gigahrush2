@@ -1007,7 +1007,7 @@ void floor_up_doors_nav(Core& c, LayerId layer, int floor, bool restored, bool l
     dress_lift_portals(f.reg, w, f.doors, layer, f.doorDirtyBuilt, !restored);
     f.nav.set_light_table(f.lights.table.lamps.data(), lamp_levels_of(f.lights.table),
                           f.lights.table.lamps.size(), f.lights.tableGen);
-    f.nav.start_fresh(w, floor, &f.rooms, w.gravity().regime);
+    f.nav.start_fresh(w, floor, w.gravity().regime);
     f.navWaitFresh = !lightAsync;
     std::fprintf(stderr, "[nav] bake begins: nav holds %.1f MiB\n",
                  static_cast<double>(f.nav.resident_bytes()) / (1024.0 * 1024.0));
