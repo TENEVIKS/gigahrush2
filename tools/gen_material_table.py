@@ -34,6 +34,8 @@ import math
 import os
 import sys
 
+import mat_rows
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAT_CSV = os.path.join(REPO, "data", "materials.csv")
 TEX_CSV = os.path.join(REPO, "data", "textures.csv")
@@ -57,8 +59,8 @@ FAM = {
 # Rec. 709 luminance, matching tools/measure_materials.py.
 LUM = (0.2126, 0.7152, 0.0722)
 
-# Phase is a LABEL for gameplay predicates (passability, buoyancy, breathing);
-# matter MOVEMENT never reads it — only flow/diffusion/density (CANON S16.2).
+# Фаза — выведенная метка для предикатов игры (mat_rows.phase_of); движение читает только
+# текучесть, диффузию и плотность.
 PHASE = {"solid": 0, "liquid": 1, "gas": 2}
 
 # DamageChannel ordinals from src/game/damage_channel.h (kept as raw u8 so
@@ -161,8 +163,7 @@ def main():
                 die("%s row %d (%s): blank %s — a catalog row is three maps"
                     % (TEX_CSV, k, t["id"], c))
 
-    with open(MAT_CSV, encoding="utf-8", newline="") as fh:
-        rows = list(csv.DictReader(fh))
+    rows = mat_rows.load()
     if not rows:
         die("no rows in %s" % MAT_CSV)
     with open(TRANS_CSV, encoding="utf-8", newline="") as fh:
@@ -215,7 +216,7 @@ def main():
             "density": fnum(r, "density_kg_m3", i, 0),
             "chip_mps": fnum(r, "chip_mps", i, 0.0, 1000.0),
             "emissive_e3": int(fnum(r, "emissive_e3", i, 0, 4000)),
-            "phase": r["phase"].strip(),
+            "phase": r["phase"],
             "flow": fnum(r, "flow", i, 0, 1),
             "diffusion": fnum(r, "diffusion", i, 0, 1),
             "light_transparent": int(fnum(r, "light_transparent", i, 0, 1)),
@@ -225,9 +226,9 @@ def main():
             "note": r["note"],
         })
         # η — затухание изгибной волны стены; у газа и жидкости изгиба нет
-        if (mats[-1]["loss_e3"] > 0) != (r["phase"].strip() == "solid"):
-            die("row %d (%s): loss_e3 > 0 exactly for phase=solid (a fluid has no "
-                "bending wave to damp)" % (i, r["name"]))
+        if (mats[-1]["loss_e3"] > 0) != (r["phase"] == "solid"):
+            die("row %d (%s): loss_e3 > 0 exactly for a standing or loose solid (a fluid "
+                "has no bending wave to damp)" % (i, r["name"]))
         dmgChTok = (r.get("dmg_channel") or "").strip().upper()
         if not dmgChTok:
             dmgCh = NO_CHANNEL
@@ -261,22 +262,8 @@ def main():
         mats[-1]["light_pass"] = 1 if (i == 0 or
                                        mats[-1]["emissive_e3"] != 0 or
                                        mats[-1]["light_transparent"]) else 0
-        # Label and parameters must not be able to disagree (CANON S16.2): the
-        # gameplay label promises behaviour the movement parameters deliver.
-        m = mats[-1]
-        if m["phase"] not in PHASE:
-            die("row %d (%s): unknown phase %r (solid/liquid/gas)"
-                % (i, r["name"], m["phase"]))
-        if i == 0 and m["phase"] != "gas":
-            die("row 0 (air) must be phase=gas — it IS the default medium")
-        if i == 0 and m["sight_att_e3"] != 0:
+        if i == 0 and mats[-1]["sight_att_e3"] != 0:
             die("row 0 (air) must have sight_att_e3=0")
-        if m["phase"] == "liquid" and m["flow"] <= 0.0:
-            die("row %d (%s): a liquid that cannot flow — label/params disagree"
-                % (i, r["name"]))
-        if m["phase"] == "gas" and m["diffusion"] <= 0.0:
-            die("row %d (%s): a gas that cannot diffuse — label/params disagree"
-                % (i, r["name"]))
     n = len(mats)
     names = [m["name"] for m in mats]
 

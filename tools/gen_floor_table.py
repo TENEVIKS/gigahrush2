@@ -34,6 +34,8 @@ import os
 import re
 import sys
 
+import mat_rows
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FLOORS_CSV = os.path.join(REPO, "data", "floors.csv")
 FLOORS_DIR = os.path.join(REPO, "src", "game", "floors")
@@ -41,7 +43,6 @@ KIND_H = os.path.join(REPO, "src", "game", "floor_kind.h")
 MODULES_H = os.path.join(REPO, "src", "game", "floor_modules.h")
 EXPECTED_COLS = ["number", "module", "start", "ride_ms", "door", "shaft",
                  "population", "mix", "tier", "mobs", "value", "age_lo", "age_hi", "ru", "note"]
-MATERIALS_CSV = os.path.join(REPO, "data", "materials.csv")
 FACTIONS_CSV = os.path.join(REPO, "data", "factions.csv")
 POOL_CAP = 1 << 20
 
@@ -92,8 +93,7 @@ def main():
     if not rows:
         die("data/floors.csv: ни одной строки")
 
-    with open(MATERIALS_CSV, encoding="utf-8", newline="") as f:
-        mats = [r for r in csv.DictReader(f) if r["phase"].strip() == "solid"]
+    mats = [r for r in mat_rows.load() if r["phase"] == "solid"]
     solids = {r["name"] for r in mats}
     fixed = {r["name"] for r in mats
              if float(r["flow"]) == 0.0 and float(r["diffusion"]) == 0.0}

@@ -35,6 +35,8 @@ import math
 import os
 import sys
 
+import mat_rows
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(REPO, "data", "prop_forms.csv")
 OUT_PATH = os.path.join(REPO, "src", "game", "prop_form_table.h")
@@ -73,11 +75,9 @@ def main():
     if not rows:
         die("no rows")
 
-    with open(os.path.join(os.path.dirname(CSV_PATH), "materials.csv"),
-              encoding="utf-8", newline="") as fh:
-        mat_rows = list(csv.DictReader(fh))
-    mat_id = {m["name"].strip(): int(m["id"]) for m in mat_rows}
-    mat_solid = {m["name"].strip(): m["phase"].strip() == "solid" for m in mat_rows}
+    mats = mat_rows.load()
+    mat_id = {m["name"].strip(): int(m["id"]) for m in mats}
+    mat_solid = {m["name"].strip(): m["phase"] == "solid" for m in mats}
     for r in rows:
         m = r["mat"].strip()
         if m not in mat_id:

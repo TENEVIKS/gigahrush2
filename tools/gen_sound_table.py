@@ -63,9 +63,10 @@ import os
 import re
 import sys
 
+import mat_rows
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(REPO, "data", "sounds.csv")
-MATERIALS_CSV = os.path.join(REPO, "data", "materials.csv")
 NOISE_H = os.path.join(REPO, "src", "game", "noise.h")
 SOUND_DIR = os.path.join(REPO, "data", "sounds")
 OUT_PATH = os.path.join(REPO, "src", "game", "sound_table.h")
@@ -233,8 +234,7 @@ def main():
     take_max = max(1, max(len(o[8]) for o in out))
     row_of = {o[0]: o for o in out}
 
-    with open(MATERIALS_CSV, encoding="utf-8", newline="") as fh:
-        mats = list(csv.DictReader(fh))
+    mats = mat_rows.load()
     steps = []
     impacts = []
     blasts = []
@@ -262,13 +262,13 @@ def main():
             if row_of[blast][9] <= 0.0:
                 die("materials.csv %s: blast_sound %r has no ref_j" % (name, blast))
             blasts.append((name, row_of[blast][1]))
-        if m["phase"].strip() != "solid":
+        if m["phase"] != "solid":
             if step:
                 die("materials.csv %s: phase %s names step %r — подошве не на что встать"
-                    % (name, m["phase"].strip(), step))
+                    % (name, m["phase"], step))
             if impact:
                 die("materials.csv %s: phase %s names impact %r — сквозь текучее тело не бьётся"
-                    % (name, m["phase"].strip(), impact))
+                    % (name, m["phase"], impact))
             steps.append((name, None))
             impacts.append((name, None))
             continue

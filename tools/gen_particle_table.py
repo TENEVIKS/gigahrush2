@@ -18,9 +18,10 @@ import csv
 import os
 import sys
 
+import mat_rows
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(REPO, "data", "particles.csv")
-MAT_PATH = os.path.join(REPO, "data", "materials.csv")
 OUT_PATH = os.path.join(REPO, "src", "game", "particle_table.h")
 
 
@@ -62,14 +63,13 @@ def main():
             die("row %s: color_mode=material takes the tint from the material — "
                 "color_r/g/b must be 0" % r["id"])
 
-    with open(MAT_PATH, encoding="utf-8", newline="") as fh:
-        mats = list(csv.DictReader(fh))
+    mats = mat_rows.load()
     mat_particle = []
     for i, m in enumerate(mats):
         if int(m["id"].strip()) != i:
             die("materials.csv: id %r out of order at row %d" % (m["id"], i))
         name = m["particle"].strip()
-        solid = m["phase"].strip() == "solid"
+        solid = m["phase"] == "solid"
         if solid and not name:
             die("materials.csv row %s (%s): a solid names the particle it breaks into"
                 % (m["id"], m["name"]))
