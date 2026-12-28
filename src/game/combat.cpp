@@ -13,10 +13,8 @@
 #include "game/body_const.h"
 #include "game/body_pose.h"
 #include "game/brain.h"
-#include "game/container.h"
 #include "game/inventory.h"
 #include "game/item_charge.h"
-#include "game/look.h"
 #include "game/prop_system.h"
 #include "game/prop_table.h"
 #include "sim/rigid.h"
@@ -465,8 +463,6 @@ void swing_step(Registry& reg, NpcPool& pool, EventBus* bus, LayerId layer, std:
             if (log->count < std::size(log->rec))
                 log->rec[log->count++] = SwingRecord{self, t.owner, heldWeapon, t.dmg.applied,
                                                      right, t.dmg.lethal};
-            else
-                ++log->dropped;
         }
     }
 }

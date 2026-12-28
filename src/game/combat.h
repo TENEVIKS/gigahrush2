@@ -109,7 +109,6 @@ struct SwingRecord {
 struct SwingLog {
     SwingRecord rec[32];
     std::uint32_t count = 0;
-    std::uint32_t dropped = 0;
 };
 
 void swing_step(Registry& reg, NpcPool& pool, EventBus* bus, LayerId layer, std::uint64_t tick,

@@ -3,16 +3,12 @@
 #include <bit>
 #include <cmath>
 #include <cstddef>
-#include <limits>
 #include <vector>
 
 #include "ecs/components.h"
 #include "game/body_kind.h"
-#include "game/body_pose.h"
 #include "game/charge.h"
-#include "game/combat.h"
 #include "game/land.h"
-#include "game/mob_spawn.h"
 #include "game/noise.h"
 #include "game/prop_system.h"
 #include "game/prop_table.h"

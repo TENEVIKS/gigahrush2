@@ -10,7 +10,6 @@
 #include "game/body_sheet.h"
 #include "game/item_charge.h"
 #include "game/noise.h"
-#include "game/npc_ref.h"
 #include "world/materials.h"
 #include "world/world.h"
 

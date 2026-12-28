@@ -47,25 +47,6 @@ void pairs_fold(Registry& reg, NpcPool& pool, Entity body);
 // на время записи мира долги этажа между записями ложатся в книгу башни; put = false — забрать их обратно
 void pairs_lend(const Registry& reg, NpcPool& pool, bool put);
 
-template <class Visit>
-void pair_debtors(const Registry& reg, const NpcPool& pool, const PairEnd& self, Visit&& visit) {
-    if (const PairBook* const floor = reg.ctx().find<PairBook>();
-        floor != nullptr && self.body != entt::null)
-        pairs_each(*floor, static_cast<std::uint32_t>(entt::to_integral(self.body)),
-                   [&](const PairView& v) {
-                       const Entity other = static_cast<Entity>(v.other);
-                       const NpcRef* const ref =
-                           reg.valid(other) ? reg.try_get<const NpcRef>(other) : nullptr;
-                       if (v.owed > 0 && ref != nullptr && npc_ref_current(pool, *ref))
-                           visit(ref->id, static_cast<std::uint32_t>(v.owed));
-                   });
-    if (pool.valid(self.rec))
-        pairs_each(pool.pairs(), npc_handle(self.rec, pool.generation(self.rec)),
-                   [&](const PairView& v) {
-                       if (v.owed > 0) visit(npc_handle_id(v.other), static_cast<std::uint32_t>(v.owed));
-                   });
-}
-
 }
 
 GIGA_ROW(giga::game::Struck);

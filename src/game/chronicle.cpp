@@ -1,13 +1,9 @@
 #include "game/chronicle.h"
 
 #include <algorithm>
-#include <cinttypes>
-#include <cstdio>
 
 #include "core/cheapest.h"
 #include "core/tick.h"
-#include "game/faction.h"
-#include "game/mob_table.h"
 
 namespace giga::game {
 

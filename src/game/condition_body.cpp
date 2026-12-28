@@ -13,7 +13,6 @@
 #include "game/light_vis_bake.h"
 #include "game/npc_pool.h"
 #include "game/npc_ref.h"
-#include "game/room.h"
 #include "game/rpg.h"
 #include "world/destruct.h"
 #include "world/gravity.h"

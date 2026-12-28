@@ -2,8 +2,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
-#include <span>
 
 #include "core/wrap.h"
 #include "ecs/registry.h"

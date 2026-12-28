@@ -1,7 +1,6 @@
 #include "game/condition.h"
 
 #include <algorithm>
-#include <limits>
 
 #include "game/chronicle.h"
 #include "game/faction_relations.h"

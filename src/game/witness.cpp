@@ -2,7 +2,6 @@
 
 #include "core/calendar.h"
 #include "game/npc_ref.h"
-#include "game/perceive.h"
 
 namespace giga::game {
 

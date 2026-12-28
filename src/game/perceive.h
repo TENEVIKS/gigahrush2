@@ -58,7 +58,6 @@ struct Senses {
     vec3 foeBearing{0.0f, 0.0f, 0.0f};
     Entity debtor = entt::null;
     float debtorDist = -1.0f;
-    std::int32_t debt = 0;
     vec3 debtorBearing{0.0f, 0.0f, 0.0f};
 };
 

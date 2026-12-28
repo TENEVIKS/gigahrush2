@@ -4,7 +4,6 @@
 #include <cmath>
 #include <cstring>
 #include <limits>
-#include <type_traits>
 #include <utility>
 
 #include "core/rng.h"
@@ -162,7 +161,6 @@ private:
         int age;
     };
     struct Row {
-        const char* name;
         bool (*record)(MacroStep&, Visit&);
         void (*step)(MacroStep&);
     };
@@ -178,10 +176,10 @@ private:
     static void give_birth(MacroStep& s);
 
     static constexpr Row kRows[] = {
-        {"demography", demography, nullptr},
-        {"experience", experience, nullptr},
-        {"marriage", seek_spouse, marry},
-        {"birth", seek_parent, give_birth},
+        {demography, nullptr},
+        {experience, nullptr},
+        {seek_spouse, marry},
+        {seek_parent, give_birth},
     };
 };
 

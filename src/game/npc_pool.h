@@ -130,8 +130,6 @@ struct NpcBlockFree {
 };
 
 inline constexpr std::int16_t kRelFriendly    =   64;
-// шкала матрицы фракций, int8, без −128: границы отношения симметричны
-inline constexpr std::int16_t kRelMax = 127;
 
 enum NpcFlag : std::uint8_t {
     NpcAlive    = 1u << 0,

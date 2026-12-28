@@ -3,9 +3,7 @@
 #include "game/floor_registry.h"
 #include "game/persona_table.h"
 
-#include <algorithm>
 #include <cstring>
-#include <limits>
 
 namespace giga::game {
 

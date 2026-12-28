@@ -1,7 +1,6 @@
 #include "game/effect.h"
 
 #include <bit>
-#include <cmath>
 #include <limits>
 
 #include "ecs/components.h"

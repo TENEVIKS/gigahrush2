@@ -10,7 +10,6 @@
 #include "game/body_kind.h"
 #include "game/body_sheet.h"
 #include "game/damage.h"
-#include "game/deed.h"
 #include "game/effect.h"
 #include "game/event_bus.h"
 #include "game/floor_place.h"
@@ -275,7 +274,6 @@ void perceive_step(Registry& reg, const MacroGrid& grid, const PairBook& pairs,
                                sen.debtor = t;
                                sen.debtorDist = std::sqrt(d2);
                                sen.debtorBearing = wrap_delta3(self.eye, other.eye, kWorldExtent);
-                               sen.debt = v.owed;
                            });
         }
 

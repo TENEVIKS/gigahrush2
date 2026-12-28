@@ -8,7 +8,6 @@
 #include "game/body_pose.h"
 #include "game/body_sheet.h"
 #include "game/charge.h"
-#include "game/container.h"
 #include "game/deed.h"
 #include "game/effect.h"
 #include "game/prey.h"
