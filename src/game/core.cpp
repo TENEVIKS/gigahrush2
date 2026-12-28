@@ -662,7 +662,8 @@ void step_rigid(Core& c) { rigid_body_step(c.floor.reg, c.floor.stack, kSimDt); 
 
 
 void step_impact_damage(Core& c) {
-    impact_damage_step(c.floor.reg, c.tower.pool, &c.floor.particleBursts, &c.floor.noise);
+    impact_damage_step(c.floor.reg, c.tower.pool, c.floor.bus, tick_of(c), &world_of(c).gravity(),
+                       &c.floor.particleBursts, &c.floor.noise);
 }
 
 void step_material_damage(Core& c) {

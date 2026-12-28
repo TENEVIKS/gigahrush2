@@ -38,8 +38,8 @@ void spawn_projectile(Registry& reg, const MacroGrid& grid, LayerId layer,
                       std::uint8_t projType, LightId light);
 
 Entity spawn_grenade(Registry& reg, LayerId layer, const Frame& at, PropId prop,
-                     const vec3& vel, Entity source, std::uint16_t fuseMs,
-                     std::uint64_t tick, std::uint8_t channel);
+                     const vec3& vel, std::uint16_t fuseMs, std::uint64_t tick,
+                     std::uint8_t channel);
 
 void projectile_step(Registry& reg, NpcPool& pool, EventBus& bus, LevelStack& stack,
                      LayerId layer, float dt, std::uint64_t tick, CarveProposalQueue* carves,

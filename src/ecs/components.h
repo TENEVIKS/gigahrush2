@@ -36,6 +36,8 @@ struct Impact {
     float matKg = 0.0f;
     vec3 at{0, 0, 0};
     CellType mat = kCellAir;
+    // вещь или тело, чьё касание записано в speed и kg; пусто — мир
+    Entity by = entt::null;
 };
 
 struct Motor {
@@ -84,16 +86,18 @@ struct RigidBody {
     // подряд тихих тиков с контактом
     std::uint8_t sleepTicks = 0;
     // спит: v=w=0, интегратор пропускает; будит запись Velocity извне и линк
-    bool asleep = false;
+    bool asleep : 1 = false;
     // ТРАНЗИТ: был контакт с миром в этом тике
-    bool touchedTick = false;
+    bool touchedTick : 1 = false;
     // ТРАНЗИТ: не хватило очереди в этом тике — решатель звено пропускает, скорость остаётся при нём
-    bool waits = false;
+    bool waits : 1 = false;
+    // пущена: вещь отпустили из руки, и она ещё не улеглась; ставит дверь отпускания, снимает покой
+    bool loosed : 1 = false;
     // Корень цепи суставов + 1, 0 — вне цепей; тела одной цепи друг с другом не сталкиваются
     std::uint32_t chain = 0;
 };
 
-// 12 w + 5×4 чисел = 32; флаги 32..35, chain 36..39 = 40 Б
+// 12 w + 5×4 чисел = 32; счётчик покоя 32, биты флагов 33, до 36 пусто, chain 36..39 = 40 Б
 static_assert(sizeof(RigidBody) == 40,
               "раскладка RigidBody поехала: вывод выше (32 Б чисел + 4 Б "
               "флагов + 4 Б метки цепи) стал ложью. Если "

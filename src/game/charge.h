@@ -8,7 +8,6 @@
 namespace giga::game {
 struct ChargeArmed {
     std::uint64_t atTick = 0;
-    Entity source = entt::null;
     std::uint8_t channel =
         static_cast<std::uint8_t>(DamageChannel::Kinetic);
 };

@@ -61,11 +61,12 @@ inline float legs_excess(float sinking, float accel, float room) {
 }
 
 // kg — масса, которая ударила: приведённая масса пары в точке касания, у мира — самого тела
-inline void impact_note(Registry& reg, Entity e, float speed, float kg) {
+inline void impact_note(Registry& reg, Entity e, float speed, float kg, Entity by = entt::null) {
     Impact& im = reg.get_or_emplace<Impact>(e);
     if (kg * speed * speed > im.kg * im.speed * im.speed) {
         im.speed = speed;
         im.kg = kg;
+        im.by = by;
     }
 }
 

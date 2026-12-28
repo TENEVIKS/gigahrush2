@@ -142,6 +142,9 @@ void land_matter(const HitSinks& s, const MatterHit& h, std::uint32_t carveSeed,
 void harm_land(Registry& reg, NpcPool& pool, EventBus& bus, Entity target, Entity source,
                const DamageResult& dmg, const vec3& at, std::uint64_t tick);
 
+// Чей удар несёт вещь: тело её собственника, пока она пущена; улёгшаяся и ничья бьют от мира
+Entity loosed_by(const Registry& reg, const NpcPool& pool, Entity thing);
+
 DamageResult act_land(Registry& reg, NpcPool& pool, ActionId action, Entity target,
                       std::int16_t raw, Entity source, const LandCtx& c);
 

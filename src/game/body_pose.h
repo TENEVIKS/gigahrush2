@@ -18,6 +18,8 @@
 
 namespace giga::game {
 
+class NpcPool;
+
 // Три ортонормальные оси тела в мировых координатах.
 struct BodyFrame {
     vec3 fwd{1.0f, 0.0f, 0.0f};
@@ -154,8 +156,13 @@ std::uint8_t body_hand_node(const Registry& reg, Entity e, int hand);
 bool body_organ(const Registry& reg, Entity e, FormOrgan organ, std::uint8_t nth, Frame& out);
 Frame body_sight(const Registry& reg, Entity e);
 
-Entity carry_nearest_body(Registry& reg, Entity carrier, const GravityFrame& gf,
-                          float reachM, std::uint8_t freeHands, float forceN);
+// Взять названное в руку: вещь встаёт на якорь сегмента руки, собственник — берущий
+void carry_body(Registry& reg, const NpcPool& pool, Entity carrier, const GravityFrame& gf,
+                Entity thing, int hand, float reachM, float forceN);
+
+Entity carry_nearest_body(Registry& reg, const NpcPool& pool, Entity carrier,
+                          const GravityFrame& gf, float reachM, std::uint8_t freeHands,
+                          float forceN);
 
 std::uint32_t drop_carried(Registry& reg, Entity carrier, const vec3& forward,
                            float throwSpeed, int hand = -1);

@@ -51,7 +51,11 @@ void charge_step(Registry& reg, NpcPool& pool, LevelStack& stack, LayerId layer,
         const Transform& tr = reg.get<const Transform>(e);
         if (tr.layer != layer) continue;
         const ChargeArmed& arm = reg.get<const ChargeArmed>(e);
-        if (tick < arm.atTick) continue;
+        if (tick < arm.atTick) {
+            // Взведённая вещь не засыпает, пока в ней идёт срок: покой снял бы с неё «пущена», и взрыв стал бы ничьим
+            rigid_wake_body(reg, e);
+            continue;
+        }
         if (law != nullptr && law->masks().shielded_at(tr.pos)) {
             spared.push_back(e);
             continue;
@@ -67,8 +71,8 @@ void charge_step(Registry& reg, NpcPool& pool, LevelStack& stack, LayerId layer,
             fillMat = pd.fillMatId;
             atoms = prop_fill_atoms(pd);
         }
-        due.push_back(Boom{e, tr.pos, fillKg, blastMps, arm.source, arm.channel, fillMat,
-                           atoms});
+        due.push_back(Boom{e, tr.pos, fillKg, blastMps, loosed_by(reg, pool, e), arm.channel,
+                           fillMat, atoms});
     }
     for (const Entity e : spared) reg.remove<ChargeArmed>(e);
     for (const Boom& b : due) {
@@ -276,8 +280,7 @@ static void detonate(Registry& reg, NpcPool& pool, LevelStack& stack, LayerId la
     for (const Entity cp : caughtProps) {
         if (!reg.valid(cp) || reg.all_of<ChargeArmed>(cp)) continue;
         reg.emplace<ChargeArmed>(
-            cp, ChargeArmed{tick + 1u, source,
-                            static_cast<std::uint8_t>(DamageChannel::Kinetic)});
+            cp, ChargeArmed{tick + 1u, static_cast<std::uint8_t>(DamageChannel::Kinetic)});
     }
 
     for (const Caught& c : caught) {

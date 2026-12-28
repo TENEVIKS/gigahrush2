@@ -9,7 +9,11 @@
 #include "game/body_const.h"
 #include "game/body_look.h"
 #include "game/body_mesh_table.h"
+#include "game/damage.h"
 #include "game/look.h"
+#include "game/npc_pool.h"
+#include "game/npc_ref.h"
+#include "game/object_ref.h"
 #include "game/prop_system.h"
 #include "sim/anchor.h"
 #include "sim/joint.h"
@@ -572,33 +576,9 @@ static float body_extent(const Registry& reg, Entity e, vec3 dir) {
     return reach;
 }
 
-Entity carry_nearest_body(Registry& reg, Entity carrier, const GravityFrame& gf,
-                          float reachM, std::uint8_t freeHands, float forceN) {
-    if ((freeHands & 0x3u) == 0) return entt::null;
-    if (!reg.valid(carrier) || !reg.all_of<Transform>(carrier))
-        return entt::null;
+void carry_body(Registry& reg, const NpcPool& pool, Entity carrier, const GravityFrame& gf,
+                Entity best, int hand, float reachM, float forceN) {
     const Transform& ctr = reg.get<Transform>(carrier);
-    const float reachSq = reachM * reachM;
-
-    Entity best = entt::null;
-    float bestD2 = reachSq;
-    auto view = reg.view<const RigidBody, Transform>();
-    for (auto e : view) {
-        if (e == carrier) continue;
-        if (reg.all_of<Anchor>(e)) continue;
-        // Звено чужой цепи само не берётся — берётся её верх, иначе труп таскали бы за голову
-        if (chain_top(e, view.get<const RigidBody>(e)) != e) continue;
-        const Transform& tr = view.get<Transform>(e);
-        if (tr.layer != ctr.layer) continue;
-        const float d2 = wrap_dist2(ctr.pos, tr.pos, kWorldExtent);
-        if (d2 < bestD2) {
-            bestD2 = d2;
-            best = e;
-        }
-    }
-    if (best == entt::null) return entt::null;
-
-    const int hand = (freeHands & 0x1u) != 0 ? 0 : 1;
     const std::uint8_t node = body_hand_node(reg, carrier, hand);
     const quat bestQ = reg.get<Transform>(best).q;
     Frame local;
@@ -622,6 +602,42 @@ Entity carry_nearest_body(Registry& reg, Entity carrier, const GravityFrame& gf,
                                         quat_normalize(quat_mul(quat_conj(grip.q), bestQ))});
     }
     anchor_attach(reg, best, carrier, node, local, forceN, reachM);
+    // Труп ничей. У тела без записи адреса нет: номер сущности ушёл бы в запись этажа и после подъёма указал на чужого
+    if (reg.all_of<Corpse>(best)) return;
+    const NpcRef* nr = reg.try_get<const NpcRef>(carrier);
+    if (nr != nullptr && npc_ref_current(pool, *nr))
+        reg.emplace_or_replace<Owner>(best, Owner{record_ref(pool.handle(nr->id))});
+    else
+        reg.remove<Owner>(best);
+}
+
+Entity carry_nearest_body(Registry& reg, const NpcPool& pool, Entity carrier,
+                          const GravityFrame& gf, float reachM, std::uint8_t freeHands,
+                          float forceN) {
+    if ((freeHands & 0x3u) == 0) return entt::null;
+    if (!reg.valid(carrier) || !reg.all_of<Transform>(carrier))
+        return entt::null;
+    const Transform& ctr = reg.get<Transform>(carrier);
+    const float reachSq = reachM * reachM;
+
+    Entity best = entt::null;
+    float bestD2 = reachSq;
+    auto view = reg.view<const RigidBody, Transform>();
+    for (auto e : view) {
+        if (e == carrier) continue;
+        if (reg.all_of<Anchor>(e)) continue;
+        // Звено чужой цепи само не берётся — берётся её верх, иначе труп таскали бы за голову
+        if (chain_top(e, view.get<const RigidBody>(e)) != e) continue;
+        const Transform& tr = view.get<Transform>(e);
+        if (tr.layer != ctr.layer) continue;
+        const float d2 = wrap_dist2(ctr.pos, tr.pos, kWorldExtent);
+        if (d2 < bestD2) {
+            bestD2 = d2;
+            best = e;
+        }
+    }
+    if (best == entt::null) return entt::null;
+    carry_body(reg, pool, carrier, gf, best, (freeHands & 0x1u) != 0 ? 0 : 1, reachM, forceN);
     return best;
 }
 
@@ -644,6 +660,7 @@ std::uint32_t drop_carried(Registry& reg, Entity carrier, const vec3& forward,
     const vec3 fwd = normalize(forward);
     for (const Held& h : dropped) {
         anchor_release(reg, h.e);
+        view.get<RigidBody>(h.e).loosed = true;
         const float invMass = view.get<RigidBody>(h.e).invMass;
         const vec3 at = reg.get<const Transform>(h.e).pos;
         // Толчок вещи и обратный толчок держащему сегменту — одно число: импульс из ничего не берётся

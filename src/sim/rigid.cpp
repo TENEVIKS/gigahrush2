@@ -527,8 +527,8 @@ void rigid_body_step(Registry& reg, LevelStack& stack, float dt) {
                         (rbA.asleep ? 0.0f : rbA.invMass + rbA.invInertia * dot(xA, xA)) +
                         (rbB.asleep ? 0.0f : rbB.invMass + rbB.invInertia * dot(xB, xB));
                     if (kn > 1e-9f) {
-                        impact_note(reg, ea, -vn, 1.0f / kn);
-                        impact_note(reg, eb, -vn, 1.0f / kn);
+                        impact_note(reg, ea, -vn, 1.0f / kn, eb);
+                        impact_note(reg, eb, -vn, 1.0f / kn, ea);
                     }
                 }
                 const float e_ =
@@ -646,8 +646,8 @@ void rigid_body_step(Registry& reg, LevelStack& stack, float dt) {
                 const float gn = dot(gG, n);
                 const float hit = -vn - motor_absorb(motorG, gLen > 0.0f ? gn * gn / gLen : 0.0f);
                 if (hit > 0.0f) {
-                    impact_note(reg, ep, hit, 1.0f / denom);
-                    impact_note(reg, eg, hit, 1.0f / denom);
+                    impact_note(reg, ep, hit, 1.0f / denom, eg);
+                    impact_note(reg, eg, hit, 1.0f / denom, ep);
                 }
                 // Свой ход тела вещь двигает, а не разгоняет: импульс несёт только то, что сверх его скорости
                 const vec3 walk = vG.v - upG * dot(vG.v, upG);
@@ -1282,6 +1282,7 @@ void rigid_body_step(Registry& reg, LevelStack& stack, float dt) {
         if (quiet && rb.touchedTick) {
             if (++rb.sleepTicks >= kSleepAfter) {
                 rb.asleep = true;
+                rb.loosed = false;
                 vel.v = vec3{0.0f, 0.0f, 0.0f};
                 rb.w = vec3{0.0f, 0.0f, 0.0f};
             }

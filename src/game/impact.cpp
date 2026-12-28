@@ -11,6 +11,7 @@
 #include "game/body_pose.h"
 #include "game/charge.h"
 #include "game/combat.h"
+#include "game/land.h"
 #include "game/mob_spawn.h"
 #include "game/noise.h"
 #include "game/prop_system.h"
@@ -97,8 +98,8 @@ void impact_sound(Registry& reg, NoiseField& noise,
 
 }
 
-void impact_damage_step(Registry& reg, NpcPool& pool,
-                        ParticleBurstQueue* particles,
+void impact_damage_step(Registry& reg, NpcPool& pool, EventBus& bus, std::uint64_t tick,
+                        const GravityField* gravity, ParticleBurstQueue* particles,
                         NoiseField* noise) {
     // Collect first: apply_damage mutates component storage (Dead tags) and the
     // reports are removed as consumed — never mutate while iterating a view.
@@ -110,6 +111,7 @@ void impact_damage_step(Registry& reg, NpcPool& pool,
     for (Entity e : reports) {
         const float speed = reg.get<const Impact>(e).speed;
         const float kg = reg.get<const Impact>(e).kg;
+        const Entity by = reg.get<const Impact>(e).by;
         // Consume the report unconditionally — a free landing must not linger
         // and stack with next tick's.
         reg.remove<Impact>(e);
@@ -125,15 +127,18 @@ void impact_damage_step(Registry& reg, NpcPool& pool,
                                strike_power(0.5f * kg * speed * speed, 0.0f),
                                material_hardness(static_cast<CellType>(pd.matId)))) {
                     reg.emplace<ChargeArmed>(
-                        e, ChargeArmed{0u, entt::null,
-                                       static_cast<std::uint8_t>(DamageChannel::Kinetic)});
+                        e, ChargeArmed{0u, static_cast<std::uint8_t>(DamageChannel::Kinetic)});
                 }
             }
             continue;
         }
         const std::int16_t dmg = hp_of_energy(0.5f * kg * speed * speed);
         if (dmg <= 0) continue;
-        (void)apply_damage(reg, pool, e, dmg, DamageChannel::Kinetic, kWorldActor, particles);
+        const Entity source = loosed_by(reg, pool, by);
+        const vec3 at = reg.get<const Transform>(e).pos;
+        const DamageResult r = apply_damage(reg, pool, e, dmg, DamageChannel::Kinetic, source,
+                                            particles, gravity);
+        harm_land(reg, pool, bus, e, source, r, at, tick);
     }
 }
 

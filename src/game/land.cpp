@@ -23,14 +23,13 @@ namespace giga::game {
 
 namespace {
 
-void arm_now(Registry& reg, Entity prop, Entity source) {
+void arm_now(Registry& reg, Entity prop) {
     if (ChargeArmed* arm = reg.try_get<ChargeArmed>(prop)) {
         arm->atTick = 0u;
-        if (arm->source == entt::null) arm->source = source;
         return;
     }
-    reg.emplace<ChargeArmed>(
-        prop, ChargeArmed{0u, source, static_cast<std::uint8_t>(DamageChannel::Kinetic)});
+    reg.emplace<ChargeArmed>(prop,
+                             ChargeArmed{0u, static_cast<std::uint8_t>(DamageChannel::Kinetic)});
 }
 
 CellType thing_material(const Registry& reg, Entity e, Entity owner) {
@@ -112,7 +111,7 @@ void land_thing(Registry& reg, const HitSinks& s, Entity e, Entity owner, const 
     }
     const auto& pd = prop_def(po->id);
     if (prop_blast_mps(pd) > 0.0f) {
-        arm_now(reg, e, source);
+        arm_now(reg, e);
         return;
     }
     if (reg.all_of<StaticPropTag>(e)) {
@@ -163,6 +162,17 @@ void harm_land(Registry& reg, NpcPool& pool, EventBus& bus, Entity target, Entit
             reg.emplace_or_replace<Struck>(target, Struck{tick, st->pos});
     deed_publish(bus, Deed{body_ref(pool, hurt), 0, kVerbStrike}, source, at, tick, price, 0,
                  DeedRefusal::None, target);
+}
+
+Entity loosed_by(const Registry& reg, const NpcPool& pool, Entity thing) {
+    if (thing == entt::null || !reg.valid(thing)) return entt::null;
+    const RigidBody* rb = reg.try_get<const RigidBody>(thing);
+    const Owner* own = reg.try_get<const Owner>(thing);
+    if (rb == nullptr || !rb->loosed || own == nullptr) return entt::null;
+    const NpcHandle rec = record_of(own->who);
+    if (!pool.handle_valid(rec)) return entt::null;
+    const std::uint32_t body = pool.body_no(npc_handle_id(rec));
+    return body != kPairNobody ? static_cast<Entity>(body) : Entity{entt::null};
 }
 
 DamageResult act_land(Registry& reg, NpcPool& pool, ActionId action, Entity target,

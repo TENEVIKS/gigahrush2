@@ -342,12 +342,12 @@ static void throw_one(Registry& reg, NpcPool& pool, LayerId layer, Entity throwe
         const Velocity* carrierVel = reg.try_get<const Velocity>(thrower);
         const Entity g = spawn_grenade(
             reg, layer, grip, static_cast<PropId>(def->projProp),
-            carrierVel != nullptr ? carrierVel->v : vec3{}, thrower,
+            carrierVel != nullptr ? carrierVel->v : vec3{},
             static_cast<std::uint16_t>(def->fuseDs) * 100u, tick,
             static_cast<std::uint8_t>(kActionChannel[def->action]));
         if (g == entt::null) continue;
-        // Граната встаёт на якорь руки: отпускает её та же дверь, что ношу, — без якоря нет ни скорости, ни отдачи
-        anchor_attach(reg, g, thrower, body_hand_node(reg, thrower, hIdx), Frame{}, 0.0f, 0.0f);
+        // Граната берётся в руку, как всякая ноша: без этого у неё нет ни собственника, ни скорости, ни отдачи
+        carry_body(reg, pool, thrower, gf, g, hIdx, 0.0f, 0.0f);
         drop_carried(reg, thrower, fwd, proj_speed_mps(def->projSpeedDmps), hIdx);
     }
 }

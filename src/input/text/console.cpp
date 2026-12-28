@@ -392,8 +392,11 @@ bool cmd_carry(ConsoleContext& ctx, int argc, const char* const* argv,
         return false;
     }
     const Entity taken =
-        carry_nearest_body(*ctx.ecs, ctx.player, gf, body_reach(*ctx.ecs, ctx.player), freeHands,
-                           body_carry_force(*ctx.ecs, ctx.player, ctx.tick));
+        ctx.pool != nullptr
+            ? carry_nearest_body(*ctx.ecs, *ctx.pool, ctx.player, gf,
+                                 body_reach(*ctx.ecs, ctx.player), freeHands,
+                                 body_carry_force(*ctx.ecs, ctx.player, ctx.tick))
+            : Entity{entt::null};
     if (taken == entt::null) {
         if (out && cap) put(out, cap, "carry: nothing within reach");
         return false;

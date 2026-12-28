@@ -692,7 +692,7 @@ static void term_fold(const Registry& reg, Entity e, std::uint64_t tick,
 
 static void term_raise(Registry& reg, Entity e, std::uint64_t tick, std::uint16_t term,
                        std::uint8_t channel) {
-    if (term != 0) reg.emplace<ChargeArmed>(e, ChargeArmed{tick + term - 1u, entt::null, channel});
+    if (term != 0) reg.emplace<ChargeArmed>(e, ChargeArmed{tick + term - 1u, channel});
 }
 
 static SolidRow solid_row(const Registry& reg, Entity e, const Transform& t, SolidKind kind,

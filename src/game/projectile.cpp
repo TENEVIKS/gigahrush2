@@ -72,8 +72,8 @@ void spawn_projectile(Registry& reg, const MacroGrid& grid, LayerId layer,
 }
 
 Entity spawn_grenade(Registry& reg, LayerId layer, const Frame& at, PropId prop,
-                     const vec3& vel, Entity source, std::uint16_t fuseMs,
-                     std::uint64_t tick, std::uint8_t channel) {
+                     const vec3& vel, std::uint16_t fuseMs, std::uint64_t tick,
+                     std::uint8_t channel) {
     // wrapf делает из NaN ноль: после заворота испорченное место уже не отличить от угла мира
     if (!prop_valid(prop) || !vec3_finite(at.pos)) return entt::null;
     const vec3 pos =
@@ -86,7 +86,7 @@ Entity spawn_grenade(Registry& reg, LayerId layer, const Frame& at, PropId prop,
         const std::uint64_t maxTick = std::numeric_limits<std::uint64_t>::max();
         const std::uint64_t atTick =
             fuseTicks > maxTick - tick ? maxTick : tick + fuseTicks;
-        reg.emplace<ChargeArmed>(e, ChargeArmed{atTick, source, channel});
+        reg.emplace<ChargeArmed>(e, ChargeArmed{atTick, channel});
     }
     return e;
 }
