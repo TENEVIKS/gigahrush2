@@ -157,6 +157,7 @@ struct Shot {
     ActionId action;
     std::uint8_t projType;
     LightId light;
+    std::uint8_t part;
 };
 
 // дробины расходятся вокруг взгляда; у действия строки вида дробина одна и разброса нет
@@ -182,6 +183,11 @@ bool shot_fan(const Registry& reg, Entity shooter, const Muzzle& m, const MobDef
     const std::uint8_t type = gun ? static_cast<std::uint8_t>(ProjType::Bullet) : row.projType;
     const LightId light =
         gun ? static_cast<LightId>(item_flight_light(item_charge_fill(m.cell->item))) : kNoLight;
+    const BodyPlan* plan = reg.try_get<const BodyPlan>(shooter);
+    const std::uint8_t seg = plan != nullptr ? form_organ_seg(plan->form, FormOrgan::Strike,
+                                                              static_cast<std::uint8_t>(socket))
+                                             : kNoSeg;
+    const std::uint8_t part = seg != kNoSeg ? seg : std::uint8_t{0};
     std::uint32_t seed = static_cast<std::uint32_t>(tick) * 0x9e3779b9u ^
                          static_cast<std::uint32_t>(entt::to_integral(shooter)) ^
                          // гнёзда — разные роллы
@@ -195,7 +201,7 @@ bool shot_fan(const Registry& reg, Entity shooter, const Muzzle& m, const MobDef
         const float ox = std::cos(a) * mag, oy = std::sin(a) * mag;
         const vec3 dir{fwd.x + rt.x * ox + ud.x * oy, fwd.y + rt.y * ox + ud.y * oy,
                        fwd.z + rt.z * ox + ud.z * oy};
-        out.push_back(Shot{shooter, sight.pos, dir, kg, mps, m.action, type, light});
+        out.push_back(Shot{shooter, sight.pos, dir, kg, mps, m.action, type, light, part});
     }
     return true;
 }
@@ -291,7 +297,7 @@ void ranged_step(Registry& reg, NpcPool& pool, const MacroGrid& grid, LayerId la
     // Фаза 2 — вид закрыт, рождать можно.
     for (const Shot& sh : shots)
         spawn_projectile(reg, grid, layer, sh.eye, sh.dir, sh.kg, sh.speedMps, sh.shooter,
-                         sh.action, sh.projType, sh.light);
+                         sh.part, sh.action, sh.projType, sh.light);
 }
 
 static void throw_one(Registry& reg, NpcPool& pool, LayerId layer, Entity thrower,
@@ -338,13 +344,15 @@ static void throw_one(Registry& reg, NpcPool& pool, LayerId layer, Entity throwe
             continue;
 
         const Velocity* carrierVel = reg.try_get<const Velocity>(thrower);
-        const float speed = proj_speed_mps(def->projSpeedDmps);
         const Entity g = spawn_grenade(
             reg, layer, grip, static_cast<PropId>(def->projProp),
-            (carrierVel != nullptr ? carrierVel->v : vec3{}) + normalize(fwd) * speed, thrower,
+            carrierVel != nullptr ? carrierVel->v : vec3{}, thrower,
             static_cast<std::uint16_t>(def->fuseDs) * 100u, tick,
             static_cast<std::uint8_t>(kActionChannel[def->action]));
-        if (g != entt::null) drop_carried(reg, thrower, fwd, speed, hIdx);
+        if (g == entt::null) continue;
+        // Граната встаёт на якорь руки: отпускает её та же дверь, что ношу, — без якоря нет ни скорости, ни отдачи
+        anchor_attach(reg, g, thrower, body_hand_node(reg, thrower, hIdx), Frame{}, 0.0f, 0.0f);
+        drop_carried(reg, thrower, fwd, proj_speed_mps(def->projSpeedDmps), hIdx);
     }
 }
 

@@ -36,13 +36,16 @@ float ricochet_steel(CellType mat) {
 
 void spawn_projectile(Registry& reg, const MacroGrid& grid, LayerId layer,
                       const vec3& from, const vec3& dir, float kg,
-                      float speedMps, Entity source, ActionId action,
+                      float speedMps, Entity source, std::uint8_t part, ActionId action,
                       std::uint8_t projType, LightId light) {
     if (action >= kActionCount || !vec3_finite(from) || !vec3_finite(dir)) return;
     float speed = (std::isfinite(speedMps) && speedMps >= 1.0f) ? speedMps : 12.0f;
     const float len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
     if (!std::isfinite(len) || len < 1e-4f) return;
     const float inv = 1.0f / len;
+    // Скорость стрелка снята до рождения снаряда: рождение Velocity двигает пул, и указатель в него протух бы
+    const Velocity* own = reg.valid(source) ? reg.try_get<const Velocity>(source) : nullptr;
+    const vec3 carried = own != nullptr ? own->v : vec3{0.0f, 0.0f, 0.0f};
 
     Entity e = reg.create();
     Transform tr;
@@ -50,9 +53,7 @@ void spawn_projectile(Registry& reg, const MacroGrid& grid, LayerId layer,
     tr.pos = wrap_pos(from + u * shot_birth(reg, grid, layer, source, from, u), kWorldExtent);
     tr.layer = layer;
     reg.emplace<Transform>(e, tr);
-    reg.emplace<Velocity>(e, Velocity{vec3{dir.x * inv * speed,
-                                           dir.y * inv * speed,
-                                           dir.z * inv * speed}});
+    reg.emplace<Velocity>(e, Velocity{carried + u * speed});
     reg.emplace<Mass>(e, Mass{kg});
     reg.emplace<AABB>(e, AABB{vec3{0.10f, 0.10f, 0.10f}});
     // projectile_step owns this entity's motion; keep physics_step off it.
@@ -61,6 +62,13 @@ void spawn_projectile(Registry& reg, const MacroGrid& grid, LayerId layer,
     reg.emplace<Renderable>(e, Renderable{web ? vec3{0.72f, 0.86f, 0.74f}
                                               : vec3{1.00f, 0.95f, 0.70f}});
     reg.emplace<Projectile>(e, Projectile{source, kProjTtlMs, projType, action, light});
+    if (!reg.valid(source)) return;
+    vec3 grip = from;
+    const BodyParts* bp = reg.try_get<const BodyParts>(source);
+    const PoseDrive* drive = reg.try_get<const PoseDrive>(source);
+    if (bp != nullptr && drive != nullptr && part < bp->count && part < drive->count)
+        grip = bp->part[part].pos - quat_rotate(bp->part[part].q, drive->pivot[part]);
+    impulse_at(reg, source, u * (-kg * speed), grip, part);
 }
 
 Entity spawn_grenade(Registry& reg, LayerId layer, const Frame& at, PropId prop,

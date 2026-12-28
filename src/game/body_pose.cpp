@@ -627,7 +627,11 @@ Entity carry_nearest_body(Registry& reg, Entity carrier, const GravityFrame& gf,
 
 std::uint32_t drop_carried(Registry& reg, Entity carrier, const vec3& forward,
                            float throwSpeed, int hand) {
-    static thread_local std::vector<Entity> dropped;
+    struct Held {
+        Entity e;
+        std::uint8_t node;
+    };
+    static thread_local std::vector<Held> dropped;
     dropped.clear();
     const std::uint8_t node = hand >= 0 ? body_hand_node(reg, carrier, hand) : 0u;
     auto view = reg.view<const Anchor, RigidBody>();
@@ -635,15 +639,17 @@ std::uint32_t drop_carried(Registry& reg, Entity carrier, const vec3& forward,
         const Anchor& a = view.get<const Anchor>(e);
         if (a.to != carrier) continue;
         if (hand >= 0 && a.node != node) continue;
-        dropped.push_back(e);
+        dropped.push_back(Held{e, a.node});
     }
     const vec3 fwd = normalize(forward);
-    for (Entity e : dropped) {
-        anchor_release(reg, e);
-        if (auto* vel = reg.try_get<Velocity>(e)) vel->v += fwd * throwSpeed;
-        RigidBody& rb = view.get<RigidBody>(e);
-        rb.asleep = false;
-        rb.sleepTicks = 0;
+    for (const Held& h : dropped) {
+        anchor_release(reg, h.e);
+        const float invMass = view.get<RigidBody>(h.e).invMass;
+        const vec3 at = reg.get<const Transform>(h.e).pos;
+        // Толчок вещи и обратный толчок держащему сегменту — одно число: импульс из ничего не берётся
+        const vec3 p = invMass > 0.0f ? fwd * (throwSpeed / invMass) : vec3{0.0f, 0.0f, 0.0f};
+        impulse_at(reg, h.e, p, at);
+        impulse_at(reg, carrier, p * -1.0f, at, h.node);
     }
     return static_cast<std::uint32_t>(dropped.size());
 }
