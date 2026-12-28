@@ -250,29 +250,25 @@ float edge_gap(const World& w, const vec3& pos, const vec3& half, int upComp, fl
     return 0.0f;
 }
 
-// Полувысота становится to, ступня стоит; full — рост тела, его возвращают бит в бит; false — твердь
-bool legs_fit(const World& w, vec3& pos, vec3& half, int comp, float sgn, float to, float full) {
-    const float sole = vec_axis(pos, comp) - sgn * vec_axis(half, comp);
+// Полувысота становится to: на опоре стоит ступня, без опоры — центр; рост full возвращают бит в бит; false — твердь
+bool height_fit(const World& w, vec3& pos, vec3& half, int comp, float sgn, float to, float full,
+                bool onSole) {
     vec3 at = pos;
     vec3 box = half;
-    float& centre = vec_axis(at, comp);
-    centre = sole + sgn * to;
-    // Высоту берут от округлённого центра: иначе ступня за присед уходит на ulp в пол
-    vec_axis(box, comp) = to < full ? sgn * (centre - sole) : full;
-    if (sgn * (centre - sgn * vec_axis(box, comp) - sole) < 0.0f)
-        centre = std::nextafter(centre, sgn * kWorldExtent * 2.0f);
+    vec_axis(box, comp) = to;
+    if (onSole) {
+        const float sole = vec_axis(pos, comp) - sgn * vec_axis(half, comp);
+        float& centre = vec_axis(at, comp);
+        centre = sole + sgn * to;
+        // Высоту берут от округлённого центра: иначе ступня за присед уходит на ulp в пол
+        if (to < full) vec_axis(box, comp) = sgn * (centre - sole);
+        if (sgn * (centre - sgn * vec_axis(box, comp) - sole) < 0.0f)
+            centre = std::nextafter(centre, sgn * kWorldExtent * 2.0f);
+    }
     if (to > vec_axis(half, comp) && aabb_overlaps_solid(w, at, box)) return false;
     pos = at;
     half = box;
     return true;
-}
-
-bool on_feet(const World& w, const vec3& pos, const vec3& half, int comp, float sgn) {
-    vec3 slab = half;
-    vec_axis(slab, comp) = 0.5f * kFaceProbe;
-    vec3 probe = pos;
-    vec_axis(probe, comp) -= sgn * (vec_axis(half, comp) + 0.5f * kFaceProbe);
-    return aabb_overlaps_solid(w, probe, slab);
 }
 
 // выход не дальше 2 м — габарит тела в рост
@@ -373,7 +369,7 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
             const float g2 = dot(gHere, gHere);
             const vec3 upHere = (std::isfinite(g2) && g2 > 1e-8f)
                                     ? gHere * (-1.0f / std::sqrt(g2))
-                                    : vec3{0.0f, 0.0f, 1.0f};
+                                    : vec3{0.0f, 0.0f, 0.0f};
             vec3 exit;
             if (solid_exit(w, tr.pos, half, upHere, exit)) {
                 const vec3 d = exit - tr.pos;
@@ -385,11 +381,10 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
             continue;
         }
 
-        vec3 up{0, 0, 1};
+        vec3 up{0.0f, 0.0f, 0.0f};
         float wet = 0.0f;
         bool hasGravity = false;
         float gMag = 0.0f;
-        const vec3 before = vel.v;
         if (reg.all_of<GravityAffected>(e)) {
             const vec3 accel = w.gravity().at(tr.pos);
             const float a2 = dot(accel, accel);
@@ -434,11 +429,6 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
         bool onFace = false;
         bool stepping = false;
         const float lift = m != nullptr ? dot(m->want, up) : 0.0f;
-        const float low = vec_axis(half, upComp);
-        const float stand = m != nullptr ? 0.5f * m->stroke : 0.0f;
-        const bool legged = hasGravity && stand > kLieHalf && reg.all_of<AABB>(e);
-        const float was = vec_axis(before, upComp) * upSign;
-        float pressed2 = 0.0f;
         if (m != nullptr && hasGravity) {
             const vec3 wantTan = m->want - up * lift;
             const float tan2 = dot(wantTan, wantTan);
@@ -446,7 +436,7 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
             const bool vertical = m->climb > 0.0f && lift != 0.0f && !grounded;
             const float along = std::clamp(lift, -m->climb, m->climb);
             // край не выше роста тела и плоскость, на которой оно стоит
-            const float tall = m->stroke > 0.0f ? m->stroke : 2.0f * vec_axis(half, upComp);
+            const float tall = m->stroke;
             const int reach = 1 + std::min(255, static_cast<int>(tall / kVoxelSize));
             float target = 0.0f;
             for (int c = 0; c < 3; ++c) {
@@ -501,47 +491,28 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
                 vel.v += up * (std::min(target, rising + (gMag + m->accel) * h) - rising);
         }
 
-        const float touch = grounded || onFace ? 1.0f : wet;
+        // На опоре и у грани «вверх» исполняют отрыв, присед и грань; в среде без них мотор толкает весь замысел
+        const bool held = grounded || onFace;
+        const float touch = held ? 1.0f : wet;
         if (g != nullptr) g->touch = touch;
         if (m != nullptr && touch > 0.0f) {
-            vec3 tan = vel.v - up * dot(vel.v, up);
-            const vec3 along = vel.v - tan;
-            motor_push(tan, m->want - up * dot(m->want, up), m->accel * touch, h);
-            vel.v = along + tan;
+            const vec3 along = held ? up * dot(vel.v, up) : vec3{0.0f, 0.0f, 0.0f};
+            vec3 pushed = vel.v - along;
+            motor_push(pushed, held ? m->want - up * lift : m->want, m->accel * touch, h);
+            vel.v = along + pushed;
         }
 
         // Опора отдаёт телу скорость замысла за тик, как забирает её на посадке
-        const bool jumps = grounded && lift > 0.0f;
-        if (jumps && lift > dot(vel.v, up)) vel.v += up * (lift - dot(vel.v, up));
+        if (grounded && lift > 0.0f && lift > dot(vel.v, up)) vel.v += up * (lift - dot(vel.v, up));
 
-        const float rising = vec_axis(vel.v, upComp) * upSign;
-        // Тело в полный рост, летящее вверх без замысла, ноги не держат
-        const bool legs = legged && !onFace && grounded && !jumps &&
-                          (low < stand || !(rising > 0.0f));
-        float bend = 0.0f;
-        bool leaves = false;
-        if (legs) {
-            // Вес стоящего держит опора: прирост тяжести за подшаг снят
-            float held = rising < was ? std::min(was, rising + gMag * h) : rising;
-            // Свой ход ног не быстрее top в обе стороны: быстрее вниз тело вдавил удар — это касание пола
-            if (held < -m->top) {
-                pressed2 = held * held;
-                held = 0.0f;
-            }
-            const float goal = lift < 0.0f ? -motor_speed(low - kLieHalf, h, m->accel, -lift)
-                                           : motor_speed(stand - low, h, m->accel, m->top);
-            vec3 want = vel.v;
-            vec_axis(want, upComp) = upSign * goal;
-            vec_axis(vel.v, upComp) = upSign * held;
-            motor_push(vel.v, want, m->accel, h);
-            const float rise = vec_axis(vel.v, upComp) * upSign;
-            // Средняя скорость держит u² + 2·a·ход точно; с конечной подсед дребезжит у своей глубины
-            bend = 0.5f * (held + rise) * h;
-            leaves = low + bend >= stand && rise > m->top;
-        } else if (legged && !onFace && !grounded && low < stand) {
-            vec3 box = half;
-            vec_axis(box, upComp) = std::min(stand, low + m->top * h);
-            if (!aabb_overlaps_solid(w, tr.pos, box)) half = box;
+        // Высота тела идёт к замыслу со скоростью тела: «вниз» на опоре сжимает до лежания, иначе — к росту
+        const float stand = m != nullptr && hasGravity ? 0.5f * m->stroke : 0.0f;
+        if (stand > kLieHalf) {
+            const float low = vec_axis(half, upComp);
+            const float pace = grounded && lift < 0.0f ? lift : m->top;
+            const float to = std::clamp(low + 0.5f * pace * h, kLieHalf, stand);
+            if (to != low && height_fit(w, tr.pos, half, upComp, upSign, to, stand, grounded))
+                reg.get<AABB>(e).half = half;
         }
 
         const bool movingDown = dot(vel.v, up) <= 0.0f;
@@ -552,18 +523,8 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
         bool hitAxis[3] = {false, false, false};
         for (int k = 0; k < 3; ++k) {
             const int comp = order[k];
-            float path = vec_axis(vel.v, comp) * h;
-            if (legs && comp == upComp) {
-                const float to = std::clamp(low + bend, kLieHalf, stand);
-                const bool fits = to == low || legs_fit(w, tr.pos, half, comp, upSign, to, stand);
-                leaves = leaves && fits;
-                if (!fits || (!leaves && (to == stand || to == kLieHalf)))
-                    vec_axis(vel.v, comp) = 0.0f;
-                path = leaves ? upSign * (low + bend - stand) : 0.0f;
-            }
-            hitAxis[comp] = sweep_axis(w, tr.pos, half, comp, path);
+            hitAxis[comp] = sweep_axis(w, tr.pos, half, comp, vec_axis(vel.v, comp) * h);
         }
-        if (vec_axis(half, upComp) != low) reg.get<AABB>(e).half = half;
         {
             float killed2 = 0.0f;
             float strongest = 0.0f;
@@ -587,18 +548,10 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
                     struckSign = now > 0.0f ? 1.0f : -1.0f;
                 }
             }
-            float landed2 =
+            const float landed2 =
                 hitAxis[upComp] && vec_axis(vel.v, upComp) * upSign < 0.0f
                     ? vec_axis(vel.v, upComp) * vec_axis(vel.v, upComp)
                     : 0.0f;
-            if (pressed2 > 0.0f) {
-                killed2 += pressed2;
-                landed2 = pressed2;
-                if (pressed2 > strongest * strongest) {
-                    struckAxis = upComp;
-                    struckSign = -upSign;
-                }
-            }
             const float gAlong = landed2 > 0.0f ? gMag * landed2 / killed2 : 0.0f;
             const float hit =
                 touch_excess(killed2, motor_absorb2(reg.try_get<const Motor>(e), gAlong));
@@ -612,9 +565,7 @@ std::uint32_t physics_step(Registry& reg, LevelStack& stack, float dt) {
         }
 
         // Ступенька — обычный ход: пока тело поднимается по ней, оно на опоре; падая мимо края — нет
-        if (g)
-            g->grounded = legs ? !leaves && on_feet(w, tr.pos, half, upComp, upSign)
-                               : hasGravity && (movingDown ? hitAxis[upComp] : stepping);
+        if (g) g->grounded = hasGravity && (movingDown ? hitAxis[upComp] : stepping);
 
         tr.pos.x = wrapf(tr.pos.x, kWorldExtent);
         tr.pos.y = wrapf(tr.pos.y, kWorldExtent);
