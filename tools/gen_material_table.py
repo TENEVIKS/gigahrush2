@@ -71,8 +71,7 @@ CHANNEL = {
 NO_CHANNEL = 0xFF
 
 
-# объём атома (субвокселя 0.25 м) — тот же, что kVoxelSize³ ядра
-ATOM_M3 = 0.25 ** 3
+ATOM_M3 = mat_rows.ATOM_M3
 
 
 def die(msg):
@@ -248,8 +247,7 @@ def main():
             die("row %d (%s): dmg_hps %s overflows the u32 page sum (512 atoms x mHP/s)"
                 % (i, r["name"], dmgHps))
         # Твёрдость в джоулях на атом — производная скорости скола: ½·m_атома·v²
-        mats[-1]["hardness"] = min(65535, int(round(
-            0.5 * mats[-1]["density"] * ATOM_M3 * mats[-1]["chip_mps"] ** 2)))
+        mats[-1]["hardness"] = mat_rows.hardness_j(mats[-1]["density"], mats[-1]["chip_mps"])
         if mats[-1]["chip_mps"] > 0.0 and mats[-1]["hardness"] == 0:
             die("row %d (%s): chip_mps %g gives 0 J per atom"
                 % (i, r["name"], mats[-1]["chip_mps"]))
@@ -311,34 +309,11 @@ def main():
                 "transitions.csv — продукт взрыва не определён"
                 % (m["name"], m["blast_mps"]))
 
+    # Без опоры стоящее вещество становится своей осыпью — строкой, которую вывел mat_rows
     detachTo = {m["id"]: m["id"] for m in mats}
-    for k, r in enumerate(trRows):
-        if r["when"].strip() != "detach":
-            continue
-        line = k + 2
-        fr, to = r["from"].strip(), r["to"].strip()
-        for col, v in (("from", fr), ("to", to)):
-            if v not in id_by_name:
-                die("transitions.csv:%d: %s %r — нет такой строки "
-                    "materials.csv" % (line, col, v))
-        if r["by"].strip() or r["time_s"].strip():
-            die("transitions.csv:%d: detach мгновенен и без условия — by и "
-                "time_s пусты" % line)
-        src, dst = mats[id_by_name[fr]], mats[id_by_name[to]]
-        if src["phase"] != "solid" or is_mobile(src):
-            die("transitions.csv:%d: отрывается только неподвижное твёрдое, %s "
-                "не такое" % (line, fr))
-        if dst["phase"] != "solid" or not is_mobile(dst):
-            die("transitions.csv:%d: продукт отрыва %s обязан быть подвижным "
-                "твёрдым — кусок падает автоматом" % (line, to))
-        if detachTo[src["id"]] != src["id"]:
-            die("transitions.csv:%d: у %s вторая строка detach" % (line, fr))
-        detachTo[src["id"]] = dst["id"]
     for m in mats:
-        if (m["id"] != 0 and m["phase"] == "solid" and not is_mobile(m)
-                and detachTo[m["id"]] == m["id"]):
-            die("material %s: неподвижное твёрдое без строки detach в "
-                "transitions.csv — продукт отрыва не определён" % m["name"])
+        if m["id"] != 0 and m["phase"] == "solid" and not is_mobile(m):
+            detachTo[m["id"]] = id_by_name[mat_rows.RUBBLE_PREFIX + m["name"]]
 
     # Непокойное вещество — то, у которого есть превращение always: оно меняется само, без соседа.
     restlessIds = {id_by_name[r["from"].strip()] for r in trRows
@@ -818,8 +793,8 @@ inline constexpr int kTextureSetCount = %d;
         explicit = {m["id"]: [] for m in mats}
         for k, r in enumerate(trRows):
             line = k + 2
-            if r["when"].strip() in ("blast", "detach"):
-                continue  # события CPU (kMatBlastProduct, kMatDetachProduct), не правила автомата
+            if r["when"].strip() == "blast":
+                continue  # событие CPU (kMatBlastProduct), не правило автомата
             fr, to, by = (r["from"].strip(), r["to"].strip(),
                           r["by"].strip())
             for col, v in (("from", fr), ("to", to), ("by", by)):
@@ -830,7 +805,7 @@ inline constexpr int kTextureSetCount = %d;
                 die("transitions.csv:%d: from и to обязательны" % line)
             when = r["when"].strip()
             if when not in when_of:
-                die("transitions.csv:%d: when %r (always | touch | blast | detach)"
+                die("transitions.csv:%d: when %r (always | touch | blast)"
                     % (line, when))
             if (when == "touch") != bool(by):
                 die("transitions.csv:%d: touch требует by, always — без by"

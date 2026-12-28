@@ -18,6 +18,7 @@ import os
 import sys
 
 import action_rows
+import mat_rows
 from table_count import write_count_header
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -64,9 +65,7 @@ def main():
 
     # Снаряд — строка items.csv по имени (столбец `proj`): масса, вещество и габарит
     # того, что летит; взрывчата вещь, у наполнения которой есть скорость продуктов.
-    with open(os.path.join(REPO, "data", "materials.csv"),
-              encoding="utf-8", newline="") as fh:
-        mats = list(csv.DictReader(fh))
+    mats = mat_rows.load()
     mat_blast = {r["name"].strip(): float((r.get("blast_mps") or "0").strip() or "0")
                  for r in mats}
     props = items

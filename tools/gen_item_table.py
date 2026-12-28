@@ -22,6 +22,7 @@ import sys
 
 import action_rows
 import gen_mesh_pack
+import mat_rows
 
 # Глаголы, которые предмет УТОЛЯЕТ (CANON S12.3: ресурс, тратится) — слагаемое
 # ЗАПАС предложения комнаты (S12.5). ВЫВОДЯТСЯ из колонок строки: глагол
@@ -47,7 +48,6 @@ OUT_PATH = os.path.join(REPO, "src", "game", "item_table.cpp")
 # пина нет ни здесь, ни в item_table.h.
 OUT_COUNT_H = os.path.join(REPO, "src", "game", "item_count.h")
 OUT_NAMES_H = os.path.join(REPO, "src", "game", "prop_table.h")
-MAT_CSV = os.path.join(REPO, "data", "materials.csv")
 
 # Номера — перечисление PropShape в render/prop_mesh.h.
 VALID_SHAPES = {
@@ -203,10 +203,8 @@ def camel(sid):
 
 def load_material_ids():
     """Вещество — строка data/materials.csv по имени: (номер, плотность кг/м³) по имени."""
-    with open(MAT_CSV, encoding="utf-8", newline="") as mf:
-        rows = list(csv.DictReader(mf))
     ids, density = {}, {}
-    for r in rows:
+    for r in mat_rows.load():
         nm = (r.get("name") or "").strip()
         if not nm or nm in ids:
             die("materials.csv: empty or duplicate name %r" % nm)

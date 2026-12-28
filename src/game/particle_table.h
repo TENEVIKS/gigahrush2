@@ -99,6 +99,8 @@ inline constexpr ParticleKind kMaterialParticle[kMaterialParticleCount] = {
     static_cast<ParticleKind>(0u),
     static_cast<ParticleKind>(5u),
     static_cast<ParticleKind>(0u),
+    static_cast<ParticleKind>(6u),
+    static_cast<ParticleKind>(1u),
     static_cast<ParticleKind>(0u),
     static_cast<ParticleKind>(0u),
     static_cast<ParticleKind>(0u),
@@ -137,8 +139,6 @@ inline constexpr ParticleKind kMaterialParticle[kMaterialParticleCount] = {
     static_cast<ParticleKind>(0u),
     static_cast<ParticleKind>(5u),
     static_cast<ParticleKind>(0u),
-    static_cast<ParticleKind>(6u),
-    static_cast<ParticleKind>(1u),
     static_cast<ParticleKind>(1u)
 };
 

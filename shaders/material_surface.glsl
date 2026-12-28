@@ -227,211 +227,7 @@
 //     выцветшие отсыревшие советские бумажные обои по штукатурке (жилые
 //     комнаты хрущёвок): мягче чистой штукатурки plaster 32, плотность 850
 //     кг/м³
-//  51 rubble_concrete      smooth   concrete_panel_soviet    CV 0.1041
-//     рыхлый двойник строки concrete: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  52 rubble_soil          smooth   brown_mud_02             CV 0.3743
-//     рыхлый двойник строки soil: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  53 rubble_slab_tan      smooth   concrete_floor_worn_001  CV 0.0525
-//     рыхлый двойник строки slab_tan: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  54 rubble_door          generic  rusty_metal_sheet        CV 0.1024
-//     рыхлый двойник строки door: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  55 rubble_hub_pad       tile     terrazzo_tiles           CV 0.1493
-//     рыхлый двойник строки hub_pad: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  56 rubble_plaster       plaster  plaster_peeling_soviet   CV 0.2649
-//     рыхлый двойник строки plaster: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  57 rubble_parquet       plank    floorboards_ochre_soviet CV 0.1667
-//     рыхлый двойник строки parquet: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  58 rubble_shop_shutter  ribbed   painted_metal_shutter    CV 0.1519
-//     рыхлый двойник строки shop_shutter: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
-//  59 rubble_lino          tile     old_linoleum_flooring_01 CV 0.2394
-//     рыхлый двойник строки lino: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  60 rubble_factory_wall  ribbed   factory_wall             CV 0.2231
-//     рыхлый двойник строки factory_wall: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
-//  61 rubble_tread         tread    metal_grate_rusty        CV 0.1940
-//     рыхлый двойник строки tread: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  62 rubble_rust          rust     rusty_metal_03           CV 0.4411
-//     рыхлый двойник строки rust: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  63 rubble_pipe_metal    ribbed   green_metal_rust         CV 0.1083
-//     рыхлый двойник строки pipe_metal: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
-//  64 rubble_neon_tube     smooth   authored                 CV 0.0400
-//     рыхлый двойник строки neon_tube: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), светится как исходник
-//  65 rubble_glass         smooth   glass_wired_grimy        CV 0.1831
-//     рыхлый двойник строки glass: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  66 rubble_asphalt       smooth   asphalt_02               CV 0.1997
-//     рыхлый двойник строки asphalt: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  67 rubble_door_steel    smooth   blue_metal_plate         CV 0.1997
-//     рыхлый двойник строки door_steel: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
-//  68 rubble_door_hermetic smooth   door_hermetic_bunker     CV 0.2260
-//     рыхлый двойник строки door_hermetic: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
-//  69 rubble_tnt           smooth   tnt_wax_paper_block      CV 0.1329
-//     рыхлый двойник строки tnt: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  70 rubble_wood          plank    wood_table_worn          CV 0.2091
-//     рыхлый двойник строки wood: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  71 rubble_fabric        smooth   cloth_vatnik_quilted     CV 0.2124
-//     рыхлый двойник строки fabric: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  72 rubble_ceramic       smooth   porcelain_soviet_cracked CV 0.0300
-//     рыхлый двойник строки ceramic: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  73 rubble_plastic       smooth   plastic_bakelite_soviet  CV 0.1800
-//     рыхлый двойник строки plastic: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  74 rubble_tin           smooth   metal_plate_02           CV 0.1863
-//     рыхлый двойник строки tin: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  75 rubble_flesh         smooth   flesh_samosbor_meat      CV 0.5727
-//     рыхлый двойник строки flesh: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  76 rubble_rubber        smooth   rubberized_track         CV 0.0522
-//     рыхлый двойник строки rubber: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  77 rubble_skin          smooth   human_skin_pale          CV 0.0537
-//     рыхлый двойник строки skin: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  78 rubble_brick         tile     brick_soviet_red         CV 0.3209
-//     рыхлый двойник строки brick: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  79 rubble_terrazzo      tile     terrazzo_tiles           CV 0.1493
-//     рыхлый двойник строки terrazzo: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  80 rubble_dirty_concrete smooth   dirty_concrete           CV 0.2259
-//     рыхлый двойник строки dirty_concrete: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
-//  81 rubble_ceramic_tile  tile     tile_turquoise_soviet    CV 0.1678
-//     рыхлый двойник строки ceramic_tile: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
-//  82 rubble_burlap        smooth   hessian_230              CV 0.2421
-//     рыхлый двойник строки burlap: отрыв (transitions.csv, when=detach)
-//     меняет строку куска, автомат роняет; вид исходника, альбедо ×0.85
-//     (читаемость обвала), плотность ×0.75 (насыпная), твёрдость /8 (не
-//     меньше 8), осыпь лавинна (flow 1), изгиба нет (loss 1000), света нет
-//  83 rubble_painted_concrete smooth   painted_concrete_02      CV 0.0677
-//     рыхлый двойник строки painted_concrete: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
-//  84 rubble_painted_wood  plank    wood_peeling_paint_weathered CV 0.4280
-//     рыхлый двойник строки painted_wood: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
-//  85 rubble_rubber_floor  tile     rubber_tiles             CV 0.0724
-//     рыхлый двойник строки rubber_floor: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
-//  86 rubble_asbestos_slate ribbed   asbestos_sheet_02        CV 0.1054
-//     рыхлый двойник строки asbestos_slate: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
-//  87 rubble_white_ceramic_tile tile     long_white_tiles         CV 0.2061
-//     рыхлый двойник строки white_ceramic_tile: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
-//  88 rubble_wallpaper     plaster  decrepit_wallpaper       CV 0.1134
-//     рыхлый двойник строки wallpaper: отрыв (transitions.csv,
-//     when=detach) меняет строку куска, автомат роняет; вид исходника,
-//     альбедо ×0.85 (читаемость обвала), плотность ×0.75 (насыпная),
-//     твёрдость /8 (не меньше 8), осыпь лавинна (flow 1), изгиба нет (loss
-//     1000), света нет
-//  89 samosbor_fog         generic  authored                 CV 0.0000
+//  51 samosbor_fog         generic  authored                 CV 0.0000
 //     туман самосбора: газ автомата, льёт его модуль аномалии samosbor;
 //     плотность 1.6 кг/м³ — тяжелее воздуха 1.204 и почти вдвое легче
 //     хлора 3: стелется по полу, но поднимается по грудь; diffusion 0.75 —
@@ -441,15 +237,89 @@
 //     105; sight_att_e3 240 — гуще хлора 160 и реже дыма 320; скорость
 //     звука 343*sqrt(1.204/1.6) = 297 м/с; рассеивается сам — строка
 //     transitions.csv
-//  90 embers               smooth   authored                 CV 0.2500
+//  52 embers               smooth   authored                 CV 0.2500
 //     угли: тлеющее вещество — продукт горючего твёрдого по жару (решение
 //     503); стоит на месте, держит форму и опору, несёт тот же жар 24
 //     HP/с, что пламя, и через срок само становится огнём; плотность
 //     обугленной древесины ~400 кг/м³, твёрдость вдвое ниже сосны
+//  53 rubble_concrete      smooth   concrete_panel_soviet    CV 0.1041
+//     осыпь строки concrete — выведена, tools/mat_rows.py
+//  54 rubble_soil          smooth   brown_mud_02             CV 0.3743
+//     осыпь строки soil — выведена, tools/mat_rows.py
+//  55 rubble_slab_tan      smooth   concrete_floor_worn_001  CV 0.0525
+//     осыпь строки slab_tan — выведена, tools/mat_rows.py
+//  56 rubble_door          generic  rusty_metal_sheet        CV 0.1024
+//     осыпь строки door — выведена, tools/mat_rows.py
+//  57 rubble_hub_pad       tile     terrazzo_tiles           CV 0.1493
+//     осыпь строки hub_pad — выведена, tools/mat_rows.py
+//  58 rubble_plaster       plaster  plaster_peeling_soviet   CV 0.2649
+//     осыпь строки plaster — выведена, tools/mat_rows.py
+//  59 rubble_parquet       plank    floorboards_ochre_soviet CV 0.1667
+//     осыпь строки parquet — выведена, tools/mat_rows.py
+//  60 rubble_shop_shutter  ribbed   painted_metal_shutter    CV 0.1519
+//     осыпь строки shop_shutter — выведена, tools/mat_rows.py
+//  61 rubble_lino          tile     old_linoleum_flooring_01 CV 0.2394
+//     осыпь строки lino — выведена, tools/mat_rows.py
+//  62 rubble_factory_wall  ribbed   factory_wall             CV 0.2231
+//     осыпь строки factory_wall — выведена, tools/mat_rows.py
+//  63 rubble_tread         tread    metal_grate_rusty        CV 0.1940
+//     осыпь строки tread — выведена, tools/mat_rows.py
+//  64 rubble_rust          rust     rusty_metal_03           CV 0.4411
+//     осыпь строки rust — выведена, tools/mat_rows.py
+//  65 rubble_pipe_metal    ribbed   green_metal_rust         CV 0.1083
+//     осыпь строки pipe_metal — выведена, tools/mat_rows.py
+//  66 rubble_neon_tube     smooth   authored                 CV 0.0400
+//     осыпь строки neon_tube — выведена, tools/mat_rows.py
+//  67 rubble_glass         smooth   glass_wired_grimy        CV 0.1831
+//     осыпь строки glass — выведена, tools/mat_rows.py
+//  68 rubble_asphalt       smooth   asphalt_02               CV 0.1997
+//     осыпь строки asphalt — выведена, tools/mat_rows.py
+//  69 rubble_door_steel    smooth   blue_metal_plate         CV 0.1997
+//     осыпь строки door_steel — выведена, tools/mat_rows.py
+//  70 rubble_door_hermetic smooth   door_hermetic_bunker     CV 0.2260
+//     осыпь строки door_hermetic — выведена, tools/mat_rows.py
+//  71 rubble_tnt           smooth   tnt_wax_paper_block      CV 0.1329
+//     осыпь строки tnt — выведена, tools/mat_rows.py
+//  72 rubble_wood          plank    wood_table_worn          CV 0.2091
+//     осыпь строки wood — выведена, tools/mat_rows.py
+//  73 rubble_fabric        smooth   cloth_vatnik_quilted     CV 0.2124
+//     осыпь строки fabric — выведена, tools/mat_rows.py
+//  74 rubble_ceramic       smooth   porcelain_soviet_cracked CV 0.0300
+//     осыпь строки ceramic — выведена, tools/mat_rows.py
+//  75 rubble_plastic       smooth   plastic_bakelite_soviet  CV 0.1800
+//     осыпь строки plastic — выведена, tools/mat_rows.py
+//  76 rubble_tin           smooth   metal_plate_02           CV 0.1863
+//     осыпь строки tin — выведена, tools/mat_rows.py
+//  77 rubble_flesh         smooth   flesh_samosbor_meat      CV 0.5727
+//     осыпь строки flesh — выведена, tools/mat_rows.py
+//  78 rubble_rubber        smooth   rubberized_track         CV 0.0522
+//     осыпь строки rubber — выведена, tools/mat_rows.py
+//  79 rubble_skin          smooth   human_skin_pale          CV 0.0537
+//     осыпь строки skin — выведена, tools/mat_rows.py
+//  80 rubble_brick         tile     brick_soviet_red         CV 0.3209
+//     осыпь строки brick — выведена, tools/mat_rows.py
+//  81 rubble_terrazzo      tile     terrazzo_tiles           CV 0.1493
+//     осыпь строки terrazzo — выведена, tools/mat_rows.py
+//  82 rubble_dirty_concrete smooth   dirty_concrete           CV 0.2259
+//     осыпь строки dirty_concrete — выведена, tools/mat_rows.py
+//  83 rubble_ceramic_tile  tile     tile_turquoise_soviet    CV 0.1678
+//     осыпь строки ceramic_tile — выведена, tools/mat_rows.py
+//  84 rubble_burlap        smooth   hessian_230              CV 0.2421
+//     осыпь строки burlap — выведена, tools/mat_rows.py
+//  85 rubble_painted_concrete smooth   painted_concrete_02      CV 0.0677
+//     осыпь строки painted_concrete — выведена, tools/mat_rows.py
+//  86 rubble_painted_wood  plank    wood_peeling_paint_weathered CV 0.4280
+//     осыпь строки painted_wood — выведена, tools/mat_rows.py
+//  87 rubble_rubber_floor  tile     rubber_tiles             CV 0.0724
+//     осыпь строки rubber_floor — выведена, tools/mat_rows.py
+//  88 rubble_asbestos_slate ribbed   asbestos_sheet_02        CV 0.1054
+//     осыпь строки asbestos_slate — выведена, tools/mat_rows.py
+//  89 rubble_white_ceramic_tile tile     long_white_tiles         CV 0.2061
+//     осыпь строки white_ceramic_tile — выведена, tools/mat_rows.py
+//  90 rubble_wallpaper     plaster  decrepit_wallpaper       CV 0.1134
+//     осыпь строки wallpaper — выведена, tools/mat_rows.py
 //  91 rubble_embers        smooth   authored                 CV 0.2500
-//     рыхлый двойник строки embers: тлеющий кусок без опоры падает
-//     автоматом и догорает лёжа; альбедо ×0.85, плотность ×0.75
-//     (насыпная), осыпь лавинна (flow 1), изгиба нет (loss 1000)
+//     осыпь строки embers — выведена, tools/mat_rows.py
 // Table length. material_look.glsl clamps the incoming material id
 // against this, so an id the CPU should never emit cannot index past
 // the arrays — an out-of-range const-array read is undefined in GLSL.
@@ -519,47 +389,47 @@ const vec3 kMatAlbedo[92] = vec3[92](
     vec3(0.450, 0.420, 0.390),  // 48 asbestos_slate
     vec3(0.810, 0.780, 0.720),  // 49 white_ceramic_tile
     vec3(0.470, 0.420, 0.370),  // 50 wallpaper
-    vec3(0.255, 0.255, 0.238),  // 51 rubble_concrete
-    vec3(0.204, 0.306, 0.153),  // 52 rubble_soil
-    vec3(0.306, 0.255, 0.187),  // 53 rubble_slab_tan
-    vec3(0.136, 0.204, 0.357),  // 54 rubble_door
-    vec3(0.204, 0.289, 0.297),  // 55 rubble_hub_pad
-    vec3(0.408, 0.374, 0.323),  // 56 rubble_plaster
-    vec3(0.272, 0.170, 0.085),  // 57 rubble_parquet
-    vec3(0.273, 0.287, 0.299),  // 58 rubble_shop_shutter
-    vec3(0.374, 0.204, 0.076),  // 59 rubble_lino
-    vec3(0.165, 0.228, 0.132),  // 60 rubble_factory_wall
-    vec3(0.279, 0.147, 0.076),  // 61 rubble_tread
-    vec3(0.292, 0.141, 0.030),  // 62 rubble_rust
-    vec3(0.196, 0.238, 0.212),  // 63 rubble_pipe_metal
-    vec3(0.527, 0.697, 0.663),  // 64 rubble_neon_tube
-    vec3(0.527, 0.595, 0.612),  // 65 rubble_glass
-    vec3(0.076, 0.076, 0.085),  // 66 rubble_asphalt
-    vec3(0.289, 0.306, 0.323),  // 67 rubble_door_steel
-    vec3(0.255, 0.281, 0.264),  // 68 rubble_door_hermetic
-    vec3(0.238, 0.255, 0.136),  // 69 rubble_tnt
-    vec3(0.306, 0.204, 0.119),  // 70 rubble_wood
-    vec3(0.289, 0.255, 0.221),  // 71 rubble_fabric
-    vec3(0.697, 0.697, 0.663),  // 72 rubble_ceramic
-    vec3(0.391, 0.374, 0.323),  // 73 rubble_plastic
-    vec3(0.340, 0.357, 0.357),  // 74 rubble_tin
-    vec3(0.357, 0.034, 0.034),  // 75 rubble_flesh
-    vec3(0.136, 0.119, 0.102),  // 76 rubble_rubber
-    vec3(0.663, 0.510, 0.408),  // 77 rubble_skin
-    vec3(0.374, 0.212, 0.162),  // 78 rubble_brick
-    vec3(0.357, 0.289, 0.238),  // 79 rubble_terrazzo
-    vec3(0.272, 0.255, 0.221),  // 80 rubble_dirty_concrete
-    vec3(0.306, 0.425, 0.391),  // 81 rubble_ceramic_tile
-    vec3(0.357, 0.297, 0.204),  // 82 rubble_burlap
-    vec3(0.289, 0.281, 0.255),  // 83 rubble_painted_concrete
-    vec3(0.255, 0.230, 0.204),  // 84 rubble_painted_wood
-    vec3(0.067, 0.055, 0.053),  // 85 rubble_rubber_floor
-    vec3(0.383, 0.357, 0.332),  // 86 rubble_asbestos_slate
-    vec3(0.689, 0.663, 0.612),  // 87 rubble_white_ceramic_tile
-    vec3(0.399, 0.357, 0.315),  // 88 rubble_wallpaper
-    vec3(0.460, 0.220, 0.620),  // 89 samosbor_fog
-    vec3(0.950, 0.320, 0.080),  // 90 embers
-    vec3(0.810, 0.270, 0.070)   // 91 rubble_embers
+    vec3(0.460, 0.220, 0.620),  // 51 samosbor_fog
+    vec3(0.950, 0.320, 0.080),  // 52 embers
+    vec3(0.255, 0.255, 0.238),  // 53 rubble_concrete
+    vec3(0.204, 0.306, 0.153),  // 54 rubble_soil
+    vec3(0.306, 0.255, 0.187),  // 55 rubble_slab_tan
+    vec3(0.136, 0.204, 0.357),  // 56 rubble_door
+    vec3(0.204, 0.289, 0.297),  // 57 rubble_hub_pad
+    vec3(0.408, 0.374, 0.323),  // 58 rubble_plaster
+    vec3(0.272, 0.170, 0.085),  // 59 rubble_parquet
+    vec3(0.273, 0.287, 0.299),  // 60 rubble_shop_shutter
+    vec3(0.374, 0.204, 0.076),  // 61 rubble_lino
+    vec3(0.165, 0.228, 0.132),  // 62 rubble_factory_wall
+    vec3(0.279, 0.147, 0.076),  // 63 rubble_tread
+    vec3(0.292, 0.141, 0.030),  // 64 rubble_rust
+    vec3(0.196, 0.238, 0.212),  // 65 rubble_pipe_metal
+    vec3(0.527, 0.697, 0.663),  // 66 rubble_neon_tube
+    vec3(0.527, 0.595, 0.612),  // 67 rubble_glass
+    vec3(0.076, 0.076, 0.085),  // 68 rubble_asphalt
+    vec3(0.289, 0.306, 0.323),  // 69 rubble_door_steel
+    vec3(0.255, 0.281, 0.264),  // 70 rubble_door_hermetic
+    vec3(0.238, 0.255, 0.136),  // 71 rubble_tnt
+    vec3(0.306, 0.204, 0.119),  // 72 rubble_wood
+    vec3(0.289, 0.255, 0.221),  // 73 rubble_fabric
+    vec3(0.697, 0.697, 0.663),  // 74 rubble_ceramic
+    vec3(0.391, 0.374, 0.323),  // 75 rubble_plastic
+    vec3(0.340, 0.357, 0.357),  // 76 rubble_tin
+    vec3(0.357, 0.034, 0.034),  // 77 rubble_flesh
+    vec3(0.136, 0.119, 0.102),  // 78 rubble_rubber
+    vec3(0.663, 0.510, 0.408),  // 79 rubble_skin
+    vec3(0.374, 0.212, 0.162),  // 80 rubble_brick
+    vec3(0.357, 0.289, 0.238),  // 81 rubble_terrazzo
+    vec3(0.272, 0.255, 0.221),  // 82 rubble_dirty_concrete
+    vec3(0.306, 0.425, 0.391),  // 83 rubble_ceramic_tile
+    vec3(0.357, 0.297, 0.204),  // 84 rubble_burlap
+    vec3(0.289, 0.281, 0.255),  // 85 rubble_painted_concrete
+    vec3(0.255, 0.230, 0.204),  // 86 rubble_painted_wood
+    vec3(0.067, 0.055, 0.053),  // 87 rubble_rubber_floor
+    vec3(0.383, 0.357, 0.332),  // 88 rubble_asbestos_slate
+    vec3(0.689, 0.663, 0.612),  // 89 rubble_white_ceramic_tile
+    vec3(0.399, 0.357, 0.315),  // 90 rubble_wallpaper
+    vec3(0.807, 0.272, 0.068)   // 91 rubble_embers
 );
 
 const float kMatRoughness[92] = float[92](
@@ -614,46 +484,46 @@ const float kMatRoughness[92] = float[92](
     0.85,  // 48 asbestos_slate
     0.24,  // 49 white_ceramic_tile
     0.93,  // 50 wallpaper
-    0.50,  // 51 rubble_concrete
-    0.55,  // 52 rubble_soil
-    0.50,  // 53 rubble_slab_tan
-    0.50,  // 54 rubble_door
-    0.42,  // 55 rubble_hub_pad
-    0.50,  // 56 rubble_plaster
-    0.50,  // 57 rubble_parquet
-    0.50,  // 58 rubble_shop_shutter
-    0.31,  // 59 rubble_lino
-    0.50,  // 60 rubble_factory_wall
-    0.50,  // 61 rubble_tread
-    0.50,  // 62 rubble_rust
-    0.52,  // 63 rubble_pipe_metal
-    0.50,  // 64 rubble_neon_tube
-    0.26,  // 65 rubble_glass
-    0.88,  // 66 rubble_asphalt
-    0.50,  // 67 rubble_door_steel
-    0.50,  // 68 rubble_door_hermetic
-    0.50,  // 69 rubble_tnt
-    0.65,  // 70 rubble_wood
-    0.50,  // 71 rubble_fabric
-    0.26,  // 72 rubble_ceramic
-    0.29,  // 73 rubble_plastic
-    0.31,  // 74 rubble_tin
-    0.55,  // 75 rubble_flesh
-    0.70,  // 76 rubble_rubber
-    0.58,  // 77 rubble_skin
-    0.85,  // 78 rubble_brick
-    0.38,  // 79 rubble_terrazzo
-    0.78,  // 80 rubble_dirty_concrete
-    0.28,  // 81 rubble_ceramic_tile
-    0.88,  // 82 rubble_burlap
-    0.52,  // 83 rubble_painted_concrete
-    0.68,  // 84 rubble_painted_wood
-    0.50,  // 85 rubble_rubber_floor
-    0.85,  // 86 rubble_asbestos_slate
-    0.24,  // 87 rubble_white_ceramic_tile
-    0.93,  // 88 rubble_wallpaper
-    0.50,  // 89 samosbor_fog
-    0.90,  // 90 embers
+    0.50,  // 51 samosbor_fog
+    0.90,  // 52 embers
+    0.50,  // 53 rubble_concrete
+    0.55,  // 54 rubble_soil
+    0.50,  // 55 rubble_slab_tan
+    0.50,  // 56 rubble_door
+    0.42,  // 57 rubble_hub_pad
+    0.50,  // 58 rubble_plaster
+    0.50,  // 59 rubble_parquet
+    0.50,  // 60 rubble_shop_shutter
+    0.31,  // 61 rubble_lino
+    0.50,  // 62 rubble_factory_wall
+    0.50,  // 63 rubble_tread
+    0.50,  // 64 rubble_rust
+    0.52,  // 65 rubble_pipe_metal
+    0.50,  // 66 rubble_neon_tube
+    0.26,  // 67 rubble_glass
+    0.88,  // 68 rubble_asphalt
+    0.50,  // 69 rubble_door_steel
+    0.50,  // 70 rubble_door_hermetic
+    0.50,  // 71 rubble_tnt
+    0.65,  // 72 rubble_wood
+    0.50,  // 73 rubble_fabric
+    0.26,  // 74 rubble_ceramic
+    0.29,  // 75 rubble_plastic
+    0.31,  // 76 rubble_tin
+    0.55,  // 77 rubble_flesh
+    0.70,  // 78 rubble_rubber
+    0.58,  // 79 rubble_skin
+    0.85,  // 80 rubble_brick
+    0.38,  // 81 rubble_terrazzo
+    0.78,  // 82 rubble_dirty_concrete
+    0.28,  // 83 rubble_ceramic_tile
+    0.88,  // 84 rubble_burlap
+    0.52,  // 85 rubble_painted_concrete
+    0.68,  // 86 rubble_painted_wood
+    0.50,  // 87 rubble_rubber_floor
+    0.85,  // 88 rubble_asbestos_slate
+    0.24,  // 89 rubble_white_ceramic_tile
+    0.93,  // 90 rubble_wallpaper
     0.90   // 91 rubble_embers
 );
 
@@ -711,46 +581,46 @@ const uint kMatTex[92] = uint[92](
     34u     ,  // 48 asbestos_slate
     35u     ,  // 49 white_ceramic_tile
     36u     ,  // 50 wallpaper
-    6u      ,  // 51 rubble_concrete
-    17u     ,  // 52 rubble_soil
-    18u     ,  // 53 rubble_slab_tan
-    31u     ,  // 54 rubble_door
-    27u     ,  // 55 rubble_hub_pad
-    7u      ,  // 56 rubble_plaster
-    9u      ,  // 57 rubble_parquet
-    2u      ,  // 58 rubble_shop_shutter
-    32u     ,  // 59 rubble_lino
-    0u      ,  // 60 rubble_factory_wall
-    1u      ,  // 61 rubble_tread
-    5u      ,  // 62 rubble_rust
-    20u     ,  // 63 rubble_pipe_metal
-    kTexNone,  // 64 rubble_neon_tube
-    11u     ,  // 65 rubble_glass
-    16u     ,  // 66 rubble_asphalt
-    21u     ,  // 67 rubble_door_steel
-    12u     ,  // 68 rubble_door_hermetic
-    33u     ,  // 69 rubble_tnt
-    19u     ,  // 70 rubble_wood
-    13u     ,  // 71 rubble_fabric
-    29u     ,  // 72 rubble_ceramic
-    30u     ,  // 73 rubble_plastic
-    24u     ,  // 74 rubble_tin
-    14u     ,  // 75 rubble_flesh
-    25u     ,  // 76 rubble_rubber
-    15u     ,  // 77 rubble_skin
-    10u     ,  // 78 rubble_brick
-    27u     ,  // 79 rubble_terrazzo
-    28u     ,  // 80 rubble_dirty_concrete
-    8u      ,  // 81 rubble_ceramic_tile
-    26u     ,  // 82 rubble_burlap
-    23u     ,  // 83 rubble_painted_concrete
-    22u     ,  // 84 rubble_painted_wood
-    3u      ,  // 85 rubble_rubber_floor
-    34u     ,  // 86 rubble_asbestos_slate
-    35u     ,  // 87 rubble_white_ceramic_tile
-    36u     ,  // 88 rubble_wallpaper
-    kTexNone,  // 89 samosbor_fog
-    kTexNone,  // 90 embers
+    kTexNone,  // 51 samosbor_fog
+    kTexNone,  // 52 embers
+    6u      ,  // 53 rubble_concrete
+    17u     ,  // 54 rubble_soil
+    18u     ,  // 55 rubble_slab_tan
+    31u     ,  // 56 rubble_door
+    27u     ,  // 57 rubble_hub_pad
+    7u      ,  // 58 rubble_plaster
+    9u      ,  // 59 rubble_parquet
+    2u      ,  // 60 rubble_shop_shutter
+    32u     ,  // 61 rubble_lino
+    0u      ,  // 62 rubble_factory_wall
+    1u      ,  // 63 rubble_tread
+    5u      ,  // 64 rubble_rust
+    20u     ,  // 65 rubble_pipe_metal
+    kTexNone,  // 66 rubble_neon_tube
+    11u     ,  // 67 rubble_glass
+    16u     ,  // 68 rubble_asphalt
+    21u     ,  // 69 rubble_door_steel
+    12u     ,  // 70 rubble_door_hermetic
+    33u     ,  // 71 rubble_tnt
+    19u     ,  // 72 rubble_wood
+    13u     ,  // 73 rubble_fabric
+    29u     ,  // 74 rubble_ceramic
+    30u     ,  // 75 rubble_plastic
+    24u     ,  // 76 rubble_tin
+    14u     ,  // 77 rubble_flesh
+    25u     ,  // 78 rubble_rubber
+    15u     ,  // 79 rubble_skin
+    10u     ,  // 80 rubble_brick
+    27u     ,  // 81 rubble_terrazzo
+    28u     ,  // 82 rubble_dirty_concrete
+    8u      ,  // 83 rubble_ceramic_tile
+    26u     ,  // 84 rubble_burlap
+    23u     ,  // 85 rubble_painted_concrete
+    22u     ,  // 86 rubble_painted_wood
+    3u      ,  // 87 rubble_rubber_floor
+    34u     ,  // 88 rubble_asbestos_slate
+    35u     ,  // 89 rubble_white_ceramic_tile
+    36u     ,  // 90 rubble_wallpaper
     kTexNone   // 91 rubble_embers
 );
 
@@ -888,46 +758,46 @@ const uint kMatFamily[92] = uint[92](
     4u,  // 48 asbestos_slate
     3u,  // 49 white_ceramic_tile
     1u,  // 50 wallpaper
-    8u,  // 51 rubble_concrete
-    8u,  // 52 rubble_soil
-    8u,  // 53 rubble_slab_tan
-    0u,  // 54 rubble_door
-    3u,  // 55 rubble_hub_pad
-    1u,  // 56 rubble_plaster
-    2u,  // 57 rubble_parquet
-    4u,  // 58 rubble_shop_shutter
-    3u,  // 59 rubble_lino
-    4u,  // 60 rubble_factory_wall
-    5u,  // 61 rubble_tread
-    6u,  // 62 rubble_rust
-    4u,  // 63 rubble_pipe_metal
-    8u,  // 64 rubble_neon_tube
-    8u,  // 65 rubble_glass
-    8u,  // 66 rubble_asphalt
-    8u,  // 67 rubble_door_steel
-    8u,  // 68 rubble_door_hermetic
-    8u,  // 69 rubble_tnt
-    2u,  // 70 rubble_wood
-    8u,  // 71 rubble_fabric
-    8u,  // 72 rubble_ceramic
-    8u,  // 73 rubble_plastic
-    8u,  // 74 rubble_tin
-    8u,  // 75 rubble_flesh
-    8u,  // 76 rubble_rubber
-    8u,  // 77 rubble_skin
-    3u,  // 78 rubble_brick
-    3u,  // 79 rubble_terrazzo
-    8u,  // 80 rubble_dirty_concrete
-    3u,  // 81 rubble_ceramic_tile
-    8u,  // 82 rubble_burlap
-    8u,  // 83 rubble_painted_concrete
-    2u,  // 84 rubble_painted_wood
-    3u,  // 85 rubble_rubber_floor
-    4u,  // 86 rubble_asbestos_slate
-    3u,  // 87 rubble_white_ceramic_tile
-    1u,  // 88 rubble_wallpaper
-    0u,  // 89 samosbor_fog
-    8u,  // 90 embers
+    0u,  // 51 samosbor_fog
+    8u,  // 52 embers
+    8u,  // 53 rubble_concrete
+    8u,  // 54 rubble_soil
+    8u,  // 55 rubble_slab_tan
+    0u,  // 56 rubble_door
+    3u,  // 57 rubble_hub_pad
+    1u,  // 58 rubble_plaster
+    2u,  // 59 rubble_parquet
+    4u,  // 60 rubble_shop_shutter
+    3u,  // 61 rubble_lino
+    4u,  // 62 rubble_factory_wall
+    5u,  // 63 rubble_tread
+    6u,  // 64 rubble_rust
+    4u,  // 65 rubble_pipe_metal
+    8u,  // 66 rubble_neon_tube
+    8u,  // 67 rubble_glass
+    8u,  // 68 rubble_asphalt
+    8u,  // 69 rubble_door_steel
+    8u,  // 70 rubble_door_hermetic
+    8u,  // 71 rubble_tnt
+    2u,  // 72 rubble_wood
+    8u,  // 73 rubble_fabric
+    8u,  // 74 rubble_ceramic
+    8u,  // 75 rubble_plastic
+    8u,  // 76 rubble_tin
+    8u,  // 77 rubble_flesh
+    8u,  // 78 rubble_rubber
+    8u,  // 79 rubble_skin
+    3u,  // 80 rubble_brick
+    3u,  // 81 rubble_terrazzo
+    8u,  // 82 rubble_dirty_concrete
+    3u,  // 83 rubble_ceramic_tile
+    8u,  // 84 rubble_burlap
+    8u,  // 85 rubble_painted_concrete
+    2u,  // 86 rubble_painted_wood
+    3u,  // 87 rubble_rubber_floor
+    4u,  // 88 rubble_asbestos_slate
+    3u,  // 89 rubble_white_ceramic_tile
+    1u,  // 90 rubble_wallpaper
     8u   // 91 rubble_embers
 );
 
@@ -987,46 +857,46 @@ const vec4 kMatSurface[92] = vec4[92](
     vec4(0.10512,  10.00, 0.05000, 0.30000),  // 48 asbestos_slate
     vec4(0.20398,   8.00, 0.04000, 0.10000),  // 49 white_ceramic_tile
     vec4(0.11304,   1.00, 0.06000, 0.08000),  // 50 wallpaper
-    vec4(0.10378,   1.00, 0.03000, 0.04000),  // 51 rubble_concrete
-    vec4(0.36210,   0.80, 0.12000, 0.10000),  // 52 rubble_soil
-    vec4(0.05242,   1.00, 0.04000, 0.08000),  // 53 rubble_slab_tan
-    vec4(0.10212,   0.00, 0.00000, 0.00000),  // 54 rubble_door
-    vec4(0.14851,   4.00, 0.05000, 0.06000),  // 55 rubble_hub_pad
-    vec4(0.26042,   0.70, 0.08000, 0.12000),  // 56 rubble_plaster
-    vec4(0.16559,  20.00, 0.07000, 0.18000),  // 57 rubble_parquet
-    vec4(0.15105,  28.00, 0.05000, 0.40000),  // 58 rubble_shop_shutter
-    vec4(0.23608,   4.00, 0.04000, 0.20000),  // 59 rubble_lino
-    vec4(0.22041,  13.00, 0.08000, 0.35000),  // 60 rubble_factory_wall
-    vec4(0.19217,   8.00, 0.09000, 0.30000),  // 61 rubble_tread
-    vec4(0.42165,   1.30, 0.18000, 0.25000),  // 62 rubble_rust
-    vec4(0.10797,  10.00, 0.06000, 0.30000),  // 63 rubble_pipe_metal
-    vec4(0.03998,   0.00, 0.00000, 0.00000),  // 64 rubble_neon_tube
-    vec4(0.18158,   1.00, 0.02000, 0.02000),  // 65 rubble_glass
-    vec4(0.19773,   1.10, 0.03000, 0.06000),  // 66 rubble_asphalt
-    vec4(0.19771,   1.00, 0.02000, 0.05000),  // 67 rubble_door_steel
-    vec4(0.22321,   1.00, 0.02000, 0.04000),  // 68 rubble_door_hermetic
-    vec4(0.13231,   1.00, 0.04000, 0.04000),  // 69 rubble_tnt
-    vec4(0.20686,  12.00, 0.07000, 0.16000),  // 70 rubble_wood
-    vec4(0.21005,   1.00, 0.05000, 0.05000),  // 71 rubble_fabric
-    vec4(0.02996,   1.00, 0.02000, 0.02000),  // 72 rubble_ceramic
-    vec4(0.17861,   1.00, 0.03000, 0.04000),  // 73 rubble_plastic
-    vec4(0.18467,   1.00, 0.04000, 0.08000),  // 74 rubble_tin
-    vec4(0.53261,   0.80, 0.12000, 0.10000),  // 75 rubble_flesh
-    vec4(0.05221,   1.00, 0.03000, 0.04000),  // 76 rubble_rubber
-    vec4(0.05367,   1.00, 0.04000, 0.06000),  // 77 rubble_skin
-    vec4(0.31309,   8.00, 0.06000, 0.18000),  // 78 rubble_brick
-    vec4(0.14851,   4.00, 0.05000, 0.08000),  // 79 rubble_terrazzo
-    vec4(0.22312,   1.00, 0.05000, 0.08000),  // 80 rubble_dirty_concrete
-    vec4(0.16662,   8.00, 0.03000, 0.10000),  // 81 rubble_ceramic_tile
-    vec4(0.23871,   2.00, 0.06000, 0.14000),  // 82 rubble_burlap
-    vec4(0.06766,   1.00, 0.03000, 0.05000),  // 83 rubble_painted_concrete
-    vec4(0.41012,  12.00, 0.07000, 0.18000),  // 84 rubble_painted_wood
-    vec4(0.07232,   4.00, 0.04000, 0.20000),  // 85 rubble_rubber_floor
-    vec4(0.10512,  10.00, 0.05000, 0.30000),  // 86 rubble_asbestos_slate
-    vec4(0.20398,   8.00, 0.04000, 0.10000),  // 87 rubble_white_ceramic_tile
-    vec4(0.11304,   1.00, 0.06000, 0.08000),  // 88 rubble_wallpaper
-    vec4(0.00000,   0.00, 0.00000, 0.00000),  // 89 samosbor_fog
-    vec4(0.24622,   0.00, 0.00000, 0.00000),  // 90 embers
+    vec4(0.00000,   0.00, 0.00000, 0.00000),  // 51 samosbor_fog
+    vec4(0.24622,   0.00, 0.00000, 0.00000),  // 52 embers
+    vec4(0.10378,   1.00, 0.03000, 0.04000),  // 53 rubble_concrete
+    vec4(0.36210,   0.80, 0.12000, 0.10000),  // 54 rubble_soil
+    vec4(0.05242,   1.00, 0.04000, 0.08000),  // 55 rubble_slab_tan
+    vec4(0.10212,   0.00, 0.00000, 0.00000),  // 56 rubble_door
+    vec4(0.14851,   4.00, 0.05000, 0.06000),  // 57 rubble_hub_pad
+    vec4(0.26042,   0.70, 0.08000, 0.12000),  // 58 rubble_plaster
+    vec4(0.16559,  20.00, 0.07000, 0.18000),  // 59 rubble_parquet
+    vec4(0.15105,  28.00, 0.05000, 0.40000),  // 60 rubble_shop_shutter
+    vec4(0.23608,   4.00, 0.04000, 0.20000),  // 61 rubble_lino
+    vec4(0.22041,  13.00, 0.08000, 0.35000),  // 62 rubble_factory_wall
+    vec4(0.19217,   8.00, 0.09000, 0.30000),  // 63 rubble_tread
+    vec4(0.42165,   1.30, 0.18000, 0.25000),  // 64 rubble_rust
+    vec4(0.10797,  10.00, 0.06000, 0.30000),  // 65 rubble_pipe_metal
+    vec4(0.03998,   0.00, 0.00000, 0.00000),  // 66 rubble_neon_tube
+    vec4(0.18158,   1.00, 0.02000, 0.02000),  // 67 rubble_glass
+    vec4(0.19773,   1.10, 0.03000, 0.06000),  // 68 rubble_asphalt
+    vec4(0.19771,   1.00, 0.02000, 0.05000),  // 69 rubble_door_steel
+    vec4(0.22321,   1.00, 0.02000, 0.04000),  // 70 rubble_door_hermetic
+    vec4(0.13231,   1.00, 0.04000, 0.04000),  // 71 rubble_tnt
+    vec4(0.20686,  12.00, 0.07000, 0.16000),  // 72 rubble_wood
+    vec4(0.21005,   1.00, 0.05000, 0.05000),  // 73 rubble_fabric
+    vec4(0.02996,   1.00, 0.02000, 0.02000),  // 74 rubble_ceramic
+    vec4(0.17861,   1.00, 0.03000, 0.04000),  // 75 rubble_plastic
+    vec4(0.18467,   1.00, 0.04000, 0.08000),  // 76 rubble_tin
+    vec4(0.53261,   0.80, 0.12000, 0.10000),  // 77 rubble_flesh
+    vec4(0.05221,   1.00, 0.03000, 0.04000),  // 78 rubble_rubber
+    vec4(0.05367,   1.00, 0.04000, 0.06000),  // 79 rubble_skin
+    vec4(0.31309,   8.00, 0.06000, 0.18000),  // 80 rubble_brick
+    vec4(0.14851,   4.00, 0.05000, 0.08000),  // 81 rubble_terrazzo
+    vec4(0.22312,   1.00, 0.05000, 0.08000),  // 82 rubble_dirty_concrete
+    vec4(0.16662,   8.00, 0.03000, 0.10000),  // 83 rubble_ceramic_tile
+    vec4(0.23871,   2.00, 0.06000, 0.14000),  // 84 rubble_burlap
+    vec4(0.06766,   1.00, 0.03000, 0.05000),  // 85 rubble_painted_concrete
+    vec4(0.41012,  12.00, 0.07000, 0.18000),  // 86 rubble_painted_wood
+    vec4(0.07232,   4.00, 0.04000, 0.20000),  // 87 rubble_rubber_floor
+    vec4(0.10512,  10.00, 0.05000, 0.30000),  // 88 rubble_asbestos_slate
+    vec4(0.20398,   8.00, 0.04000, 0.10000),  // 89 rubble_white_ceramic_tile
+    vec4(0.11304,   1.00, 0.06000, 0.08000),  // 90 rubble_wallpaper
     vec4(0.24622,   0.00, 0.00000, 0.00000)   // 91 rubble_embers
 );
 
@@ -1083,46 +953,46 @@ const vec3 kMatChromaAxis[92] = vec3[92](
     vec3(1.04000, 1.00000, 0.96000),  // 48 asbestos_slate
     vec3(1.03000, 1.01000, 0.95000),  // 49 white_ceramic_tile
     vec3(1.08000, 1.00000, 0.90000),  // 50 wallpaper
-    vec3(1.00000, 1.00000, 1.00000),  // 51 rubble_concrete
-    vec3(1.15000, 0.90000, 0.65000),  // 52 rubble_soil
-    vec3(1.05000, 0.95000, 0.85000),  // 53 rubble_slab_tan
-    vec3(1.00000, 1.00000, 1.00000),  // 54 rubble_door
-    vec3(0.88000, 1.02000, 1.05000),  // 55 rubble_hub_pad
-    vec3(1.10000, 1.00000, 0.70000),  // 56 rubble_plaster
-    vec3(1.15000, 0.95000, 0.75000),  // 57 rubble_parquet
-    vec3(0.90000, 0.95000, 1.10000),  // 58 rubble_shop_shutter
-    vec3(0.95000, 1.05000, 0.90000),  // 59 rubble_lino
-    vec3(0.85000, 1.15000, 0.80000),  // 60 rubble_factory_wall
-    vec3(1.15000, 0.85000, 0.65000),  // 61 rubble_tread
-    vec3(1.25000, 0.60000, 0.20000),  // 62 rubble_rust
-    vec3(0.95000, 1.00000, 1.05000),  // 63 rubble_pipe_metal
-    vec3(1.00000, 1.00000, 1.00000),  // 64 rubble_neon_tube
-    vec3(1.00000, 1.00000, 1.00000),  // 65 rubble_glass
-    vec3(1.00000, 1.00000, 1.00000),  // 66 rubble_asphalt
-    vec3(1.00000, 1.00000, 1.00000),  // 67 rubble_door_steel
-    vec3(1.00000, 1.00000, 1.00000),  // 68 rubble_door_hermetic
-    vec3(1.00000, 1.00000, 1.00000),  // 69 rubble_tnt
-    vec3(1.12000, 0.96000, 0.78000),  // 70 rubble_wood
-    vec3(1.05000, 1.00000, 0.90000),  // 71 rubble_fabric
-    vec3(1.00000, 1.00000, 1.00000),  // 72 rubble_ceramic
-    vec3(1.00000, 1.00000, 1.00000),  // 73 rubble_plastic
-    vec3(0.95000, 1.00000, 1.05000),  // 74 rubble_tin
-    vec3(1.15000, 0.90000, 0.65000),  // 75 rubble_flesh
-    vec3(1.00000, 1.00000, 1.00000),  // 76 rubble_rubber
-    vec3(1.05000, 0.95000, 0.88000),  // 77 rubble_skin
-    vec3(1.15000, 0.90000, 0.80000),  // 78 rubble_brick
-    vec3(1.05000, 0.98000, 0.92000),  // 79 rubble_terrazzo
-    vec3(1.05000, 1.00000, 0.90000),  // 80 rubble_dirty_concrete
-    vec3(0.92000, 1.05000, 1.02000),  // 81 rubble_ceramic_tile
-    vec3(1.08000, 0.98000, 0.85000),  // 82 rubble_burlap
-    vec3(1.00000, 1.00000, 1.00000),  // 83 rubble_painted_concrete
-    vec3(1.08000, 0.98000, 0.88000),  // 84 rubble_painted_wood
-    vec3(0.95000, 1.05000, 0.90000),  // 85 rubble_rubber_floor
-    vec3(1.04000, 1.00000, 0.96000),  // 86 rubble_asbestos_slate
-    vec3(1.03000, 1.01000, 0.95000),  // 87 rubble_white_ceramic_tile
-    vec3(1.08000, 1.00000, 0.90000),  // 88 rubble_wallpaper
-    vec3(1.00000, 1.00000, 1.00000),  // 89 samosbor_fog
-    vec3(1.00000, 1.00000, 1.00000),  // 90 embers
+    vec3(1.00000, 1.00000, 1.00000),  // 51 samosbor_fog
+    vec3(1.00000, 1.00000, 1.00000),  // 52 embers
+    vec3(1.00000, 1.00000, 1.00000),  // 53 rubble_concrete
+    vec3(1.15000, 0.90000, 0.65000),  // 54 rubble_soil
+    vec3(1.05000, 0.95000, 0.85000),  // 55 rubble_slab_tan
+    vec3(1.00000, 1.00000, 1.00000),  // 56 rubble_door
+    vec3(0.88000, 1.02000, 1.05000),  // 57 rubble_hub_pad
+    vec3(1.10000, 1.00000, 0.70000),  // 58 rubble_plaster
+    vec3(1.15000, 0.95000, 0.75000),  // 59 rubble_parquet
+    vec3(0.90000, 0.95000, 1.10000),  // 60 rubble_shop_shutter
+    vec3(0.95000, 1.05000, 0.90000),  // 61 rubble_lino
+    vec3(0.85000, 1.15000, 0.80000),  // 62 rubble_factory_wall
+    vec3(1.15000, 0.85000, 0.65000),  // 63 rubble_tread
+    vec3(1.25000, 0.60000, 0.20000),  // 64 rubble_rust
+    vec3(0.95000, 1.00000, 1.05000),  // 65 rubble_pipe_metal
+    vec3(1.00000, 1.00000, 1.00000),  // 66 rubble_neon_tube
+    vec3(1.00000, 1.00000, 1.00000),  // 67 rubble_glass
+    vec3(1.00000, 1.00000, 1.00000),  // 68 rubble_asphalt
+    vec3(1.00000, 1.00000, 1.00000),  // 69 rubble_door_steel
+    vec3(1.00000, 1.00000, 1.00000),  // 70 rubble_door_hermetic
+    vec3(1.00000, 1.00000, 1.00000),  // 71 rubble_tnt
+    vec3(1.12000, 0.96000, 0.78000),  // 72 rubble_wood
+    vec3(1.05000, 1.00000, 0.90000),  // 73 rubble_fabric
+    vec3(1.00000, 1.00000, 1.00000),  // 74 rubble_ceramic
+    vec3(1.00000, 1.00000, 1.00000),  // 75 rubble_plastic
+    vec3(0.95000, 1.00000, 1.05000),  // 76 rubble_tin
+    vec3(1.15000, 0.90000, 0.65000),  // 77 rubble_flesh
+    vec3(1.00000, 1.00000, 1.00000),  // 78 rubble_rubber
+    vec3(1.05000, 0.95000, 0.88000),  // 79 rubble_skin
+    vec3(1.15000, 0.90000, 0.80000),  // 80 rubble_brick
+    vec3(1.05000, 0.98000, 0.92000),  // 81 rubble_terrazzo
+    vec3(1.05000, 1.00000, 0.90000),  // 82 rubble_dirty_concrete
+    vec3(0.92000, 1.05000, 1.02000),  // 83 rubble_ceramic_tile
+    vec3(1.08000, 0.98000, 0.85000),  // 84 rubble_burlap
+    vec3(1.00000, 1.00000, 1.00000),  // 85 rubble_painted_concrete
+    vec3(1.08000, 0.98000, 0.88000),  // 86 rubble_painted_wood
+    vec3(0.95000, 1.05000, 0.90000),  // 87 rubble_rubber_floor
+    vec3(1.04000, 1.00000, 0.96000),  // 88 rubble_asbestos_slate
+    vec3(1.03000, 1.01000, 0.95000),  // 89 rubble_white_ceramic_tile
+    vec3(1.08000, 1.00000, 0.90000),  // 90 rubble_wallpaper
     vec3(1.00000, 1.00000, 1.00000)   // 91 rubble_embers
 );
 
@@ -1181,46 +1051,46 @@ const float kMatEmissive[92] = float[92](
     0.000,  // 48 asbestos_slate
     0.000,  // 49 white_ceramic_tile
     0.000,  // 50 wallpaper
-    0.000,  // 51 rubble_concrete
-    0.000,  // 52 rubble_soil
-    0.000,  // 53 rubble_slab_tan
-    0.000,  // 54 rubble_door
-    0.000,  // 55 rubble_hub_pad
-    0.000,  // 56 rubble_plaster
-    0.000,  // 57 rubble_parquet
-    0.000,  // 58 rubble_shop_shutter
-    0.000,  // 59 rubble_lino
-    0.000,  // 60 rubble_factory_wall
-    0.000,  // 61 rubble_tread
-    0.000,  // 62 rubble_rust
-    0.000,  // 63 rubble_pipe_metal
-    1.500,  // 64 rubble_neon_tube
-    0.000,  // 65 rubble_glass
-    0.000,  // 66 rubble_asphalt
-    0.000,  // 67 rubble_door_steel
-    0.000,  // 68 rubble_door_hermetic
-    0.000,  // 69 rubble_tnt
-    0.000,  // 70 rubble_wood
-    0.000,  // 71 rubble_fabric
-    0.000,  // 72 rubble_ceramic
-    0.000,  // 73 rubble_plastic
-    0.000,  // 74 rubble_tin
-    0.000,  // 75 rubble_flesh
-    0.000,  // 76 rubble_rubber
-    0.000,  // 77 rubble_skin
-    0.000,  // 78 rubble_brick
-    0.000,  // 79 rubble_terrazzo
-    0.000,  // 80 rubble_dirty_concrete
-    0.000,  // 81 rubble_ceramic_tile
-    0.000,  // 82 rubble_burlap
-    0.000,  // 83 rubble_painted_concrete
-    0.000,  // 84 rubble_painted_wood
-    0.000,  // 85 rubble_rubber_floor
-    0.000,  // 86 rubble_asbestos_slate
-    0.000,  // 87 rubble_white_ceramic_tile
-    0.000,  // 88 rubble_wallpaper
-    0.140,  // 89 samosbor_fog
-    0.700,  // 90 embers
+    0.140,  // 51 samosbor_fog
+    0.700,  // 52 embers
+    0.000,  // 53 rubble_concrete
+    0.000,  // 54 rubble_soil
+    0.000,  // 55 rubble_slab_tan
+    0.000,  // 56 rubble_door
+    0.000,  // 57 rubble_hub_pad
+    0.000,  // 58 rubble_plaster
+    0.000,  // 59 rubble_parquet
+    0.000,  // 60 rubble_shop_shutter
+    0.000,  // 61 rubble_lino
+    0.000,  // 62 rubble_factory_wall
+    0.000,  // 63 rubble_tread
+    0.000,  // 64 rubble_rust
+    0.000,  // 65 rubble_pipe_metal
+    1.500,  // 66 rubble_neon_tube
+    0.000,  // 67 rubble_glass
+    0.000,  // 68 rubble_asphalt
+    0.000,  // 69 rubble_door_steel
+    0.000,  // 70 rubble_door_hermetic
+    0.000,  // 71 rubble_tnt
+    0.000,  // 72 rubble_wood
+    0.000,  // 73 rubble_fabric
+    0.000,  // 74 rubble_ceramic
+    0.000,  // 75 rubble_plastic
+    0.000,  // 76 rubble_tin
+    0.000,  // 77 rubble_flesh
+    0.000,  // 78 rubble_rubber
+    0.000,  // 79 rubble_skin
+    0.000,  // 80 rubble_brick
+    0.000,  // 81 rubble_terrazzo
+    0.000,  // 82 rubble_dirty_concrete
+    0.000,  // 83 rubble_ceramic_tile
+    0.000,  // 84 rubble_burlap
+    0.000,  // 85 rubble_painted_concrete
+    0.000,  // 86 rubble_painted_wood
+    0.000,  // 87 rubble_rubber_floor
+    0.000,  // 88 rubble_asbestos_slate
+    0.000,  // 89 rubble_white_ceramic_tile
+    0.000,  // 90 rubble_wallpaper
     0.700   // 91 rubble_embers
 );
 
@@ -1280,46 +1150,46 @@ const uint kMatLightPass[92] = uint[92](
     0u,  // 48 asbestos_slate
     0u,  // 49 white_ceramic_tile
     0u,  // 50 wallpaper
-    0u,  // 51 rubble_concrete
-    0u,  // 52 rubble_soil
-    0u,  // 53 rubble_slab_tan
-    0u,  // 54 rubble_door
-    0u,  // 55 rubble_hub_pad
-    0u,  // 56 rubble_plaster
-    0u,  // 57 rubble_parquet
-    0u,  // 58 rubble_shop_shutter
-    0u,  // 59 rubble_lino
-    0u,  // 60 rubble_factory_wall
-    0u,  // 61 rubble_tread
-    0u,  // 62 rubble_rust
-    0u,  // 63 rubble_pipe_metal
-    1u,  // 64 rubble_neon_tube
-    0u,  // 65 rubble_glass
-    0u,  // 66 rubble_asphalt
-    0u,  // 67 rubble_door_steel
-    0u,  // 68 rubble_door_hermetic
-    0u,  // 69 rubble_tnt
-    0u,  // 70 rubble_wood
-    0u,  // 71 rubble_fabric
-    0u,  // 72 rubble_ceramic
-    0u,  // 73 rubble_plastic
-    0u,  // 74 rubble_tin
-    0u,  // 75 rubble_flesh
-    0u,  // 76 rubble_rubber
-    0u,  // 77 rubble_skin
-    0u,  // 78 rubble_brick
-    0u,  // 79 rubble_terrazzo
-    0u,  // 80 rubble_dirty_concrete
-    0u,  // 81 rubble_ceramic_tile
-    0u,  // 82 rubble_burlap
-    0u,  // 83 rubble_painted_concrete
-    0u,  // 84 rubble_painted_wood
-    0u,  // 85 rubble_rubber_floor
-    0u,  // 86 rubble_asbestos_slate
-    0u,  // 87 rubble_white_ceramic_tile
-    0u,  // 88 rubble_wallpaper
-    1u,  // 89 samosbor_fog
-    1u,  // 90 embers
+    1u,  // 51 samosbor_fog
+    1u,  // 52 embers
+    0u,  // 53 rubble_concrete
+    0u,  // 54 rubble_soil
+    0u,  // 55 rubble_slab_tan
+    0u,  // 56 rubble_door
+    0u,  // 57 rubble_hub_pad
+    0u,  // 58 rubble_plaster
+    0u,  // 59 rubble_parquet
+    0u,  // 60 rubble_shop_shutter
+    0u,  // 61 rubble_lino
+    0u,  // 62 rubble_factory_wall
+    0u,  // 63 rubble_tread
+    0u,  // 64 rubble_rust
+    0u,  // 65 rubble_pipe_metal
+    1u,  // 66 rubble_neon_tube
+    0u,  // 67 rubble_glass
+    0u,  // 68 rubble_asphalt
+    0u,  // 69 rubble_door_steel
+    0u,  // 70 rubble_door_hermetic
+    0u,  // 71 rubble_tnt
+    0u,  // 72 rubble_wood
+    0u,  // 73 rubble_fabric
+    0u,  // 74 rubble_ceramic
+    0u,  // 75 rubble_plastic
+    0u,  // 76 rubble_tin
+    0u,  // 77 rubble_flesh
+    0u,  // 78 rubble_rubber
+    0u,  // 79 rubble_skin
+    0u,  // 80 rubble_brick
+    0u,  // 81 rubble_terrazzo
+    0u,  // 82 rubble_dirty_concrete
+    0u,  // 83 rubble_ceramic_tile
+    0u,  // 84 rubble_burlap
+    0u,  // 85 rubble_painted_concrete
+    0u,  // 86 rubble_painted_wood
+    0u,  // 87 rubble_rubber_floor
+    0u,  // 88 rubble_asbestos_slate
+    0u,  // 89 rubble_white_ceramic_tile
+    0u,  // 90 rubble_wallpaper
     1u   // 91 rubble_embers
 );
 
@@ -1380,46 +1250,46 @@ const vec2 kMatMedium[92] = vec2[92](
     vec2(0.000, 0.000),  // 48 asbestos_slate
     vec2(0.000, 0.000),  // 49 white_ceramic_tile
     vec2(0.000, 0.000),  // 50 wallpaper
-    vec2(1.000, 0.000),  // 51 rubble_concrete
-    vec2(1.000, 0.000),  // 52 rubble_soil
-    vec2(1.000, 0.000),  // 53 rubble_slab_tan
-    vec2(1.000, 0.000),  // 54 rubble_door
-    vec2(1.000, 0.000),  // 55 rubble_hub_pad
-    vec2(1.000, 0.000),  // 56 rubble_plaster
-    vec2(1.000, 0.000),  // 57 rubble_parquet
-    vec2(1.000, 0.000),  // 58 rubble_shop_shutter
-    vec2(1.000, 0.000),  // 59 rubble_lino
-    vec2(1.000, 0.000),  // 60 rubble_factory_wall
-    vec2(1.000, 0.000),  // 61 rubble_tread
-    vec2(1.000, 0.000),  // 62 rubble_rust
-    vec2(1.000, 0.000),  // 63 rubble_pipe_metal
-    vec2(1.000, 0.000),  // 64 rubble_neon_tube
-    vec2(1.000, 0.000),  // 65 rubble_glass
-    vec2(1.000, 0.000),  // 66 rubble_asphalt
-    vec2(1.000, 0.000),  // 67 rubble_door_steel
-    vec2(1.000, 0.000),  // 68 rubble_door_hermetic
-    vec2(1.000, 0.000),  // 69 rubble_tnt
-    vec2(1.000, 0.000),  // 70 rubble_wood
-    vec2(1.000, 0.000),  // 71 rubble_fabric
-    vec2(1.000, 0.000),  // 72 rubble_ceramic
-    vec2(1.000, 0.000),  // 73 rubble_plastic
-    vec2(1.000, 0.000),  // 74 rubble_tin
-    vec2(1.000, 0.000),  // 75 rubble_flesh
-    vec2(1.000, 0.000),  // 76 rubble_rubber
-    vec2(1.000, 0.000),  // 77 rubble_skin
-    vec2(1.000, 0.000),  // 78 rubble_brick
-    vec2(1.000, 0.000),  // 79 rubble_terrazzo
-    vec2(1.000, 0.000),  // 80 rubble_dirty_concrete
-    vec2(1.000, 0.000),  // 81 rubble_ceramic_tile
-    vec2(1.000, 0.000),  // 82 rubble_burlap
-    vec2(1.000, 0.000),  // 83 rubble_painted_concrete
-    vec2(1.000, 0.000),  // 84 rubble_painted_wood
-    vec2(1.000, 0.000),  // 85 rubble_rubber_floor
-    vec2(1.000, 0.000),  // 86 rubble_asbestos_slate
-    vec2(1.000, 0.000),  // 87 rubble_white_ceramic_tile
-    vec2(1.000, 0.000),  // 88 rubble_wallpaper
-    vec2(0.000, 0.750),  // 89 samosbor_fog
-    vec2(0.000, 0.000),  // 90 embers
+    vec2(0.000, 0.750),  // 51 samosbor_fog
+    vec2(0.000, 0.000),  // 52 embers
+    vec2(1.000, 0.000),  // 53 rubble_concrete
+    vec2(1.000, 0.000),  // 54 rubble_soil
+    vec2(1.000, 0.000),  // 55 rubble_slab_tan
+    vec2(1.000, 0.000),  // 56 rubble_door
+    vec2(1.000, 0.000),  // 57 rubble_hub_pad
+    vec2(1.000, 0.000),  // 58 rubble_plaster
+    vec2(1.000, 0.000),  // 59 rubble_parquet
+    vec2(1.000, 0.000),  // 60 rubble_shop_shutter
+    vec2(1.000, 0.000),  // 61 rubble_lino
+    vec2(1.000, 0.000),  // 62 rubble_factory_wall
+    vec2(1.000, 0.000),  // 63 rubble_tread
+    vec2(1.000, 0.000),  // 64 rubble_rust
+    vec2(1.000, 0.000),  // 65 rubble_pipe_metal
+    vec2(1.000, 0.000),  // 66 rubble_neon_tube
+    vec2(1.000, 0.000),  // 67 rubble_glass
+    vec2(1.000, 0.000),  // 68 rubble_asphalt
+    vec2(1.000, 0.000),  // 69 rubble_door_steel
+    vec2(1.000, 0.000),  // 70 rubble_door_hermetic
+    vec2(1.000, 0.000),  // 71 rubble_tnt
+    vec2(1.000, 0.000),  // 72 rubble_wood
+    vec2(1.000, 0.000),  // 73 rubble_fabric
+    vec2(1.000, 0.000),  // 74 rubble_ceramic
+    vec2(1.000, 0.000),  // 75 rubble_plastic
+    vec2(1.000, 0.000),  // 76 rubble_tin
+    vec2(1.000, 0.000),  // 77 rubble_flesh
+    vec2(1.000, 0.000),  // 78 rubble_rubber
+    vec2(1.000, 0.000),  // 79 rubble_skin
+    vec2(1.000, 0.000),  // 80 rubble_brick
+    vec2(1.000, 0.000),  // 81 rubble_terrazzo
+    vec2(1.000, 0.000),  // 82 rubble_dirty_concrete
+    vec2(1.000, 0.000),  // 83 rubble_ceramic_tile
+    vec2(1.000, 0.000),  // 84 rubble_burlap
+    vec2(1.000, 0.000),  // 85 rubble_painted_concrete
+    vec2(1.000, 0.000),  // 86 rubble_painted_wood
+    vec2(1.000, 0.000),  // 87 rubble_rubber_floor
+    vec2(1.000, 0.000),  // 88 rubble_asbestos_slate
+    vec2(1.000, 0.000),  // 89 rubble_white_ceramic_tile
+    vec2(1.000, 0.000),  // 90 rubble_wallpaper
     vec2(1.000, 0.000)   // 91 rubble_embers
 );
 
@@ -1483,46 +1353,46 @@ const uint kTrFirst[92] = uint[92](
     102u,  // 48 asbestos_slate
     103u,  // 49 white_ceramic_tile
     104u,  // 50 wallpaper
-    108u,  // 51 rubble_concrete
-    110u,  // 52 rubble_soil
-    112u,  // 53 rubble_slab_tan
-    114u,  // 54 rubble_door
-    116u,  // 55 rubble_hub_pad
-    118u,  // 56 rubble_plaster
-    120u,  // 57 rubble_parquet
-    125u,  // 58 rubble_shop_shutter
-    127u,  // 59 rubble_lino — giga-check: allow число таблицы, не размер тора
-    129u,  // 60 rubble_factory_wall
-    131u,  // 61 rubble_tread
-    133u,  // 62 rubble_rust
-    135u,  // 63 rubble_pipe_metal
-    137u,  // 64 rubble_neon_tube
-    138u,  // 65 rubble_glass
-    139u,  // 66 rubble_asphalt
-    143u,  // 67 rubble_door_steel
-    145u,  // 68 rubble_door_hermetic
-    147u,  // 69 rubble_tnt
-    149u,  // 70 rubble_wood
-    154u,  // 71 rubble_fabric
-    159u,  // 72 rubble_ceramic
-    161u,  // 73 rubble_plastic
-    163u,  // 74 rubble_tin
-    165u,  // 75 rubble_flesh
-    168u,  // 76 rubble_rubber
-    170u,  // 77 rubble_skin
-    173u,  // 78 rubble_brick
-    175u,  // 79 rubble_terrazzo
-    177u,  // 80 rubble_dirty_concrete
-    179u,  // 81 rubble_ceramic_tile
-    181u,  // 82 rubble_burlap
-    186u,  // 83 rubble_painted_concrete
-    188u,  // 84 rubble_painted_wood
-    193u,  // 85 rubble_rubber_floor
-    196u,  // 86 rubble_asbestos_slate
-    198u,  // 87 rubble_white_ceramic_tile
-    200u,  // 88 rubble_wallpaper
-    205u,  // 89 samosbor_fog
-    207u,  // 90 embers
+    108u,  // 51 samosbor_fog
+    110u,  // 52 embers
+    111u,  // 53 rubble_concrete
+    113u,  // 54 rubble_soil
+    115u,  // 55 rubble_slab_tan
+    117u,  // 56 rubble_door
+    119u,  // 57 rubble_hub_pad
+    121u,  // 58 rubble_plaster
+    123u,  // 59 rubble_parquet
+    128u,  // 60 rubble_shop_shutter — giga-check: allow число таблицы, не размер тора
+    130u,  // 61 rubble_lino
+    132u,  // 62 rubble_factory_wall
+    134u,  // 63 rubble_tread
+    136u,  // 64 rubble_rust
+    138u,  // 65 rubble_pipe_metal
+    140u,  // 66 rubble_neon_tube
+    141u,  // 67 rubble_glass
+    142u,  // 68 rubble_asphalt
+    146u,  // 69 rubble_door_steel
+    148u,  // 70 rubble_door_hermetic
+    150u,  // 71 rubble_tnt
+    152u,  // 72 rubble_wood
+    157u,  // 73 rubble_fabric
+    162u,  // 74 rubble_ceramic
+    164u,  // 75 rubble_plastic
+    166u,  // 76 rubble_tin
+    168u,  // 77 rubble_flesh
+    171u,  // 78 rubble_rubber
+    173u,  // 79 rubble_skin
+    176u,  // 80 rubble_brick
+    178u,  // 81 rubble_terrazzo
+    180u,  // 82 rubble_dirty_concrete
+    182u,  // 83 rubble_ceramic_tile
+    184u,  // 84 rubble_burlap
+    189u,  // 85 rubble_painted_concrete
+    191u,  // 86 rubble_painted_wood
+    196u,  // 87 rubble_rubber_floor
+    199u,  // 88 rubble_asbestos_slate
+    201u,  // 89 rubble_white_ceramic_tile
+    203u,  // 90 rubble_wallpaper
     208u   // 91 rubble_embers
 );
 
@@ -1578,46 +1448,46 @@ const uint kTrCount[92] = uint[92](
     1u ,  // 48 asbestos_slate
     1u ,  // 49 white_ceramic_tile
     4u ,  // 50 wallpaper
-    2u ,  // 51 rubble_concrete
-    2u ,  // 52 rubble_soil
-    2u ,  // 53 rubble_slab_tan
-    2u ,  // 54 rubble_door
-    2u ,  // 55 rubble_hub_pad
-    2u ,  // 56 rubble_plaster
-    5u ,  // 57 rubble_parquet
-    2u ,  // 58 rubble_shop_shutter
-    2u ,  // 59 rubble_lino
-    2u ,  // 60 rubble_factory_wall
-    2u ,  // 61 rubble_tread
-    2u ,  // 62 rubble_rust
-    2u ,  // 63 rubble_pipe_metal
-    1u ,  // 64 rubble_neon_tube
-    1u ,  // 65 rubble_glass
-    4u ,  // 66 rubble_asphalt
-    2u ,  // 67 rubble_door_steel
-    2u ,  // 68 rubble_door_hermetic
-    2u ,  // 69 rubble_tnt
-    5u ,  // 70 rubble_wood
-    5u ,  // 71 rubble_fabric
-    2u ,  // 72 rubble_ceramic
-    2u ,  // 73 rubble_plastic
-    2u ,  // 74 rubble_tin
-    3u ,  // 75 rubble_flesh
-    2u ,  // 76 rubble_rubber
-    3u ,  // 77 rubble_skin
-    2u ,  // 78 rubble_brick
-    2u ,  // 79 rubble_terrazzo
-    2u ,  // 80 rubble_dirty_concrete
-    2u ,  // 81 rubble_ceramic_tile
-    5u ,  // 82 rubble_burlap
-    2u ,  // 83 rubble_painted_concrete
-    5u ,  // 84 rubble_painted_wood
-    3u ,  // 85 rubble_rubber_floor
-    2u ,  // 86 rubble_asbestos_slate
-    2u ,  // 87 rubble_white_ceramic_tile
-    5u ,  // 88 rubble_wallpaper
-    2u ,  // 89 samosbor_fog
-    1u ,  // 90 embers
+    2u ,  // 51 samosbor_fog
+    1u ,  // 52 embers
+    2u ,  // 53 rubble_concrete
+    2u ,  // 54 rubble_soil
+    2u ,  // 55 rubble_slab_tan
+    2u ,  // 56 rubble_door
+    2u ,  // 57 rubble_hub_pad
+    2u ,  // 58 rubble_plaster
+    5u ,  // 59 rubble_parquet
+    2u ,  // 60 rubble_shop_shutter
+    2u ,  // 61 rubble_lino
+    2u ,  // 62 rubble_factory_wall
+    2u ,  // 63 rubble_tread
+    2u ,  // 64 rubble_rust
+    2u ,  // 65 rubble_pipe_metal
+    1u ,  // 66 rubble_neon_tube
+    1u ,  // 67 rubble_glass
+    4u ,  // 68 rubble_asphalt
+    2u ,  // 69 rubble_door_steel
+    2u ,  // 70 rubble_door_hermetic
+    2u ,  // 71 rubble_tnt
+    5u ,  // 72 rubble_wood
+    5u ,  // 73 rubble_fabric
+    2u ,  // 74 rubble_ceramic
+    2u ,  // 75 rubble_plastic
+    2u ,  // 76 rubble_tin
+    3u ,  // 77 rubble_flesh
+    2u ,  // 78 rubble_rubber
+    3u ,  // 79 rubble_skin
+    2u ,  // 80 rubble_brick
+    2u ,  // 81 rubble_terrazzo
+    2u ,  // 82 rubble_dirty_concrete
+    2u ,  // 83 rubble_ceramic_tile
+    5u ,  // 84 rubble_burlap
+    2u ,  // 85 rubble_painted_concrete
+    5u ,  // 86 rubble_painted_wood
+    3u ,  // 87 rubble_rubber_floor
+    2u ,  // 88 rubble_asbestos_slate
+    2u ,  // 89 rubble_white_ceramic_tile
+    5u ,  // 90 rubble_wallpaper
     2u    // 91 rubble_embers
 );
 
@@ -1674,46 +1544,46 @@ const uint kMatRestless[92] = uint[92](
     0u,  // 48 asbestos_slate
     0u,  // 49 white_ceramic_tile
     0u,  // 50 wallpaper
-    0u,  // 51 rubble_concrete
-    0u,  // 52 rubble_soil
-    0u,  // 53 rubble_slab_tan
-    0u,  // 54 rubble_door
-    0u,  // 55 rubble_hub_pad
-    0u,  // 56 rubble_plaster
-    0u,  // 57 rubble_parquet
-    0u,  // 58 rubble_shop_shutter
-    0u,  // 59 rubble_lino
-    0u,  // 60 rubble_factory_wall
-    0u,  // 61 rubble_tread
-    0u,  // 62 rubble_rust
-    0u,  // 63 rubble_pipe_metal
-    0u,  // 64 rubble_neon_tube
-    0u,  // 65 rubble_glass
-    0u,  // 66 rubble_asphalt
-    0u,  // 67 rubble_door_steel
-    0u,  // 68 rubble_door_hermetic
-    0u,  // 69 rubble_tnt
-    0u,  // 70 rubble_wood
-    0u,  // 71 rubble_fabric
-    0u,  // 72 rubble_ceramic
-    0u,  // 73 rubble_plastic
-    0u,  // 74 rubble_tin
-    0u,  // 75 rubble_flesh
-    0u,  // 76 rubble_rubber
-    0u,  // 77 rubble_skin
-    0u,  // 78 rubble_brick
-    0u,  // 79 rubble_terrazzo
-    0u,  // 80 rubble_dirty_concrete
-    0u,  // 81 rubble_ceramic_tile
-    0u,  // 82 rubble_burlap
-    0u,  // 83 rubble_painted_concrete
-    0u,  // 84 rubble_painted_wood
-    0u,  // 85 rubble_rubber_floor
-    0u,  // 86 rubble_asbestos_slate
-    0u,  // 87 rubble_white_ceramic_tile
-    0u,  // 88 rubble_wallpaper
-    1u,  // 89 samosbor_fog
-    1u,  // 90 embers
+    1u,  // 51 samosbor_fog
+    1u,  // 52 embers
+    0u,  // 53 rubble_concrete
+    0u,  // 54 rubble_soil
+    0u,  // 55 rubble_slab_tan
+    0u,  // 56 rubble_door
+    0u,  // 57 rubble_hub_pad
+    0u,  // 58 rubble_plaster
+    0u,  // 59 rubble_parquet
+    0u,  // 60 rubble_shop_shutter
+    0u,  // 61 rubble_lino
+    0u,  // 62 rubble_factory_wall
+    0u,  // 63 rubble_tread
+    0u,  // 64 rubble_rust
+    0u,  // 65 rubble_pipe_metal
+    0u,  // 66 rubble_neon_tube
+    0u,  // 67 rubble_glass
+    0u,  // 68 rubble_asphalt
+    0u,  // 69 rubble_door_steel
+    0u,  // 70 rubble_door_hermetic
+    0u,  // 71 rubble_tnt
+    0u,  // 72 rubble_wood
+    0u,  // 73 rubble_fabric
+    0u,  // 74 rubble_ceramic
+    0u,  // 75 rubble_plastic
+    0u,  // 76 rubble_tin
+    0u,  // 77 rubble_flesh
+    0u,  // 78 rubble_rubber
+    0u,  // 79 rubble_skin
+    0u,  // 80 rubble_brick
+    0u,  // 81 rubble_terrazzo
+    0u,  // 82 rubble_dirty_concrete
+    0u,  // 83 rubble_ceramic_tile
+    0u,  // 84 rubble_burlap
+    0u,  // 85 rubble_painted_concrete
+    0u,  // 86 rubble_painted_wood
+    0u,  // 87 rubble_rubber_floor
+    0u,  // 88 rubble_asbestos_slate
+    0u,  // 89 rubble_white_ceramic_tile
+    0u,  // 90 rubble_wallpaper
     1u   // 91 rubble_embers
 );
 
@@ -1826,136 +1696,136 @@ const uint kTrKind[210] = uint[210](
     2u,  // 105 wallpaper>air touch acid
     2u,  // 106 wallpaper>embers touch embers
     2u,  // 107 wallpaper>embers touch rubble_embers
-    2u,  // 108 rubble_concrete>air touch acid
-    0u,  // 109 rubble_concrete>air lone
-    2u,  // 110 rubble_soil>air touch acid
-    0u,  // 111 rubble_soil>air lone
-    2u,  // 112 rubble_slab_tan>air touch acid
-    0u,  // 113 rubble_slab_tan>air lone
-    2u,  // 114 rubble_door>rubble_rust touch acid
-    0u,  // 115 rubble_door>air lone
-    2u,  // 116 rubble_hub_pad>air touch acid
-    0u,  // 117 rubble_hub_pad>air lone
-    2u,  // 118 rubble_plaster>air touch acid
-    0u,  // 119 rubble_plaster>air lone
-    2u,  // 120 rubble_parquet>rubble_embers touch fire
-    2u,  // 121 rubble_parquet>air touch acid
-    2u,  // 122 rubble_parquet>rubble_embers touch embers
-    2u,  // 123 rubble_parquet>rubble_embers touch rubble_embers
-    0u,  // 124 rubble_parquet>air lone
-    2u,  // 125 rubble_shop_shutter>rubble_rust touch acid
-    0u,  // 126 rubble_shop_shutter>air lone
-    2u,  // 127 rubble_lino>smoke touch fire
-    0u,  // 128 rubble_lino>air lone
-    2u,  // 129 rubble_factory_wall>rubble_rust touch acid
-    0u,  // 130 rubble_factory_wall>air lone
-    2u,  // 131 rubble_tread>rubble_rust touch acid
-    0u,  // 132 rubble_tread>air lone
-    2u,  // 133 rubble_rust>air touch acid
-    0u,  // 134 rubble_rust>air lone
-    2u,  // 135 rubble_pipe_metal>rubble_rust touch acid
-    0u,  // 136 rubble_pipe_metal>air lone
-    0u,  // 137 rubble_neon_tube>air lone
-    0u,  // 138 rubble_glass>air lone
-    2u,  // 139 rubble_asphalt>smoke touch fire
-    2u,  // 140 rubble_asphalt>smoke touch acid
-    2u,  // 141 rubble_asphalt>smoke touch napalm
-    0u,  // 142 rubble_asphalt>air lone
-    2u,  // 143 rubble_door_steel>rubble_rust touch acid
-    0u,  // 144 rubble_door_steel>air lone
-    2u,  // 145 rubble_door_hermetic>rubble_rust touch acid
-    0u,  // 146 rubble_door_hermetic>air lone
-    2u,  // 147 rubble_tnt>fire touch fire
-    0u,  // 148 rubble_tnt>air lone
-    2u,  // 149 rubble_wood>rubble_embers touch fire
-    2u,  // 150 rubble_wood>air touch acid
-    2u,  // 151 rubble_wood>rubble_embers touch embers
-    2u,  // 152 rubble_wood>rubble_embers touch rubble_embers
-    0u,  // 153 rubble_wood>air lone
-    2u,  // 154 rubble_fabric>rubble_embers touch fire
-    2u,  // 155 rubble_fabric>air touch acid
-    2u,  // 156 rubble_fabric>rubble_embers touch embers
-    2u,  // 157 rubble_fabric>rubble_embers touch rubble_embers
-    0u,  // 158 rubble_fabric>air lone
-    2u,  // 159 rubble_ceramic>air touch acid
-    0u,  // 160 rubble_ceramic>air lone
-    2u,  // 161 rubble_plastic>smoke touch fire
-    0u,  // 162 rubble_plastic>air lone
-    2u,  // 163 rubble_tin>rubble_rust touch acid
-    0u,  // 164 rubble_tin>air lone
-    2u,  // 165 rubble_flesh>toxic_gas touch acid
-    2u,  // 166 rubble_flesh>smoke touch fire
-    0u,  // 167 rubble_flesh>air lone
-    2u,  // 168 rubble_rubber>smoke touch fire
-    0u,  // 169 rubble_rubber>air lone
-    2u,  // 170 rubble_skin>smoke touch fire
-    2u,  // 171 rubble_skin>toxic_gas touch acid
-    0u,  // 172 rubble_skin>air lone
-    2u,  // 173 rubble_brick>air touch acid
-    0u,  // 174 rubble_brick>air lone
-    2u,  // 175 rubble_terrazzo>air touch acid
-    0u,  // 176 rubble_terrazzo>air lone
-    2u,  // 177 rubble_dirty_concrete>air touch acid
-    0u,  // 178 rubble_dirty_concrete>air lone
-    2u,  // 179 rubble_ceramic_tile>air touch acid
-    0u,  // 180 rubble_ceramic_tile>air lone
-    2u,  // 181 rubble_burlap>rubble_embers touch fire
-    2u,  // 182 rubble_burlap>air touch acid
-    2u,  // 183 rubble_burlap>rubble_embers touch embers
-    2u,  // 184 rubble_burlap>rubble_embers touch rubble_embers
-    0u,  // 185 rubble_burlap>air lone
-    2u,  // 186 rubble_painted_concrete>air touch acid
-    0u,  // 187 rubble_painted_concrete>air lone
-    2u,  // 188 rubble_painted_wood>rubble_embers touch fire
-    2u,  // 189 rubble_painted_wood>air touch acid
-    2u,  // 190 rubble_painted_wood>rubble_embers touch embers
-    2u,  // 191 rubble_painted_wood>rubble_embers touch rubble_embers
-    0u,  // 192 rubble_painted_wood>air lone
-    2u,  // 193 rubble_rubber_floor>smoke touch fire
-    2u,  // 194 rubble_rubber_floor>air touch acid
-    0u,  // 195 rubble_rubber_floor>air lone
-    2u,  // 196 rubble_asbestos_slate>air touch acid
-    0u,  // 197 rubble_asbestos_slate>air lone
-    2u,  // 198 rubble_white_ceramic_tile>air touch acid
-    0u,  // 199 rubble_white_ceramic_tile>air lone
-    2u,  // 200 rubble_wallpaper>rubble_embers touch fire
-    2u,  // 201 rubble_wallpaper>air touch acid
-    2u,  // 202 rubble_wallpaper>rubble_embers touch embers
-    2u,  // 203 rubble_wallpaper>rubble_embers touch rubble_embers
-    0u,  // 204 rubble_wallpaper>air lone
-    1u,  // 205 samosbor_fog>air always
-    0u,  // 206 samosbor_fog>air lone
-    1u,  // 207 embers>fire always
+    1u,  // 108 samosbor_fog>air always
+    0u,  // 109 samosbor_fog>air lone
+    1u,  // 110 embers>fire always
+    2u,  // 111 rubble_concrete>air touch acid
+    0u,  // 112 rubble_concrete>air lone
+    2u,  // 113 rubble_soil>air touch acid
+    0u,  // 114 rubble_soil>air lone
+    2u,  // 115 rubble_slab_tan>air touch acid
+    0u,  // 116 rubble_slab_tan>air lone
+    2u,  // 117 rubble_door>rubble_rust touch acid
+    0u,  // 118 rubble_door>air lone
+    2u,  // 119 rubble_hub_pad>air touch acid
+    0u,  // 120 rubble_hub_pad>air lone
+    2u,  // 121 rubble_plaster>air touch acid
+    0u,  // 122 rubble_plaster>air lone
+    2u,  // 123 rubble_parquet>rubble_embers touch fire
+    2u,  // 124 rubble_parquet>air touch acid
+    2u,  // 125 rubble_parquet>rubble_embers touch embers
+    2u,  // 126 rubble_parquet>rubble_embers touch rubble_embers
+    0u,  // 127 rubble_parquet>air lone
+    2u,  // 128 rubble_shop_shutter>rubble_rust touch acid
+    0u,  // 129 rubble_shop_shutter>air lone
+    2u,  // 130 rubble_lino>smoke touch fire
+    0u,  // 131 rubble_lino>air lone
+    2u,  // 132 rubble_factory_wall>rubble_rust touch acid
+    0u,  // 133 rubble_factory_wall>air lone
+    2u,  // 134 rubble_tread>rubble_rust touch acid
+    0u,  // 135 rubble_tread>air lone
+    2u,  // 136 rubble_rust>air touch acid
+    0u,  // 137 rubble_rust>air lone
+    2u,  // 138 rubble_pipe_metal>rubble_rust touch acid
+    0u,  // 139 rubble_pipe_metal>air lone
+    0u,  // 140 rubble_neon_tube>air lone
+    0u,  // 141 rubble_glass>air lone
+    2u,  // 142 rubble_asphalt>smoke touch fire
+    2u,  // 143 rubble_asphalt>smoke touch acid
+    2u,  // 144 rubble_asphalt>smoke touch napalm
+    0u,  // 145 rubble_asphalt>air lone
+    2u,  // 146 rubble_door_steel>rubble_rust touch acid
+    0u,  // 147 rubble_door_steel>air lone
+    2u,  // 148 rubble_door_hermetic>rubble_rust touch acid
+    0u,  // 149 rubble_door_hermetic>air lone
+    2u,  // 150 rubble_tnt>fire touch fire
+    0u,  // 151 rubble_tnt>air lone
+    2u,  // 152 rubble_wood>rubble_embers touch fire
+    2u,  // 153 rubble_wood>air touch acid
+    2u,  // 154 rubble_wood>rubble_embers touch embers
+    2u,  // 155 rubble_wood>rubble_embers touch rubble_embers
+    0u,  // 156 rubble_wood>air lone
+    2u,  // 157 rubble_fabric>rubble_embers touch fire
+    2u,  // 158 rubble_fabric>air touch acid
+    2u,  // 159 rubble_fabric>rubble_embers touch embers
+    2u,  // 160 rubble_fabric>rubble_embers touch rubble_embers
+    0u,  // 161 rubble_fabric>air lone
+    2u,  // 162 rubble_ceramic>air touch acid
+    0u,  // 163 rubble_ceramic>air lone
+    2u,  // 164 rubble_plastic>smoke touch fire
+    0u,  // 165 rubble_plastic>air lone
+    2u,  // 166 rubble_tin>rubble_rust touch acid
+    0u,  // 167 rubble_tin>air lone
+    2u,  // 168 rubble_flesh>toxic_gas touch acid
+    2u,  // 169 rubble_flesh>smoke touch fire
+    0u,  // 170 rubble_flesh>air lone
+    2u,  // 171 rubble_rubber>smoke touch fire
+    0u,  // 172 rubble_rubber>air lone
+    2u,  // 173 rubble_skin>smoke touch fire
+    2u,  // 174 rubble_skin>toxic_gas touch acid
+    0u,  // 175 rubble_skin>air lone
+    2u,  // 176 rubble_brick>air touch acid
+    0u,  // 177 rubble_brick>air lone
+    2u,  // 178 rubble_terrazzo>air touch acid
+    0u,  // 179 rubble_terrazzo>air lone
+    2u,  // 180 rubble_dirty_concrete>air touch acid
+    0u,  // 181 rubble_dirty_concrete>air lone
+    2u,  // 182 rubble_ceramic_tile>air touch acid
+    0u,  // 183 rubble_ceramic_tile>air lone
+    2u,  // 184 rubble_burlap>rubble_embers touch fire
+    2u,  // 185 rubble_burlap>air touch acid
+    2u,  // 186 rubble_burlap>rubble_embers touch embers
+    2u,  // 187 rubble_burlap>rubble_embers touch rubble_embers
+    0u,  // 188 rubble_burlap>air lone
+    2u,  // 189 rubble_painted_concrete>air touch acid
+    0u,  // 190 rubble_painted_concrete>air lone
+    2u,  // 191 rubble_painted_wood>rubble_embers touch fire
+    2u,  // 192 rubble_painted_wood>air touch acid
+    2u,  // 193 rubble_painted_wood>rubble_embers touch embers
+    2u,  // 194 rubble_painted_wood>rubble_embers touch rubble_embers
+    0u,  // 195 rubble_painted_wood>air lone
+    2u,  // 196 rubble_rubber_floor>smoke touch fire
+    2u,  // 197 rubble_rubber_floor>air touch acid
+    0u,  // 198 rubble_rubber_floor>air lone
+    2u,  // 199 rubble_asbestos_slate>air touch acid
+    0u,  // 200 rubble_asbestos_slate>air lone
+    2u,  // 201 rubble_white_ceramic_tile>air touch acid
+    0u,  // 202 rubble_white_ceramic_tile>air lone
+    2u,  // 203 rubble_wallpaper>rubble_embers touch fire
+    2u,  // 204 rubble_wallpaper>air touch acid
+    2u,  // 205 rubble_wallpaper>rubble_embers touch embers
+    2u,  // 206 rubble_wallpaper>rubble_embers touch rubble_embers
+    0u,  // 207 rubble_wallpaper>air lone
     1u,  // 208 rubble_embers>fire always
     0u   // 209 rubble_embers>air lone
 );
 
 const uint kTrTo[210] = uint[210](
-    51u,  //  0 concrete>rubble_concrete touch acid
-    52u,  //  1 soil>rubble_soil touch acid
+    53u,  //  0 concrete>rubble_concrete touch acid
+    54u,  //  1 soil>rubble_soil touch acid
     0u ,  //  2 water>air lone
-    53u,  //  3 slab_tan>rubble_slab_tan touch acid
-    62u,  //  4 door>rubble_rust touch acid
+    55u,  //  3 slab_tan>rubble_slab_tan touch acid
+    64u,  //  4 door>rubble_rust touch acid
     0u ,  //  5 plaster>air touch acid
-    90u,  //  6 parquet>embers touch fire
-    57u,  //  7 parquet>rubble_parquet touch acid
-    90u,  //  8 parquet>embers touch embers
-    90u,  //  9 parquet>embers touch rubble_embers
-    62u,  // 10 shop_shutter>rubble_rust touch acid
+    52u,  //  6 parquet>embers touch fire
+    59u,  //  7 parquet>rubble_parquet touch acid
+    52u,  //  8 parquet>embers touch embers
+    52u,  //  9 parquet>embers touch rubble_embers
+    64u,  // 10 shop_shutter>rubble_rust touch acid
     24u,  // 11 lino>smoke touch fire
-    62u,  // 12 factory_wall>rubble_rust touch acid
-    62u,  // 13 tread>rubble_rust touch acid
-    62u,  // 14 rust>rubble_rust touch acid
+    64u,  // 12 factory_wall>rubble_rust touch acid
+    64u,  // 13 tread>rubble_rust touch acid
+    64u,  // 14 rust>rubble_rust touch acid
     0u ,  // 15 rubble>air touch acid
     0u ,  // 16 rubble>air lone
-    62u,  // 17 pipe_metal>rubble_rust touch acid
-    64u,  // 18 neon_tube>rubble_neon_tube touch fire
+    64u,  // 17 pipe_metal>rubble_rust touch acid
+    66u,  // 18 neon_tube>rubble_neon_tube touch fire
     0u ,  // 19 toxic_gas>air touch fire
     0u ,  // 20 toxic_gas>air touch water
     0u ,  // 21 toxic_gas>air lone
     24u,  // 22 asphalt>smoke touch fire
-    62u,  // 23 door_steel>rubble_rust touch acid
-    62u,  // 24 door_hermetic>rubble_rust touch acid
+    64u,  // 23 door_steel>rubble_rust touch acid
+    64u,  // 24 door_hermetic>rubble_rust touch acid
     0u ,  // 25 urine>air touch fire
     3u ,  // 26 urine>water touch water
     18u,  // 27 urine>toxic_gas touch acid
@@ -1991,18 +1861,18 @@ const uint kTrTo[210] = uint[210](
     24u,  // 57 fuel>smoke touch acid
     0u ,  // 58 fuel>air lone
     26u,  // 59 tnt>fire touch fire
-    90u,  // 60 wood>embers touch fire
-    70u,  // 61 wood>rubble_wood touch acid
-    90u,  // 62 wood>embers touch embers
-    90u,  // 63 wood>embers touch rubble_embers
-    90u,  // 64 fabric>embers touch fire
+    52u,  // 60 wood>embers touch fire
+    72u,  // 61 wood>rubble_wood touch acid
+    52u,  // 62 wood>embers touch embers
+    52u,  // 63 wood>embers touch rubble_embers
+    52u,  // 64 fabric>embers touch fire
     0u ,  // 65 fabric>air touch acid
-    90u,  // 66 fabric>embers touch embers
-    90u,  // 67 fabric>embers touch rubble_embers
-    72u,  // 68 ceramic>rubble_ceramic touch fire
-    72u,  // 69 ceramic>rubble_ceramic touch acid
+    52u,  // 66 fabric>embers touch embers
+    52u,  // 67 fabric>embers touch rubble_embers
+    74u,  // 68 ceramic>rubble_ceramic touch fire
+    74u,  // 69 ceramic>rubble_ceramic touch acid
     24u,  // 70 plastic>smoke touch fire
-    62u,  // 71 tin>rubble_rust touch acid
+    64u,  // 71 tin>rubble_rust touch acid
     26u,  // 72 methane>fire touch fire
     0u ,  // 73 methane>air lone
     26u,  // 74 alcohol>fire touch fire
@@ -2018,127 +1888,127 @@ const uint kTrTo[210] = uint[210](
     24u,  // 84 rubber>smoke touch fire
     24u,  // 85 skin>smoke touch fire
     18u,  // 86 skin>toxic_gas touch acid
-    78u,  // 87 brick>rubble_brick touch acid
-    79u,  // 88 terrazzo>rubble_terrazzo touch acid
-    80u,  // 89 dirty_concrete>rubble_dirty_concrete touch acid
-    81u,  // 90 ceramic_tile>rubble_ceramic_tile touch acid
-    90u,  // 91 burlap>embers touch fire
+    80u,  // 87 brick>rubble_brick touch acid
+    81u,  // 88 terrazzo>rubble_terrazzo touch acid
+    82u,  // 89 dirty_concrete>rubble_dirty_concrete touch acid
+    83u,  // 90 ceramic_tile>rubble_ceramic_tile touch acid
+    52u,  // 91 burlap>embers touch fire
     0u ,  // 92 burlap>air touch acid
-    90u,  // 93 burlap>embers touch embers
-    90u,  // 94 burlap>embers touch rubble_embers
-    83u,  // 95 painted_concrete>rubble_painted_concrete touch acid
-    90u,  // 96 painted_wood>embers touch fire
-    84u,  // 97 painted_wood>rubble_painted_wood touch acid
-    90u,  // 98 painted_wood>embers touch embers
-    90u,  // 99 painted_wood>embers touch rubble_embers
+    52u,  // 93 burlap>embers touch embers
+    52u,  // 94 burlap>embers touch rubble_embers
+    85u,  // 95 painted_concrete>rubble_painted_concrete touch acid
+    52u,  // 96 painted_wood>embers touch fire
+    86u,  // 97 painted_wood>rubble_painted_wood touch acid
+    52u,  // 98 painted_wood>embers touch embers
+    52u,  // 99 painted_wood>embers touch rubble_embers
     24u,  // 100 rubber_floor>smoke touch fire
-    85u,  // 101 rubber_floor>rubble_rubber_floor touch acid
-    86u,  // 102 asbestos_slate>rubble_asbestos_slate touch acid
-    87u,  // 103 white_ceramic_tile>rubble_white_ceramic_tile touch acid
-    90u,  // 104 wallpaper>embers touch fire
+    87u,  // 101 rubber_floor>rubble_rubber_floor touch acid
+    88u,  // 102 asbestos_slate>rubble_asbestos_slate touch acid
+    89u,  // 103 white_ceramic_tile>rubble_white_ceramic_tile touch acid
+    52u,  // 104 wallpaper>embers touch fire
     0u ,  // 105 wallpaper>air touch acid
-    90u,  // 106 wallpaper>embers touch embers
-    90u,  // 107 wallpaper>embers touch rubble_embers
-    0u ,  // 108 rubble_concrete>air touch acid
-    0u ,  // 109 rubble_concrete>air lone
-    0u ,  // 110 rubble_soil>air touch acid
-    0u ,  // 111 rubble_soil>air lone
-    0u ,  // 112 rubble_slab_tan>air touch acid
-    0u ,  // 113 rubble_slab_tan>air lone
-    62u,  // 114 rubble_door>rubble_rust touch acid
-    0u ,  // 115 rubble_door>air lone
-    0u ,  // 116 rubble_hub_pad>air touch acid
-    0u ,  // 117 rubble_hub_pad>air lone
-    0u ,  // 118 rubble_plaster>air touch acid
-    0u ,  // 119 rubble_plaster>air lone
-    91u,  // 120 rubble_parquet>rubble_embers touch fire
-    0u ,  // 121 rubble_parquet>air touch acid
-    91u,  // 122 rubble_parquet>rubble_embers touch embers
-    91u,  // 123 rubble_parquet>rubble_embers touch rubble_embers
-    0u ,  // 124 rubble_parquet>air lone
-    62u,  // 125 rubble_shop_shutter>rubble_rust touch acid
-    0u ,  // 126 rubble_shop_shutter>air lone
-    24u,  // 127 rubble_lino>smoke touch fire
-    0u ,  // 128 rubble_lino>air lone
-    62u,  // 129 rubble_factory_wall>rubble_rust touch acid
-    0u ,  // 130 rubble_factory_wall>air lone
-    62u,  // 131 rubble_tread>rubble_rust touch acid
-    0u ,  // 132 rubble_tread>air lone
-    0u ,  // 133 rubble_rust>air touch acid
-    0u ,  // 134 rubble_rust>air lone
-    62u,  // 135 rubble_pipe_metal>rubble_rust touch acid
-    0u ,  // 136 rubble_pipe_metal>air lone
-    0u ,  // 137 rubble_neon_tube>air lone
-    0u ,  // 138 rubble_glass>air lone
-    24u,  // 139 rubble_asphalt>smoke touch fire
-    24u,  // 140 rubble_asphalt>smoke touch acid
-    24u,  // 141 rubble_asphalt>smoke touch napalm
-    0u ,  // 142 rubble_asphalt>air lone
-    62u,  // 143 rubble_door_steel>rubble_rust touch acid
-    0u ,  // 144 rubble_door_steel>air lone
-    62u,  // 145 rubble_door_hermetic>rubble_rust touch acid
-    0u ,  // 146 rubble_door_hermetic>air lone
-    26u,  // 147 rubble_tnt>fire touch fire
-    0u ,  // 148 rubble_tnt>air lone
-    91u,  // 149 rubble_wood>rubble_embers touch fire
-    0u ,  // 150 rubble_wood>air touch acid
-    91u,  // 151 rubble_wood>rubble_embers touch embers
-    91u,  // 152 rubble_wood>rubble_embers touch rubble_embers
-    0u ,  // 153 rubble_wood>air lone
-    91u,  // 154 rubble_fabric>rubble_embers touch fire
-    0u ,  // 155 rubble_fabric>air touch acid
-    91u,  // 156 rubble_fabric>rubble_embers touch embers
-    91u,  // 157 rubble_fabric>rubble_embers touch rubble_embers
-    0u ,  // 158 rubble_fabric>air lone
-    0u ,  // 159 rubble_ceramic>air touch acid
-    0u ,  // 160 rubble_ceramic>air lone
-    24u,  // 161 rubble_plastic>smoke touch fire
-    0u ,  // 162 rubble_plastic>air lone
-    62u,  // 163 rubble_tin>rubble_rust touch acid
-    0u ,  // 164 rubble_tin>air lone
-    18u,  // 165 rubble_flesh>toxic_gas touch acid
-    24u,  // 166 rubble_flesh>smoke touch fire
-    0u ,  // 167 rubble_flesh>air lone
-    24u,  // 168 rubble_rubber>smoke touch fire
-    0u ,  // 169 rubble_rubber>air lone
-    24u,  // 170 rubble_skin>smoke touch fire
-    18u,  // 171 rubble_skin>toxic_gas touch acid
-    0u ,  // 172 rubble_skin>air lone
-    0u ,  // 173 rubble_brick>air touch acid
-    0u ,  // 174 rubble_brick>air lone
-    0u ,  // 175 rubble_terrazzo>air touch acid
-    0u ,  // 176 rubble_terrazzo>air lone
-    0u ,  // 177 rubble_dirty_concrete>air touch acid
-    0u ,  // 178 rubble_dirty_concrete>air lone
-    0u ,  // 179 rubble_ceramic_tile>air touch acid
-    0u ,  // 180 rubble_ceramic_tile>air lone
-    91u,  // 181 rubble_burlap>rubble_embers touch fire
-    0u ,  // 182 rubble_burlap>air touch acid
-    91u,  // 183 rubble_burlap>rubble_embers touch embers
-    91u,  // 184 rubble_burlap>rubble_embers touch rubble_embers
-    0u ,  // 185 rubble_burlap>air lone
-    0u ,  // 186 rubble_painted_concrete>air touch acid
-    0u ,  // 187 rubble_painted_concrete>air lone
-    91u,  // 188 rubble_painted_wood>rubble_embers touch fire
-    0u ,  // 189 rubble_painted_wood>air touch acid
-    91u,  // 190 rubble_painted_wood>rubble_embers touch embers
-    91u,  // 191 rubble_painted_wood>rubble_embers touch rubble_embers
-    0u ,  // 192 rubble_painted_wood>air lone
-    24u,  // 193 rubble_rubber_floor>smoke touch fire
-    0u ,  // 194 rubble_rubber_floor>air touch acid
-    0u ,  // 195 rubble_rubber_floor>air lone
-    0u ,  // 196 rubble_asbestos_slate>air touch acid
-    0u ,  // 197 rubble_asbestos_slate>air lone
-    0u ,  // 198 rubble_white_ceramic_tile>air touch acid
-    0u ,  // 199 rubble_white_ceramic_tile>air lone
-    91u,  // 200 rubble_wallpaper>rubble_embers touch fire
-    0u ,  // 201 rubble_wallpaper>air touch acid
-    91u,  // 202 rubble_wallpaper>rubble_embers touch embers
-    91u,  // 203 rubble_wallpaper>rubble_embers touch rubble_embers
-    0u ,  // 204 rubble_wallpaper>air lone
-    0u ,  // 205 samosbor_fog>air always
-    0u ,  // 206 samosbor_fog>air lone
-    26u,  // 207 embers>fire always
+    52u,  // 106 wallpaper>embers touch embers
+    52u,  // 107 wallpaper>embers touch rubble_embers
+    0u ,  // 108 samosbor_fog>air always
+    0u ,  // 109 samosbor_fog>air lone
+    26u,  // 110 embers>fire always
+    0u ,  // 111 rubble_concrete>air touch acid
+    0u ,  // 112 rubble_concrete>air lone
+    0u ,  // 113 rubble_soil>air touch acid
+    0u ,  // 114 rubble_soil>air lone
+    0u ,  // 115 rubble_slab_tan>air touch acid
+    0u ,  // 116 rubble_slab_tan>air lone
+    64u,  // 117 rubble_door>rubble_rust touch acid
+    0u ,  // 118 rubble_door>air lone
+    0u ,  // 119 rubble_hub_pad>air touch acid
+    0u ,  // 120 rubble_hub_pad>air lone
+    0u ,  // 121 rubble_plaster>air touch acid
+    0u ,  // 122 rubble_plaster>air lone
+    91u,  // 123 rubble_parquet>rubble_embers touch fire
+    0u ,  // 124 rubble_parquet>air touch acid
+    91u,  // 125 rubble_parquet>rubble_embers touch embers
+    91u,  // 126 rubble_parquet>rubble_embers touch rubble_embers
+    0u ,  // 127 rubble_parquet>air lone
+    64u,  // 128 rubble_shop_shutter>rubble_rust touch acid
+    0u ,  // 129 rubble_shop_shutter>air lone
+    24u,  // 130 rubble_lino>smoke touch fire
+    0u ,  // 131 rubble_lino>air lone
+    64u,  // 132 rubble_factory_wall>rubble_rust touch acid
+    0u ,  // 133 rubble_factory_wall>air lone
+    64u,  // 134 rubble_tread>rubble_rust touch acid
+    0u ,  // 135 rubble_tread>air lone
+    0u ,  // 136 rubble_rust>air touch acid
+    0u ,  // 137 rubble_rust>air lone
+    64u,  // 138 rubble_pipe_metal>rubble_rust touch acid
+    0u ,  // 139 rubble_pipe_metal>air lone
+    0u ,  // 140 rubble_neon_tube>air lone
+    0u ,  // 141 rubble_glass>air lone
+    24u,  // 142 rubble_asphalt>smoke touch fire
+    24u,  // 143 rubble_asphalt>smoke touch acid
+    24u,  // 144 rubble_asphalt>smoke touch napalm
+    0u ,  // 145 rubble_asphalt>air lone
+    64u,  // 146 rubble_door_steel>rubble_rust touch acid
+    0u ,  // 147 rubble_door_steel>air lone
+    64u,  // 148 rubble_door_hermetic>rubble_rust touch acid
+    0u ,  // 149 rubble_door_hermetic>air lone
+    26u,  // 150 rubble_tnt>fire touch fire
+    0u ,  // 151 rubble_tnt>air lone
+    91u,  // 152 rubble_wood>rubble_embers touch fire
+    0u ,  // 153 rubble_wood>air touch acid
+    91u,  // 154 rubble_wood>rubble_embers touch embers
+    91u,  // 155 rubble_wood>rubble_embers touch rubble_embers
+    0u ,  // 156 rubble_wood>air lone
+    91u,  // 157 rubble_fabric>rubble_embers touch fire
+    0u ,  // 158 rubble_fabric>air touch acid
+    91u,  // 159 rubble_fabric>rubble_embers touch embers
+    91u,  // 160 rubble_fabric>rubble_embers touch rubble_embers
+    0u ,  // 161 rubble_fabric>air lone
+    0u ,  // 162 rubble_ceramic>air touch acid
+    0u ,  // 163 rubble_ceramic>air lone
+    24u,  // 164 rubble_plastic>smoke touch fire
+    0u ,  // 165 rubble_plastic>air lone
+    64u,  // 166 rubble_tin>rubble_rust touch acid
+    0u ,  // 167 rubble_tin>air lone
+    18u,  // 168 rubble_flesh>toxic_gas touch acid
+    24u,  // 169 rubble_flesh>smoke touch fire
+    0u ,  // 170 rubble_flesh>air lone
+    24u,  // 171 rubble_rubber>smoke touch fire
+    0u ,  // 172 rubble_rubber>air lone
+    24u,  // 173 rubble_skin>smoke touch fire
+    18u,  // 174 rubble_skin>toxic_gas touch acid
+    0u ,  // 175 rubble_skin>air lone
+    0u ,  // 176 rubble_brick>air touch acid
+    0u ,  // 177 rubble_brick>air lone
+    0u ,  // 178 rubble_terrazzo>air touch acid
+    0u ,  // 179 rubble_terrazzo>air lone
+    0u ,  // 180 rubble_dirty_concrete>air touch acid
+    0u ,  // 181 rubble_dirty_concrete>air lone
+    0u ,  // 182 rubble_ceramic_tile>air touch acid
+    0u ,  // 183 rubble_ceramic_tile>air lone
+    91u,  // 184 rubble_burlap>rubble_embers touch fire
+    0u ,  // 185 rubble_burlap>air touch acid
+    91u,  // 186 rubble_burlap>rubble_embers touch embers
+    91u,  // 187 rubble_burlap>rubble_embers touch rubble_embers
+    0u ,  // 188 rubble_burlap>air lone
+    0u ,  // 189 rubble_painted_concrete>air touch acid
+    0u ,  // 190 rubble_painted_concrete>air lone
+    91u,  // 191 rubble_painted_wood>rubble_embers touch fire
+    0u ,  // 192 rubble_painted_wood>air touch acid
+    91u,  // 193 rubble_painted_wood>rubble_embers touch embers
+    91u,  // 194 rubble_painted_wood>rubble_embers touch rubble_embers
+    0u ,  // 195 rubble_painted_wood>air lone
+    24u,  // 196 rubble_rubber_floor>smoke touch fire
+    0u ,  // 197 rubble_rubber_floor>air touch acid
+    0u ,  // 198 rubble_rubber_floor>air lone
+    0u ,  // 199 rubble_asbestos_slate>air touch acid
+    0u ,  // 200 rubble_asbestos_slate>air lone
+    0u ,  // 201 rubble_white_ceramic_tile>air touch acid
+    0u ,  // 202 rubble_white_ceramic_tile>air lone
+    91u,  // 203 rubble_wallpaper>rubble_embers touch fire
+    0u ,  // 204 rubble_wallpaper>air touch acid
+    91u,  // 205 rubble_wallpaper>rubble_embers touch embers
+    91u,  // 206 rubble_wallpaper>rubble_embers touch rubble_embers
+    0u ,  // 207 rubble_wallpaper>air lone
     26u,  // 208 rubble_embers>fire always
     0u    // 209 rubble_embers>air lone
 );
@@ -2152,7 +2022,7 @@ const uint kTrBy[210] = uint[210](
     23u   ,  //  5 plaster>air touch acid
     26u   ,  //  6 parquet>embers touch fire
     23u   ,  //  7 parquet>rubble_parquet touch acid
-    90u   ,  //  8 parquet>embers touch embers
+    52u   ,  //  8 parquet>embers touch embers
     91u   ,  //  9 parquet>embers touch rubble_embers
     23u   ,  // 10 shop_shutter>rubble_rust touch acid
     26u   ,  // 11 lino>smoke touch fire
@@ -2183,10 +2053,10 @@ const uint kTrBy[210] = uint[210](
     3u    ,  // 36 acid>water touch water
     40u   ,  // 37 acid>smoke touch brick
     7u    ,  // 38 acid>smoke touch plaster
-    51u   ,  // 39 acid>smoke touch rubble_concrete
-    78u   ,  // 40 acid>smoke touch rubble_brick
-    53u   ,  // 41 acid>smoke touch rubble_slab_tan
-    62u   ,  // 42 acid>smoke touch rubble_rust
+    53u   ,  // 39 acid>smoke touch rubble_concrete
+    80u   ,  // 40 acid>smoke touch rubble_brick
+    55u   ,  // 41 acid>smoke touch rubble_slab_tan
+    64u   ,  // 42 acid>smoke touch rubble_rust
     65535u,  // 43 acid>air lone
     3u    ,  // 44 smoke>air touch water
     65535u,  // 45 smoke>air lone
@@ -2206,11 +2076,11 @@ const uint kTrBy[210] = uint[210](
     26u   ,  // 59 tnt>fire touch fire
     26u   ,  // 60 wood>embers touch fire
     23u   ,  // 61 wood>rubble_wood touch acid
-    90u   ,  // 62 wood>embers touch embers
+    52u   ,  // 62 wood>embers touch embers
     91u   ,  // 63 wood>embers touch rubble_embers
     26u   ,  // 64 fabric>embers touch fire
     23u   ,  // 65 fabric>air touch acid
-    90u   ,  // 66 fabric>embers touch embers
+    52u   ,  // 66 fabric>embers touch embers
     91u   ,  // 67 fabric>embers touch rubble_embers
     26u   ,  // 68 ceramic>rubble_ceramic touch fire
     23u   ,  // 69 ceramic>rubble_ceramic touch acid
@@ -2237,12 +2107,12 @@ const uint kTrBy[210] = uint[210](
     23u   ,  // 90 ceramic_tile>rubble_ceramic_tile touch acid
     26u   ,  // 91 burlap>embers touch fire
     23u   ,  // 92 burlap>air touch acid
-    90u   ,  // 93 burlap>embers touch embers
+    52u   ,  // 93 burlap>embers touch embers
     91u   ,  // 94 burlap>embers touch rubble_embers
     23u   ,  // 95 painted_concrete>rubble_painted_concrete touch acid
     26u   ,  // 96 painted_wood>embers touch fire
     23u   ,  // 97 painted_wood>rubble_painted_wood touch acid
-    90u   ,  // 98 painted_wood>embers touch embers
+    52u   ,  // 98 painted_wood>embers touch embers
     91u   ,  // 99 painted_wood>embers touch rubble_embers
     26u   ,  // 100 rubber_floor>smoke touch fire
     23u   ,  // 101 rubber_floor>rubble_rubber_floor touch acid
@@ -2250,108 +2120,108 @@ const uint kTrBy[210] = uint[210](
     23u   ,  // 103 white_ceramic_tile>rubble_white_ceramic_tile touch acid
     26u   ,  // 104 wallpaper>embers touch fire
     23u   ,  // 105 wallpaper>air touch acid
-    90u   ,  // 106 wallpaper>embers touch embers
+    52u   ,  // 106 wallpaper>embers touch embers
     91u   ,  // 107 wallpaper>embers touch rubble_embers
-    23u   ,  // 108 rubble_concrete>air touch acid
-    65535u,  // 109 rubble_concrete>air lone
-    23u   ,  // 110 rubble_soil>air touch acid
-    65535u,  // 111 rubble_soil>air lone
-    23u   ,  // 112 rubble_slab_tan>air touch acid
-    65535u,  // 113 rubble_slab_tan>air lone
-    23u   ,  // 114 rubble_door>rubble_rust touch acid
-    65535u,  // 115 rubble_door>air lone
-    23u   ,  // 116 rubble_hub_pad>air touch acid
-    65535u,  // 117 rubble_hub_pad>air lone
-    23u   ,  // 118 rubble_plaster>air touch acid
-    65535u,  // 119 rubble_plaster>air lone
-    26u   ,  // 120 rubble_parquet>rubble_embers touch fire
-    23u   ,  // 121 rubble_parquet>air touch acid
-    90u   ,  // 122 rubble_parquet>rubble_embers touch embers
-    91u   ,  // 123 rubble_parquet>rubble_embers touch rubble_embers
-    65535u,  // 124 rubble_parquet>air lone
-    23u   ,  // 125 rubble_shop_shutter>rubble_rust touch acid
-    65535u,  // 126 rubble_shop_shutter>air lone
-    26u   ,  // 127 rubble_lino>smoke touch fire
-    65535u,  // 128 rubble_lino>air lone
-    23u   ,  // 129 rubble_factory_wall>rubble_rust touch acid
-    65535u,  // 130 rubble_factory_wall>air lone
-    23u   ,  // 131 rubble_tread>rubble_rust touch acid
-    65535u,  // 132 rubble_tread>air lone
-    23u   ,  // 133 rubble_rust>air touch acid
-    65535u,  // 134 rubble_rust>air lone
-    23u   ,  // 135 rubble_pipe_metal>rubble_rust touch acid
-    65535u,  // 136 rubble_pipe_metal>air lone
-    65535u,  // 137 rubble_neon_tube>air lone
-    65535u,  // 138 rubble_glass>air lone
-    26u   ,  // 139 rubble_asphalt>smoke touch fire
-    23u   ,  // 140 rubble_asphalt>smoke touch acid
-    36u   ,  // 141 rubble_asphalt>smoke touch napalm
-    65535u,  // 142 rubble_asphalt>air lone
-    23u   ,  // 143 rubble_door_steel>rubble_rust touch acid
-    65535u,  // 144 rubble_door_steel>air lone
-    23u   ,  // 145 rubble_door_hermetic>rubble_rust touch acid
-    65535u,  // 146 rubble_door_hermetic>air lone
-    26u   ,  // 147 rubble_tnt>fire touch fire
-    65535u,  // 148 rubble_tnt>air lone
-    26u   ,  // 149 rubble_wood>rubble_embers touch fire
-    23u   ,  // 150 rubble_wood>air touch acid
-    90u   ,  // 151 rubble_wood>rubble_embers touch embers
-    91u   ,  // 152 rubble_wood>rubble_embers touch rubble_embers
-    65535u,  // 153 rubble_wood>air lone
-    26u   ,  // 154 rubble_fabric>rubble_embers touch fire
-    23u   ,  // 155 rubble_fabric>air touch acid
-    90u   ,  // 156 rubble_fabric>rubble_embers touch embers
-    91u   ,  // 157 rubble_fabric>rubble_embers touch rubble_embers
-    65535u,  // 158 rubble_fabric>air lone
-    23u   ,  // 159 rubble_ceramic>air touch acid
-    65535u,  // 160 rubble_ceramic>air lone
-    26u   ,  // 161 rubble_plastic>smoke touch fire
-    65535u,  // 162 rubble_plastic>air lone
-    23u   ,  // 163 rubble_tin>rubble_rust touch acid
-    65535u,  // 164 rubble_tin>air lone
-    23u   ,  // 165 rubble_flesh>toxic_gas touch acid
-    26u   ,  // 166 rubble_flesh>smoke touch fire
-    65535u,  // 167 rubble_flesh>air lone
-    26u   ,  // 168 rubble_rubber>smoke touch fire
-    65535u,  // 169 rubble_rubber>air lone
-    26u   ,  // 170 rubble_skin>smoke touch fire
-    23u   ,  // 171 rubble_skin>toxic_gas touch acid
-    65535u,  // 172 rubble_skin>air lone
-    23u   ,  // 173 rubble_brick>air touch acid
-    65535u,  // 174 rubble_brick>air lone
-    23u   ,  // 175 rubble_terrazzo>air touch acid
-    65535u,  // 176 rubble_terrazzo>air lone
-    23u   ,  // 177 rubble_dirty_concrete>air touch acid
-    65535u,  // 178 rubble_dirty_concrete>air lone
-    23u   ,  // 179 rubble_ceramic_tile>air touch acid
-    65535u,  // 180 rubble_ceramic_tile>air lone
-    26u   ,  // 181 rubble_burlap>rubble_embers touch fire
-    23u   ,  // 182 rubble_burlap>air touch acid
-    90u   ,  // 183 rubble_burlap>rubble_embers touch embers
-    91u   ,  // 184 rubble_burlap>rubble_embers touch rubble_embers
-    65535u,  // 185 rubble_burlap>air lone
-    23u   ,  // 186 rubble_painted_concrete>air touch acid
-    65535u,  // 187 rubble_painted_concrete>air lone
-    26u   ,  // 188 rubble_painted_wood>rubble_embers touch fire
-    23u   ,  // 189 rubble_painted_wood>air touch acid
-    90u   ,  // 190 rubble_painted_wood>rubble_embers touch embers
-    91u   ,  // 191 rubble_painted_wood>rubble_embers touch rubble_embers
-    65535u,  // 192 rubble_painted_wood>air lone
-    26u   ,  // 193 rubble_rubber_floor>smoke touch fire
-    23u   ,  // 194 rubble_rubber_floor>air touch acid
-    65535u,  // 195 rubble_rubber_floor>air lone
-    23u   ,  // 196 rubble_asbestos_slate>air touch acid
-    65535u,  // 197 rubble_asbestos_slate>air lone
-    23u   ,  // 198 rubble_white_ceramic_tile>air touch acid
-    65535u,  // 199 rubble_white_ceramic_tile>air lone
-    26u   ,  // 200 rubble_wallpaper>rubble_embers touch fire
-    23u   ,  // 201 rubble_wallpaper>air touch acid
-    90u   ,  // 202 rubble_wallpaper>rubble_embers touch embers
-    91u   ,  // 203 rubble_wallpaper>rubble_embers touch rubble_embers
-    65535u,  // 204 rubble_wallpaper>air lone
-    65535u,  // 205 samosbor_fog>air always
-    65535u,  // 206 samosbor_fog>air lone
-    65535u,  // 207 embers>fire always
+    65535u,  // 108 samosbor_fog>air always
+    65535u,  // 109 samosbor_fog>air lone
+    65535u,  // 110 embers>fire always
+    23u   ,  // 111 rubble_concrete>air touch acid
+    65535u,  // 112 rubble_concrete>air lone
+    23u   ,  // 113 rubble_soil>air touch acid
+    65535u,  // 114 rubble_soil>air lone
+    23u   ,  // 115 rubble_slab_tan>air touch acid
+    65535u,  // 116 rubble_slab_tan>air lone
+    23u   ,  // 117 rubble_door>rubble_rust touch acid
+    65535u,  // 118 rubble_door>air lone
+    23u   ,  // 119 rubble_hub_pad>air touch acid
+    65535u,  // 120 rubble_hub_pad>air lone
+    23u   ,  // 121 rubble_plaster>air touch acid
+    65535u,  // 122 rubble_plaster>air lone
+    26u   ,  // 123 rubble_parquet>rubble_embers touch fire
+    23u   ,  // 124 rubble_parquet>air touch acid
+    52u   ,  // 125 rubble_parquet>rubble_embers touch embers
+    91u   ,  // 126 rubble_parquet>rubble_embers touch rubble_embers
+    65535u,  // 127 rubble_parquet>air lone
+    23u   ,  // 128 rubble_shop_shutter>rubble_rust touch acid
+    65535u,  // 129 rubble_shop_shutter>air lone
+    26u   ,  // 130 rubble_lino>smoke touch fire
+    65535u,  // 131 rubble_lino>air lone
+    23u   ,  // 132 rubble_factory_wall>rubble_rust touch acid
+    65535u,  // 133 rubble_factory_wall>air lone
+    23u   ,  // 134 rubble_tread>rubble_rust touch acid
+    65535u,  // 135 rubble_tread>air lone
+    23u   ,  // 136 rubble_rust>air touch acid
+    65535u,  // 137 rubble_rust>air lone
+    23u   ,  // 138 rubble_pipe_metal>rubble_rust touch acid
+    65535u,  // 139 rubble_pipe_metal>air lone
+    65535u,  // 140 rubble_neon_tube>air lone
+    65535u,  // 141 rubble_glass>air lone
+    26u   ,  // 142 rubble_asphalt>smoke touch fire
+    23u   ,  // 143 rubble_asphalt>smoke touch acid
+    36u   ,  // 144 rubble_asphalt>smoke touch napalm
+    65535u,  // 145 rubble_asphalt>air lone
+    23u   ,  // 146 rubble_door_steel>rubble_rust touch acid
+    65535u,  // 147 rubble_door_steel>air lone
+    23u   ,  // 148 rubble_door_hermetic>rubble_rust touch acid
+    65535u,  // 149 rubble_door_hermetic>air lone
+    26u   ,  // 150 rubble_tnt>fire touch fire
+    65535u,  // 151 rubble_tnt>air lone
+    26u   ,  // 152 rubble_wood>rubble_embers touch fire
+    23u   ,  // 153 rubble_wood>air touch acid
+    52u   ,  // 154 rubble_wood>rubble_embers touch embers
+    91u   ,  // 155 rubble_wood>rubble_embers touch rubble_embers
+    65535u,  // 156 rubble_wood>air lone
+    26u   ,  // 157 rubble_fabric>rubble_embers touch fire
+    23u   ,  // 158 rubble_fabric>air touch acid
+    52u   ,  // 159 rubble_fabric>rubble_embers touch embers
+    91u   ,  // 160 rubble_fabric>rubble_embers touch rubble_embers
+    65535u,  // 161 rubble_fabric>air lone
+    23u   ,  // 162 rubble_ceramic>air touch acid
+    65535u,  // 163 rubble_ceramic>air lone
+    26u   ,  // 164 rubble_plastic>smoke touch fire
+    65535u,  // 165 rubble_plastic>air lone
+    23u   ,  // 166 rubble_tin>rubble_rust touch acid
+    65535u,  // 167 rubble_tin>air lone
+    23u   ,  // 168 rubble_flesh>toxic_gas touch acid
+    26u   ,  // 169 rubble_flesh>smoke touch fire
+    65535u,  // 170 rubble_flesh>air lone
+    26u   ,  // 171 rubble_rubber>smoke touch fire
+    65535u,  // 172 rubble_rubber>air lone
+    26u   ,  // 173 rubble_skin>smoke touch fire
+    23u   ,  // 174 rubble_skin>toxic_gas touch acid
+    65535u,  // 175 rubble_skin>air lone
+    23u   ,  // 176 rubble_brick>air touch acid
+    65535u,  // 177 rubble_brick>air lone
+    23u   ,  // 178 rubble_terrazzo>air touch acid
+    65535u,  // 179 rubble_terrazzo>air lone
+    23u   ,  // 180 rubble_dirty_concrete>air touch acid
+    65535u,  // 181 rubble_dirty_concrete>air lone
+    23u   ,  // 182 rubble_ceramic_tile>air touch acid
+    65535u,  // 183 rubble_ceramic_tile>air lone
+    26u   ,  // 184 rubble_burlap>rubble_embers touch fire
+    23u   ,  // 185 rubble_burlap>air touch acid
+    52u   ,  // 186 rubble_burlap>rubble_embers touch embers
+    91u   ,  // 187 rubble_burlap>rubble_embers touch rubble_embers
+    65535u,  // 188 rubble_burlap>air lone
+    23u   ,  // 189 rubble_painted_concrete>air touch acid
+    65535u,  // 190 rubble_painted_concrete>air lone
+    26u   ,  // 191 rubble_painted_wood>rubble_embers touch fire
+    23u   ,  // 192 rubble_painted_wood>air touch acid
+    52u   ,  // 193 rubble_painted_wood>rubble_embers touch embers
+    91u   ,  // 194 rubble_painted_wood>rubble_embers touch rubble_embers
+    65535u,  // 195 rubble_painted_wood>air lone
+    26u   ,  // 196 rubble_rubber_floor>smoke touch fire
+    23u   ,  // 197 rubble_rubber_floor>air touch acid
+    65535u,  // 198 rubble_rubber_floor>air lone
+    23u   ,  // 199 rubble_asbestos_slate>air touch acid
+    65535u,  // 200 rubble_asbestos_slate>air lone
+    23u   ,  // 201 rubble_white_ceramic_tile>air touch acid
+    65535u,  // 202 rubble_white_ceramic_tile>air lone
+    26u   ,  // 203 rubble_wallpaper>rubble_embers touch fire
+    23u   ,  // 204 rubble_wallpaper>air touch acid
+    52u   ,  // 205 rubble_wallpaper>rubble_embers touch embers
+    91u   ,  // 206 rubble_wallpaper>rubble_embers touch rubble_embers
+    65535u,  // 207 rubble_wallpaper>air lone
     65535u,  // 208 rubble_embers>fire always
     65535u   // 209 rubble_embers>air lone
 );
@@ -2465,106 +2335,106 @@ const float kTrChance[210] = float[210](
     0.0286718421  ,  // 105 wallpaper>air touch acid
     0.0263142506  ,  // 106 wallpaper>embers touch embers
     0.0263142506  ,  // 107 wallpaper>embers touch rubble_embers
-    0.000761614586,  // 108 rubble_concrete>air touch acid
-    0.000533      ,  // 109 rubble_concrete>air lone
-    0.0127184284  ,  // 110 rubble_soil>air touch acid
-    0.000800      ,  // 111 rubble_soil>air lone
-    0.00637956362 ,  // 112 rubble_slab_tan>air touch acid
-    0.000582      ,  // 113 rubble_slab_tan>air lone
-    0.00266311427 ,  // 114 rubble_door>rubble_rust touch acid
-    0.000164      ,  // 115 rubble_door>air lone
-    0.00399201066 ,  // 116 rubble_hub_pad>air touch acid
-    0.000533      ,  // 117 rubble_hub_pad>air lone
-    0.0211073874  ,  // 118 rubble_plaster>air touch acid
-    0.001600      ,  // 119 rubble_plaster>air lone
-    0.00910118831 ,  // 120 rubble_parquet>rubble_embers touch fire
-    0.00759009625 ,  // 121 rubble_parquet>air touch acid
-    0.00910118831 ,  // 122 rubble_parquet>rubble_embers touch embers
-    0.00910118831 ,  // 123 rubble_parquet>rubble_embers touch rubble_embers
-    0.001829      ,  // 124 rubble_parquet>air lone
-    0.0113635134  ,  // 125 rubble_shop_shutter>rubble_rust touch acid
-    0.000164      ,  // 126 rubble_shop_shutter>air lone
-    0.0144401805  ,  // 127 rubble_lino>smoke touch fire
-    0.001067      ,  // 128 rubble_lino>air lone
-    0.00531913636 ,  // 129 rubble_factory_wall>rubble_rust touch acid
-    0.000164      ,  // 130 rubble_factory_wall>air lone
-    0.00425757738 ,  // 131 rubble_tread>rubble_rust touch acid
-    0.000164      ,  // 132 rubble_tread>air lone
-    0.0176206854  ,  // 133 rubble_rust>air touch acid
-    0.000246      ,  // 134 rubble_rust>air lone
-    0.00708588699 ,  // 135 rubble_pipe_metal>rubble_rust touch acid
-    0.000164      ,  // 136 rubble_pipe_metal>air lone
-    0.000914      ,  // 137 rubble_neon_tube>air lone
-    0.000512      ,  // 138 rubble_glass>air lone
-    0.00708588699 ,  // 139 rubble_asphalt>smoke touch fire
-    0.0029048636  ,  // 140 rubble_asphalt>smoke touch acid
-    0.0127184284  ,  // 141 rubble_asphalt>smoke touch napalm
-    0.000557      ,  // 142 rubble_asphalt>air lone
-    0.00354924205 ,  // 143 rubble_door_steel>rubble_rust touch acid
-    0.000441      ,  // 144 rubble_door_steel>air lone
-    0.0021310594  ,  // 145 rubble_door_hermetic>rubble_rust touch acid
-    0.000164      ,  // 146 rubble_door_hermetic>air lone
-    0.472707576   ,  // 147 rubble_tnt>fire touch fire
-    0.000800      ,  // 148 rubble_tnt>air lone
-    0.0127184284  ,  // 149 rubble_wood>rubble_embers touch fire
-    0.00910118831 ,  // 150 rubble_wood>air touch acid
-    0.0127184284  ,  // 151 rubble_wood>rubble_embers touch embers
-    0.0127184284  ,  // 152 rubble_wood>rubble_embers touch rubble_embers
-    0.002327      ,  // 153 rubble_wood>air lone
-    0.0349308822  ,  // 154 rubble_fabric>rubble_embers touch fire
-    0.0392105608  ,  // 155 rubble_fabric>air touch acid
-    0.0349308822  ,  // 156 rubble_fabric>rubble_embers touch embers
-    0.0349308822  ,  // 157 rubble_fabric>rubble_embers touch rubble_embers
-    0.004267      ,  // 158 rubble_fabric>air lone
-    0.0029048636  ,  // 159 rubble_ceramic>air touch acid
-    0.000545      ,  // 160 rubble_ceramic>air lone
-    0.0198013267  ,  // 161 rubble_plastic>smoke touch fire
-    0.001113      ,  // 162 rubble_plastic>air lone
-    0.0106099795  ,  // 163 rubble_tin>rubble_rust touch acid
-    0.000163      ,  // 164 rubble_tin>air lone
-    0.0263142506  ,  // 165 rubble_flesh>toxic_gas touch acid
-    0.0176206854  ,  // 166 rubble_flesh>smoke touch fire
-    0.001219      ,  // 167 rubble_flesh>air lone
-    0.0132448382  ,  // 168 rubble_rubber>smoke touch fire
-    0.001024      ,  // 169 rubble_rubber>air lone
-    0.0198013267  ,  // 170 rubble_skin>smoke touch fire
-    0.0314934179  ,  // 171 rubble_skin>toxic_gas touch acid
-    0.001219      ,  // 172 rubble_skin>air lone
-    0.00491097844 ,  // 173 rubble_brick>air touch acid
-    0.000711      ,  // 174 rubble_brick>air lone
-    0.00514799375 ,  // 175 rubble_terrazzo>air touch acid
-    0.000545      ,  // 176 rubble_terrazzo>air lone
-    0.00613495002 ,  // 177 rubble_dirty_concrete>air touch acid
-    0.000557      ,  // 178 rubble_dirty_concrete>air lone
-    0.00375762826 ,  // 179 rubble_ceramic_tile>air touch acid
-    0.000582      ,  // 180 rubble_ceramic_tile>air lone
-    0.0286718421  ,  // 181 rubble_burlap>rubble_embers touch fire
-    0.0331232141  ,  // 182 rubble_burlap>air touch acid
-    0.0286718421  ,  // 183 rubble_burlap>rubble_embers touch embers
-    0.0286718421  ,  // 184 rubble_burlap>rubble_embers touch rubble_embers
-    0.002844      ,  // 185 rubble_burlap>air lone
-    0.00491097844 ,  // 186 rubble_painted_concrete>air touch acid
-    0.000533      ,  // 187 rubble_painted_concrete>air lone
-    0.0144401805  ,  // 188 rubble_painted_wood>rubble_embers touch fire
-    0.00838569489 ,  // 189 rubble_painted_wood>air touch acid
-    0.0144401805  ,  // 190 rubble_painted_wood>rubble_embers touch embers
-    0.0144401805  ,  // 191 rubble_painted_wood>rubble_embers touch rubble_embers
-    0.002133      ,  // 192 rubble_painted_wood>air lone
-    0.0138167044  ,  // 193 rubble_rubber_floor>smoke touch fire
-    0.00491097844 ,  // 194 rubble_rubber_floor>air touch acid
-    0.001067      ,  // 195 rubble_rubber_floor>air lone
-    0.00796808516 ,  // 196 rubble_asbestos_slate>air touch acid
-    0.000674      ,  // 197 rubble_asbestos_slate>air lone
-    0.00375762826 ,  // 198 rubble_white_ceramic_tile>air touch acid
-    0.000582      ,  // 199 rubble_white_ceramic_tile>air lone
-    0.0263142506  ,  // 200 rubble_wallpaper>rubble_embers touch fire
-    0.0286718421  ,  // 201 rubble_wallpaper>air touch acid
-    0.0263142506  ,  // 202 rubble_wallpaper>rubble_embers touch embers
-    0.0263142506  ,  // 203 rubble_wallpaper>rubble_embers touch rubble_embers
-    0.001506      ,  // 204 rubble_wallpaper>air lone
-    0.00159872068 ,  // 205 samosbor_fog>air always
-    0.031250      ,  // 206 samosbor_fog>air lone
-    0.00637956362 ,  // 207 embers>fire always
+    0.00159872068 ,  // 108 samosbor_fog>air always
+    0.031250      ,  // 109 samosbor_fog>air lone
+    0.00637956362 ,  // 110 embers>fire always
+    0.000761614586,  // 111 rubble_concrete>air touch acid
+    0.000533      ,  // 112 rubble_concrete>air lone
+    0.0127184284  ,  // 113 rubble_soil>air touch acid
+    0.000800      ,  // 114 rubble_soil>air lone
+    0.00637956362 ,  // 115 rubble_slab_tan>air touch acid
+    0.000582      ,  // 116 rubble_slab_tan>air lone
+    0.00266311427 ,  // 117 rubble_door>rubble_rust touch acid
+    0.000164      ,  // 118 rubble_door>air lone
+    0.00399201066 ,  // 119 rubble_hub_pad>air touch acid
+    0.000533      ,  // 120 rubble_hub_pad>air lone
+    0.0211073874  ,  // 121 rubble_plaster>air touch acid
+    0.001600      ,  // 122 rubble_plaster>air lone
+    0.00910118831 ,  // 123 rubble_parquet>rubble_embers touch fire
+    0.00759009625 ,  // 124 rubble_parquet>air touch acid
+    0.00910118831 ,  // 125 rubble_parquet>rubble_embers touch embers
+    0.00910118831 ,  // 126 rubble_parquet>rubble_embers touch rubble_embers
+    0.001829      ,  // 127 rubble_parquet>air lone
+    0.0113635134  ,  // 128 rubble_shop_shutter>rubble_rust touch acid
+    0.000164      ,  // 129 rubble_shop_shutter>air lone
+    0.0144401805  ,  // 130 rubble_lino>smoke touch fire
+    0.001067      ,  // 131 rubble_lino>air lone
+    0.00531913636 ,  // 132 rubble_factory_wall>rubble_rust touch acid
+    0.000164      ,  // 133 rubble_factory_wall>air lone
+    0.00425757738 ,  // 134 rubble_tread>rubble_rust touch acid
+    0.000164      ,  // 135 rubble_tread>air lone
+    0.0176206854  ,  // 136 rubble_rust>air touch acid
+    0.000246      ,  // 137 rubble_rust>air lone
+    0.00708588699 ,  // 138 rubble_pipe_metal>rubble_rust touch acid
+    0.000164      ,  // 139 rubble_pipe_metal>air lone
+    0.000914      ,  // 140 rubble_neon_tube>air lone
+    0.000512      ,  // 141 rubble_glass>air lone
+    0.00708588699 ,  // 142 rubble_asphalt>smoke touch fire
+    0.0029048636  ,  // 143 rubble_asphalt>smoke touch acid
+    0.0127184284  ,  // 144 rubble_asphalt>smoke touch napalm
+    0.000557      ,  // 145 rubble_asphalt>air lone
+    0.00354924205 ,  // 146 rubble_door_steel>rubble_rust touch acid
+    0.000441      ,  // 147 rubble_door_steel>air lone
+    0.0021310594  ,  // 148 rubble_door_hermetic>rubble_rust touch acid
+    0.000164      ,  // 149 rubble_door_hermetic>air lone
+    0.472707576   ,  // 150 rubble_tnt>fire touch fire
+    0.000800      ,  // 151 rubble_tnt>air lone
+    0.0127184284  ,  // 152 rubble_wood>rubble_embers touch fire
+    0.00910118831 ,  // 153 rubble_wood>air touch acid
+    0.0127184284  ,  // 154 rubble_wood>rubble_embers touch embers
+    0.0127184284  ,  // 155 rubble_wood>rubble_embers touch rubble_embers
+    0.002327      ,  // 156 rubble_wood>air lone
+    0.0349308822  ,  // 157 rubble_fabric>rubble_embers touch fire
+    0.0392105608  ,  // 158 rubble_fabric>air touch acid
+    0.0349308822  ,  // 159 rubble_fabric>rubble_embers touch embers
+    0.0349308822  ,  // 160 rubble_fabric>rubble_embers touch rubble_embers
+    0.004267      ,  // 161 rubble_fabric>air lone
+    0.0029048636  ,  // 162 rubble_ceramic>air touch acid
+    0.000545      ,  // 163 rubble_ceramic>air lone
+    0.0198013267  ,  // 164 rubble_plastic>smoke touch fire
+    0.001113      ,  // 165 rubble_plastic>air lone
+    0.0106099795  ,  // 166 rubble_tin>rubble_rust touch acid
+    0.000163      ,  // 167 rubble_tin>air lone
+    0.0263142506  ,  // 168 rubble_flesh>toxic_gas touch acid
+    0.0176206854  ,  // 169 rubble_flesh>smoke touch fire
+    0.001219      ,  // 170 rubble_flesh>air lone
+    0.0132448382  ,  // 171 rubble_rubber>smoke touch fire
+    0.001024      ,  // 172 rubble_rubber>air lone
+    0.0198013267  ,  // 173 rubble_skin>smoke touch fire
+    0.0314934179  ,  // 174 rubble_skin>toxic_gas touch acid
+    0.001219      ,  // 175 rubble_skin>air lone
+    0.00491097844 ,  // 176 rubble_brick>air touch acid
+    0.000711      ,  // 177 rubble_brick>air lone
+    0.00514799375 ,  // 178 rubble_terrazzo>air touch acid
+    0.000545      ,  // 179 rubble_terrazzo>air lone
+    0.00613495002 ,  // 180 rubble_dirty_concrete>air touch acid
+    0.000557      ,  // 181 rubble_dirty_concrete>air lone
+    0.00375762826 ,  // 182 rubble_ceramic_tile>air touch acid
+    0.000582      ,  // 183 rubble_ceramic_tile>air lone
+    0.0286718421  ,  // 184 rubble_burlap>rubble_embers touch fire
+    0.0331232141  ,  // 185 rubble_burlap>air touch acid
+    0.0286718421  ,  // 186 rubble_burlap>rubble_embers touch embers
+    0.0286718421  ,  // 187 rubble_burlap>rubble_embers touch rubble_embers
+    0.002844      ,  // 188 rubble_burlap>air lone
+    0.00491097844 ,  // 189 rubble_painted_concrete>air touch acid
+    0.000533      ,  // 190 rubble_painted_concrete>air lone
+    0.0144401805  ,  // 191 rubble_painted_wood>rubble_embers touch fire
+    0.00838569489 ,  // 192 rubble_painted_wood>air touch acid
+    0.0144401805  ,  // 193 rubble_painted_wood>rubble_embers touch embers
+    0.0144401805  ,  // 194 rubble_painted_wood>rubble_embers touch rubble_embers
+    0.002133      ,  // 195 rubble_painted_wood>air lone
+    0.0138167044  ,  // 196 rubble_rubber_floor>smoke touch fire
+    0.00491097844 ,  // 197 rubble_rubber_floor>air touch acid
+    0.001067      ,  // 198 rubble_rubber_floor>air lone
+    0.00796808516 ,  // 199 rubble_asbestos_slate>air touch acid
+    0.000674      ,  // 200 rubble_asbestos_slate>air lone
+    0.00375762826 ,  // 201 rubble_white_ceramic_tile>air touch acid
+    0.000582      ,  // 202 rubble_white_ceramic_tile>air lone
+    0.0263142506  ,  // 203 rubble_wallpaper>rubble_embers touch fire
+    0.0286718421  ,  // 204 rubble_wallpaper>air touch acid
+    0.0263142506  ,  // 205 rubble_wallpaper>rubble_embers touch embers
+    0.0263142506  ,  // 206 rubble_wallpaper>rubble_embers touch rubble_embers
+    0.001506      ,  // 207 rubble_wallpaper>air lone
     0.00637956362 ,  // 208 rubble_embers>fire always
     0.003200         // 209 rubble_embers>air lone
 );
@@ -2621,46 +2491,46 @@ const uint kMatPhase[92] = uint[92](
     0u,  // 48 asbestos_slate
     0u,  // 49 white_ceramic_tile
     0u,  // 50 wallpaper
-    0u,  // 51 rubble_concrete
-    0u,  // 52 rubble_soil
-    0u,  // 53 rubble_slab_tan
-    0u,  // 54 rubble_door
-    0u,  // 55 rubble_hub_pad
-    0u,  // 56 rubble_plaster
-    0u,  // 57 rubble_parquet
-    0u,  // 58 rubble_shop_shutter
-    0u,  // 59 rubble_lino
-    0u,  // 60 rubble_factory_wall
-    0u,  // 61 rubble_tread
-    0u,  // 62 rubble_rust
-    0u,  // 63 rubble_pipe_metal
-    0u,  // 64 rubble_neon_tube
-    0u,  // 65 rubble_glass
-    0u,  // 66 rubble_asphalt
-    0u,  // 67 rubble_door_steel
-    0u,  // 68 rubble_door_hermetic
-    0u,  // 69 rubble_tnt
-    0u,  // 70 rubble_wood
-    0u,  // 71 rubble_fabric
-    0u,  // 72 rubble_ceramic
-    0u,  // 73 rubble_plastic
-    0u,  // 74 rubble_tin
-    0u,  // 75 rubble_flesh
-    0u,  // 76 rubble_rubber
-    0u,  // 77 rubble_skin
-    0u,  // 78 rubble_brick
-    0u,  // 79 rubble_terrazzo
-    0u,  // 80 rubble_dirty_concrete
-    0u,  // 81 rubble_ceramic_tile
-    0u,  // 82 rubble_burlap
-    0u,  // 83 rubble_painted_concrete
-    0u,  // 84 rubble_painted_wood
-    0u,  // 85 rubble_rubber_floor
-    0u,  // 86 rubble_asbestos_slate
-    0u,  // 87 rubble_white_ceramic_tile
-    0u,  // 88 rubble_wallpaper
-    2u,  // 89 samosbor_fog
-    0u,  // 90 embers
+    2u,  // 51 samosbor_fog
+    0u,  // 52 embers
+    0u,  // 53 rubble_concrete
+    0u,  // 54 rubble_soil
+    0u,  // 55 rubble_slab_tan
+    0u,  // 56 rubble_door
+    0u,  // 57 rubble_hub_pad
+    0u,  // 58 rubble_plaster
+    0u,  // 59 rubble_parquet
+    0u,  // 60 rubble_shop_shutter
+    0u,  // 61 rubble_lino
+    0u,  // 62 rubble_factory_wall
+    0u,  // 63 rubble_tread
+    0u,  // 64 rubble_rust
+    0u,  // 65 rubble_pipe_metal
+    0u,  // 66 rubble_neon_tube
+    0u,  // 67 rubble_glass
+    0u,  // 68 rubble_asphalt
+    0u,  // 69 rubble_door_steel
+    0u,  // 70 rubble_door_hermetic
+    0u,  // 71 rubble_tnt
+    0u,  // 72 rubble_wood
+    0u,  // 73 rubble_fabric
+    0u,  // 74 rubble_ceramic
+    0u,  // 75 rubble_plastic
+    0u,  // 76 rubble_tin
+    0u,  // 77 rubble_flesh
+    0u,  // 78 rubble_rubber
+    0u,  // 79 rubble_skin
+    0u,  // 80 rubble_brick
+    0u,  // 81 rubble_terrazzo
+    0u,  // 82 rubble_dirty_concrete
+    0u,  // 83 rubble_ceramic_tile
+    0u,  // 84 rubble_burlap
+    0u,  // 85 rubble_painted_concrete
+    0u,  // 86 rubble_painted_wood
+    0u,  // 87 rubble_rubber_floor
+    0u,  // 88 rubble_asbestos_slate
+    0u,  // 89 rubble_white_ceramic_tile
+    0u,  // 90 rubble_wallpaper
     0u   // 91 rubble_embers
 );
 
@@ -2719,46 +2589,46 @@ const uint kMatDigestFlags[92] = uint[92](
     0u,  // 48 asbestos_slate
     0u,  // 49 white_ceramic_tile
     0u,  // 50 wallpaper
-    1u,  // 51 rubble_concrete
-    1u,  // 52 rubble_soil
-    1u,  // 53 rubble_slab_tan
-    1u,  // 54 rubble_door
-    1u,  // 55 rubble_hub_pad
-    1u,  // 56 rubble_plaster
-    1u,  // 57 rubble_parquet
-    1u,  // 58 rubble_shop_shutter
-    1u,  // 59 rubble_lino
-    1u,  // 60 rubble_factory_wall
-    1u,  // 61 rubble_tread
-    1u,  // 62 rubble_rust
-    1u,  // 63 rubble_pipe_metal
-    5u,  // 64 rubble_neon_tube
-    1u,  // 65 rubble_glass
-    1u,  // 66 rubble_asphalt
-    1u,  // 67 rubble_door_steel
-    1u,  // 68 rubble_door_hermetic
-    1u,  // 69 rubble_tnt
-    1u,  // 70 rubble_wood
-    1u,  // 71 rubble_fabric
-    1u,  // 72 rubble_ceramic
-    1u,  // 73 rubble_plastic
-    1u,  // 74 rubble_tin
-    1u,  // 75 rubble_flesh
-    1u,  // 76 rubble_rubber
-    1u,  // 77 rubble_skin
-    1u,  // 78 rubble_brick
-    1u,  // 79 rubble_terrazzo
-    1u,  // 80 rubble_dirty_concrete
-    1u,  // 81 rubble_ceramic_tile
-    1u,  // 82 rubble_burlap
-    1u,  // 83 rubble_painted_concrete
-    1u,  // 84 rubble_painted_wood
-    1u,  // 85 rubble_rubber_floor
-    1u,  // 86 rubble_asbestos_slate
-    1u,  // 87 rubble_white_ceramic_tile
-    1u,  // 88 rubble_wallpaper
-    5u,  // 89 samosbor_fog
-    4u,  // 90 embers
+    5u,  // 51 samosbor_fog
+    4u,  // 52 embers
+    1u,  // 53 rubble_concrete
+    1u,  // 54 rubble_soil
+    1u,  // 55 rubble_slab_tan
+    1u,  // 56 rubble_door
+    1u,  // 57 rubble_hub_pad
+    1u,  // 58 rubble_plaster
+    1u,  // 59 rubble_parquet
+    1u,  // 60 rubble_shop_shutter
+    1u,  // 61 rubble_lino
+    1u,  // 62 rubble_factory_wall
+    1u,  // 63 rubble_tread
+    1u,  // 64 rubble_rust
+    1u,  // 65 rubble_pipe_metal
+    5u,  // 66 rubble_neon_tube
+    1u,  // 67 rubble_glass
+    1u,  // 68 rubble_asphalt
+    1u,  // 69 rubble_door_steel
+    1u,  // 70 rubble_door_hermetic
+    1u,  // 71 rubble_tnt
+    1u,  // 72 rubble_wood
+    1u,  // 73 rubble_fabric
+    1u,  // 74 rubble_ceramic
+    1u,  // 75 rubble_plastic
+    1u,  // 76 rubble_tin
+    1u,  // 77 rubble_flesh
+    1u,  // 78 rubble_rubber
+    1u,  // 79 rubble_skin
+    1u,  // 80 rubble_brick
+    1u,  // 81 rubble_terrazzo
+    1u,  // 82 rubble_dirty_concrete
+    1u,  // 83 rubble_ceramic_tile
+    1u,  // 84 rubble_burlap
+    1u,  // 85 rubble_painted_concrete
+    1u,  // 86 rubble_painted_wood
+    1u,  // 87 rubble_rubber_floor
+    1u,  // 88 rubble_asbestos_slate
+    1u,  // 89 rubble_white_ceramic_tile
+    1u,  // 90 rubble_wallpaper
     5u   // 91 rubble_embers
 );
 
@@ -2814,46 +2684,46 @@ const uint kMatHarm[92] = uint[92](
     0u      ,  // 48 asbestos_slate
     0u      ,  // 49 white_ceramic_tile
     0u      ,  // 50 wallpaper
-    0u      ,  // 51 rubble_concrete
-    0u      ,  // 52 rubble_soil
-    0u      ,  // 53 rubble_slab_tan
-    0u      ,  // 54 rubble_door
-    0u      ,  // 55 rubble_hub_pad
-    0u      ,  // 56 rubble_plaster
-    0u      ,  // 57 rubble_parquet
-    0u      ,  // 58 rubble_shop_shutter
-    0u      ,  // 59 rubble_lino
-    0u      ,  // 60 rubble_factory_wall
-    0u      ,  // 61 rubble_tread
-    0u      ,  // 62 rubble_rust
-    0u      ,  // 63 rubble_pipe_metal
-    0u      ,  // 64 rubble_neon_tube
-    0u      ,  // 65 rubble_glass
-    0u      ,  // 66 rubble_asphalt
-    0u      ,  // 67 rubble_door_steel
-    0u      ,  // 68 rubble_door_hermetic
-    0u      ,  // 69 rubble_tnt
-    0u      ,  // 70 rubble_wood
-    0u      ,  // 71 rubble_fabric
-    0u      ,  // 72 rubble_ceramic
-    0u      ,  // 73 rubble_plastic
-    0u      ,  // 74 rubble_tin
-    0u      ,  // 75 rubble_flesh
-    0u      ,  // 76 rubble_rubber
-    0u      ,  // 77 rubble_skin
-    0u      ,  // 78 rubble_brick
-    0u      ,  // 79 rubble_terrazzo
-    0u      ,  // 80 rubble_dirty_concrete
-    0u      ,  // 81 rubble_ceramic_tile
-    0u      ,  // 82 rubble_burlap
-    0u      ,  // 83 rubble_painted_concrete
-    0u      ,  // 84 rubble_painted_wood
-    0u      ,  // 85 rubble_rubber_floor
-    0u      ,  // 86 rubble_asbestos_slate
-    0u      ,  // 87 rubble_white_ceramic_tile
-    0u      ,  // 88 rubble_wallpaper
-    1536005u,  // 89 samosbor_fog
-    6144003u,  // 90 embers
+    1536005u,  // 51 samosbor_fog
+    6144003u,  // 52 embers
+    0u      ,  // 53 rubble_concrete
+    0u      ,  // 54 rubble_soil
+    0u      ,  // 55 rubble_slab_tan
+    0u      ,  // 56 rubble_door
+    0u      ,  // 57 rubble_hub_pad
+    0u      ,  // 58 rubble_plaster
+    0u      ,  // 59 rubble_parquet
+    0u      ,  // 60 rubble_shop_shutter
+    0u      ,  // 61 rubble_lino
+    0u      ,  // 62 rubble_factory_wall
+    0u      ,  // 63 rubble_tread
+    0u      ,  // 64 rubble_rust
+    0u      ,  // 65 rubble_pipe_metal
+    0u      ,  // 66 rubble_neon_tube
+    0u      ,  // 67 rubble_glass
+    0u      ,  // 68 rubble_asphalt
+    0u      ,  // 69 rubble_door_steel
+    0u      ,  // 70 rubble_door_hermetic
+    0u      ,  // 71 rubble_tnt
+    0u      ,  // 72 rubble_wood
+    0u      ,  // 73 rubble_fabric
+    0u      ,  // 74 rubble_ceramic
+    0u      ,  // 75 rubble_plastic
+    0u      ,  // 76 rubble_tin
+    0u      ,  // 77 rubble_flesh
+    0u      ,  // 78 rubble_rubber
+    0u      ,  // 79 rubble_skin
+    0u      ,  // 80 rubble_brick
+    0u      ,  // 81 rubble_terrazzo
+    0u      ,  // 82 rubble_dirty_concrete
+    0u      ,  // 83 rubble_ceramic_tile
+    0u      ,  // 84 rubble_burlap
+    0u      ,  // 85 rubble_painted_concrete
+    0u      ,  // 86 rubble_painted_wood
+    0u      ,  // 87 rubble_rubber_floor
+    0u      ,  // 88 rubble_asbestos_slate
+    0u      ,  // 89 rubble_white_ceramic_tile
+    0u      ,  // 90 rubble_wallpaper
     6144003u   // 91 rubble_embers
 );
 
@@ -2912,45 +2782,45 @@ const float kMatDensity[92] = float[92](
     1900.000,  // 48 asbestos_slate
     2200.000,  // 49 white_ceramic_tile
     850.000 ,  // 50 wallpaper
-    1800.000,  // 51 rubble_concrete
-    1200.000,  // 52 rubble_soil
-    1650.000,  // 53 rubble_slab_tan
-    5850.000,  // 54 rubble_door
-    1800.000,  // 55 rubble_hub_pad
-    600.000 ,  // 56 rubble_plaster
-    525.000 ,  // 57 rubble_parquet
-    5850.000,  // 58 rubble_shop_shutter
-    900.000 ,  // 59 rubble_lino
-    5850.000,  // 60 rubble_factory_wall
-    5850.000,  // 61 rubble_tread
-    3900.000,  // 62 rubble_rust
-    5850.000,  // 63 rubble_pipe_metal
-    1050.000,  // 64 rubble_neon_tube
-    1875.000,  // 65 rubble_glass
-    1725.000,  // 66 rubble_asphalt
-    2175.000,  // 67 rubble_door_steel
-    5850.000,  // 68 rubble_door_hermetic
-    1200.000,  // 69 rubble_tnt
-    412.500 ,  // 70 rubble_wood
-    225.000 ,  // 71 rubble_fabric
-    1762.500,  // 72 rubble_ceramic
-    862.500 ,  // 73 rubble_plastic
-    5887.500,  // 74 rubble_tin
-    787.500 ,  // 75 rubble_flesh
-    937.500 ,  // 76 rubble_rubber
-    787.500 ,  // 77 rubble_skin
-    1350.000,  // 78 rubble_brick
-    1762.500,  // 79 rubble_terrazzo
-    1725.000,  // 80 rubble_dirty_concrete
-    1650.000,  // 81 rubble_ceramic_tile
-    337.500 ,  // 82 rubble_burlap
-    1800.000,  // 83 rubble_painted_concrete
-    450.000 ,  // 84 rubble_painted_wood
-    900.000 ,  // 85 rubble_rubber_floor
-    1425.000,  // 86 rubble_asbestos_slate
-    1650.000,  // 87 rubble_white_ceramic_tile
-    637.500 ,  // 88 rubble_wallpaper
-    1.600   ,  // 89 samosbor_fog
-    400.000 ,  // 90 embers
+    1.600   ,  // 51 samosbor_fog
+    400.000 ,  // 52 embers
+    1800.000,  // 53 rubble_concrete
+    1200.000,  // 54 rubble_soil
+    1650.000,  // 55 rubble_slab_tan
+    5850.000,  // 56 rubble_door
+    1800.000,  // 57 rubble_hub_pad
+    600.000 ,  // 58 rubble_plaster
+    525.000 ,  // 59 rubble_parquet
+    5850.000,  // 60 rubble_shop_shutter
+    900.000 ,  // 61 rubble_lino
+    5850.000,  // 62 rubble_factory_wall
+    5850.000,  // 63 rubble_tread
+    3900.000,  // 64 rubble_rust
+    5850.000,  // 65 rubble_pipe_metal
+    1050.000,  // 66 rubble_neon_tube
+    1875.000,  // 67 rubble_glass
+    1725.000,  // 68 rubble_asphalt
+    2175.000,  // 69 rubble_door_steel
+    5850.000,  // 70 rubble_door_hermetic
+    1200.000,  // 71 rubble_tnt
+    412.500 ,  // 72 rubble_wood
+    225.000 ,  // 73 rubble_fabric
+    1762.500,  // 74 rubble_ceramic
+    862.500 ,  // 75 rubble_plastic
+    5887.500,  // 76 rubble_tin
+    787.500 ,  // 77 rubble_flesh
+    937.500 ,  // 78 rubble_rubber
+    787.500 ,  // 79 rubble_skin
+    1350.000,  // 80 rubble_brick
+    1762.500,  // 81 rubble_terrazzo
+    1725.000,  // 82 rubble_dirty_concrete
+    1650.000,  // 83 rubble_ceramic_tile
+    337.500 ,  // 84 rubble_burlap
+    1800.000,  // 85 rubble_painted_concrete
+    450.000 ,  // 86 rubble_painted_wood
+    900.000 ,  // 87 rubble_rubber_floor
+    1425.000,  // 88 rubble_asbestos_slate
+    1650.000,  // 89 rubble_white_ceramic_tile
+    637.500 ,  // 90 rubble_wallpaper
     300.000    // 91 rubble_embers
 );

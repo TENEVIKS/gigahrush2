@@ -16,6 +16,8 @@ import csv
 import os
 import re
 
+import mat_rows
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(REPO, "data", "conditions.csv")
 ATOM_H = os.path.join(REPO, "src", "game", "condition_atom.h")
@@ -28,7 +30,6 @@ OBJECT_REF_H = os.path.join(REPO, "src", "game", "object_ref.h")
 ANOMALIES_CSV = os.path.join(REPO, "data", "anomalies.csv")
 ANOMALY_MODES = ("called", "permanent")
 ANOMALY_MODE_BASE = 32
-MATERIALS_CSV = os.path.join(REPO, "data", "materials.csv")
 PERSONAS_CSV = os.path.join(REPO, "data", "personas.csv")
 
 EXPECTED_COLS = ["id", "atoms", "note"]
@@ -128,9 +129,7 @@ def load():
                         % ANOMALY_MODE_BASE)
     for k, mode in enumerate(ANOMALY_MODES):
         phases[mode] = ANOMALY_MODE_BASE + k
-    with open(MATERIALS_CSV, encoding="utf-8", newline="") as fh:
-        materials = {(r["name"] or "").strip(): int((r["id"] or "").strip())
-                     for r in csv.DictReader(fh)}
+    materials = {r["name"].strip(): int(r["id"]) for r in mat_rows.load()}
     with open(PERSONAS_CSV, encoding="utf-8", newline="") as fh:
         personas = {(r["id"] or "").strip(): i for i, r in enumerate(csv.DictReader(fh))}
     if not room_tags or not phases or not factions:

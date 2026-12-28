@@ -365,8 +365,10 @@ inline constexpr SoundRow kMaterialStep[kMaterialStepCount] = {
     SoundRow::StepConcrete,  // asbestos_slate
     SoundRow::StepCeramic,  // white_ceramic_tile
     SoundRow::StepConcrete,  // wallpaper
+    SoundRow::Count,  // samosbor_fog
+    SoundRow::StepWood,  // embers
     SoundRow::StepRubble,  // rubble_concrete
-    SoundRow::StepSoil,  // rubble_soil
+    SoundRow::StepRubble,  // rubble_soil
     SoundRow::StepRubble,  // rubble_slab_tan
     SoundRow::StepRubble,  // rubble_door
     SoundRow::StepRubble,  // rubble_hub_pad
@@ -379,7 +381,7 @@ inline constexpr SoundRow kMaterialStep[kMaterialStepCount] = {
     SoundRow::StepRubble,  // rubble_rust
     SoundRow::StepRubble,  // rubble_pipe_metal
     SoundRow::StepRubble,  // rubble_neon_tube
-    SoundRow::StepGlass,  // rubble_glass
+    SoundRow::StepRubble,  // rubble_glass
     SoundRow::StepRubble,  // rubble_asphalt
     SoundRow::StepRubble,  // rubble_door_steel
     SoundRow::StepRubble,  // rubble_door_hermetic
@@ -403,8 +405,6 @@ inline constexpr SoundRow kMaterialStep[kMaterialStepCount] = {
     SoundRow::StepRubble,  // rubble_asbestos_slate
     SoundRow::StepRubble,  // rubble_white_ceramic_tile
     SoundRow::StepRubble,  // rubble_wallpaper
-    SoundRow::Count,  // samosbor_fog
-    SoundRow::StepWood,  // embers
     SoundRow::StepRubble,  // rubble_embers
 };
 
@@ -460,6 +460,8 @@ inline constexpr SoundRow kMaterialImpact[kMaterialStepCount] = {
     SoundRow::ImpactConcrete,  // asbestos_slate
     SoundRow::ImpactGlass,  // white_ceramic_tile
     SoundRow::ImpactConcrete,  // wallpaper
+    SoundRow::Count,  // samosbor_fog
+    SoundRow::ImpactWood,  // embers
     SoundRow::ImpactConcrete,  // rubble_concrete
     SoundRow::BodyFall,  // rubble_soil
     SoundRow::ImpactConcrete,  // rubble_slab_tan
@@ -498,8 +500,6 @@ inline constexpr SoundRow kMaterialImpact[kMaterialStepCount] = {
     SoundRow::ImpactConcrete,  // rubble_asbestos_slate
     SoundRow::ImpactGlass,  // rubble_white_ceramic_tile
     SoundRow::ImpactConcrete,  // rubble_wallpaper
-    SoundRow::Count,  // samosbor_fog
-    SoundRow::ImpactWood,  // embers
     SoundRow::ImpactWood,  // rubble_embers
 };
 
@@ -555,6 +555,8 @@ inline constexpr SoundRow kMaterialBlast[kMaterialStepCount] = {
     SoundRow::Count,  // asbestos_slate
     SoundRow::Count,  // white_ceramic_tile
     SoundRow::Count,  // wallpaper
+    SoundRow::Count,  // samosbor_fog
+    SoundRow::Count,  // embers
     SoundRow::Count,  // rubble_concrete
     SoundRow::Count,  // rubble_soil
     SoundRow::Count,  // rubble_slab_tan
@@ -593,8 +595,6 @@ inline constexpr SoundRow kMaterialBlast[kMaterialStepCount] = {
     SoundRow::Count,  // rubble_asbestos_slate
     SoundRow::Count,  // rubble_white_ceramic_tile
     SoundRow::Count,  // rubble_wallpaper
-    SoundRow::Count,  // samosbor_fog
-    SoundRow::Count,  // embers
     SoundRow::Count,  // rubble_embers
 };
 
