@@ -61,6 +61,14 @@ constexpr int kPlaceTries = 3;
 // 3 с при 125 Гц: столько мозг помнит клетку врага, которого перестал видеть
 constexpr std::uint32_t kFoeMemoryTicks = static_cast<std::uint32_t>(kSimHz) * 3u;
 
+// Номера замыслов хода: ядро сверяет их только на «тот же — другой» и помнит, какой где упёрся
+constexpr std::uint8_t kGoWalk = 1;
+constexpr std::uint8_t kGoChase = 2;
+constexpr std::uint8_t kGoErrand = 3;
+constexpr std::uint8_t kGoPatrol = 4;
+constexpr std::uint8_t kGoFight = 5;
+constexpr std::uint8_t kGoFlee = 6;
+
 struct Target {
     bool seen = false;
     vec3 bearing{0.0f, 0.0f, 0.0f};
@@ -345,7 +353,7 @@ void sense(BrainCtx& c, BrainSelf& s) {
                                                         cell_of_metres(foeAt.y),
                                                         cell_of_metres(foeAt.z)));
         s.words.w[kResidentWordFoeTick] = s.tick;
-        brain_go(c, s, SteerRank::Chase, go_toward(t.bearing, t.bearing, speed));
+        brain_go(c, s, kGoChase, go_toward(t.bearing, t.bearing, speed));
         return;
     }
     if (!sen.blind && sen.hitAge <= static_cast<std::uint32_t>(kPerceivePeriod))
@@ -370,7 +378,7 @@ void flee(BrainCtx& c, BrainSelf& s) {
     }
     if (!threatKnown) return;
 
-    brain_go(c, s, SteerRank::Flee, go_away(threat, s.body.run, identity_seed(s.id)));
+    brain_go(c, s, kGoFlee, go_away(threat, s.body.run, identity_seed(s.id)));
 }
 
 void rethink(BrainCtx& c, BrainSelf& s) {
@@ -580,23 +588,23 @@ bool should_backpedal(const BrainWords& words, std::uint32_t nowTick,
 }
 
 void fight_claim(BrainCtx& c, BrainSelf& s, const BrainGo& move, std::uint8_t trigger) {
-    if (!brain_go(c, s, SteerRank::Fight, move)) return;
+    if (!brain_go(c, s, kGoFight, move)) return;
     if (trigger != 0u) brain_hands(c, s, trigger);
 }
 
 void fight_maneuver(BrainCtx& c, BrainSelf& s, const vec3& dir, std::uint32_t mode) {
-    if (brain_go(c, s, SteerRank::Fight, go_along(dir, s.body.speed))) {
+    if (brain_go(c, s, kGoFight, go_along(dir, s.body.speed))) {
         s.words.w[kResidentWordManeuver] = mode;
         s.words.w[kResidentWordManeuverUntil] = s.tick + kManeuverCommitTicks;
     } else {
-        brain_go(c, s, SteerRank::Fight, go_hold());
+        brain_go(c, s, kGoFight, go_hold());
     }
 }
 
 void fight_approach(BrainCtx& c, BrainSelf& s, const vec3& toFoe) {
-    if (brain_go(c, s, SteerRank::Fight, go_toward(toFoe, toFoe, s.body.run))) return;
-    if (going_quit(brain_going(c, s), SteerRank::Fight, s.body.zone)) return;
-    brain_go(c, s, SteerRank::Fight, go_hold());
+    if (brain_go(c, s, kGoFight, go_toward(toFoe, toFoe, s.body.run))) return;
+    if (going_quit(brain_going(c, s), kGoFight, s.body.zone)) return;
+    brain_go(c, s, kGoFight, go_hold());
 }
 
 void fight_tactic(BrainCtx& c, BrainSelf& s, const FightSense& f) {
@@ -778,7 +786,7 @@ void patrol(BrainCtx& c, BrainSelf& s) {
         legWord = leg_word(plan);
         return;
     }
-    brain_go(c, s, SteerRank::Patrol,
+    brain_go(c, s, kGoPatrol,
              fail == SteerFail::NoBearing ? go_hold() : go_zone(plan.zone, speed));
 }
 
@@ -860,7 +868,7 @@ void errand(BrainCtx& c, BrainSelf& s, bool hurt) {
     const VerbId mine = task < kTaskCount ? kTasks[task].need : kVerbNone;
     const double now = s.now;
 
-    const auto hold_still = [&] { brain_go(c, s, SteerRank::Errand, go_hold()); };
+    const auto hold_still = [&] { brain_go(c, s, kGoErrand, go_hold()); };
     const auto set_next_pick = [&words](float at) {
         word_f32_set(words, kResidentWordNextPick, at);
     };
@@ -946,7 +954,7 @@ void errand(BrainCtx& c, BrainSelf& s, bool hurt) {
             return;
         }
         if (fail == SteerFail::NoBearing) return;
-        brain_go(c, s, SteerRank::Errand, go_zone(zone, s.body.speed));
+        brain_go(c, s, kGoErrand, go_zone(zone, s.body.speed));
         return;
     }
 
@@ -956,7 +964,7 @@ void errand(BrainCtx& c, BrainSelf& s, bool hurt) {
         return;
     }
     if (near.dist > s.body.reach) {
-        if (!brain_go(c, s, SteerRank::Errand, go_toward(near.to, near.to, s.body.speed)))
+        if (!brain_go(c, s, kGoErrand, go_toward(near.to, near.to, s.body.speed)))
             drop_place();
         return;
     }
@@ -981,7 +989,7 @@ void errand(BrainCtx& c, BrainSelf& s, bool hurt) {
 void wander_walk(BrainCtx& c, BrainSelf& s, const BrainGoing& going, WordLeg& wt) {
     if (wt.cooldown > 0) --wt.cooldown;
 
-    const auto stop = [&] { brain_go(c, s, SteerRank::Walk, go_hold()); };
+    const auto stop = [&] { brain_go(c, s, kGoWalk, go_hold()); };
 
     const RoomId myZone = s.body.zone;
     if (myZone == kNoRoom) {
@@ -1012,7 +1020,7 @@ void wander_walk(BrainCtx& c, BrainSelf& s, const BrainGoing& going, WordLeg& wt
         stop();
         return;
     }
-    brain_go(c, s, SteerRank::Walk, go_zone(wt.zone, s.body.speed));
+    brain_go(c, s, kGoWalk, go_zone(wt.zone, s.body.speed));
 }
 
 void wander(BrainCtx& c, BrainSelf& s) {

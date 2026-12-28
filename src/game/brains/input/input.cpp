@@ -14,6 +14,9 @@ constexpr float kLookReachM = 64.0f;
 // (1e-4)²: короче — дрожь стика в мёртвой зоне, а не замысел
 constexpr float kWishMin2 = 1e-8f;
 
+// Замысел у ввода один; номер общий с фразой «идти», которую говорит консоль этому же телу
+constexpr std::uint8_t kGoWish = 0;
+
 struct FillPick {
     std::uint8_t cell = kBagNone;
     std::uint32_t charge = 0;
@@ -76,10 +79,10 @@ void input_think(BrainCtx& c, BrainSelf& s) {
     }
 
     if (!(dot(cmd.wish, cmd.wish) > kWishMin2)) {
-        brain_go(c, s, SteerRank::Walk, go_hold());
+        brain_go(c, s, kGoWish, go_hold());
         return;
     }
-    brain_go(c, s, SteerRank::Walk,
+    brain_go(c, s, kGoWish,
              go_thrust(cmd.wish, has_button(cmd.buttons, Button::Run) ? s.body.run : s.body.speed));
 }
 

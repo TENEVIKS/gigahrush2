@@ -128,13 +128,13 @@ SteerStep steer_to_zone(const ZoneNav& zones, const GravityFrame& gf,
 bool steer_pursue(const Registry& reg, Entity e, const ZoneNav* zones,
                   const GravityFrame& gf, const SteerGround& ground,
                   const vec3& pos, const vec3& toTarget, const vec3& bearing,
-                  float speed, SteerRank rank, Target& out) {
+                  float speed, std::uint8_t why, Target& out) {
     const int cx = cell_of_metres(pos.x);
     const int cy = cell_of_metres(pos.y);
     const int cz = cell_of_metres(pos.z);
     const RoomId mine =
         zones != nullptr ? zone_of_body(*zones, cx, cy, cz) : kNoRoom;
-    if (steer_quit(reg, e, rank, mine)) return false;
+    if (steer_quit(reg, e, why, mine)) return false;
     if (mine != kNoRoom) {
         const RoomId theirs = steer_zone_at(*zones, pos + toTarget);
         if (theirs != kNoRoom && theirs != mine) {

@@ -122,7 +122,6 @@ floor_owner_lot              # blame,khrushi,padic
 
 # --- game/guide.h
 SteerFail                    # мозг: beast,resident
-SteerRank                    # мозг: beast,input,resident
 
 # --- game/interact_table.h
 interact_row                 # blame,khrushi,padic

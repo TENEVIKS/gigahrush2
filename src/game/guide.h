@@ -128,40 +128,42 @@ inline Target target_thrust(const vec3& wish, float speed) {
 struct Steer {
     Target target;
     std::uint32_t tick = 0;
-    SteerRank rank = SteerRank::None;
+    // номер замысла говорящего: ядро сверяет его только на «тот же — другой»
+    std::uint8_t why = 0;
 };
 GIGA_ROW(giga::game::Steer);
 GIGA_ROW_BYTES(giga::game::Steer, 28);
+
+// Метка дозора «не меряется»: номером замысла из заявки она быть не может
+inline constexpr std::uint8_t kNoWhy = 0xFF;
 
 struct SteerProgress {
     // где тело было, когда ход засчитан последний раз
     vec3 ref{0.0f, 0.0f, 0.0f};
     // тик засчитанного хода
     std::uint32_t since = 0;
-    // цель-зона; kNoRoom — пеленг (ключ — ранг) или не меряется
+    // цель-зона; kNoRoom — пеленг (ключ — номер замысла) или не меряется
     RoomId zone = kNoRoom;
     // ход не засчитан дольше окна
     bool stalled = false;
-    // ранг пеленга; None при kNoRoom — не меряется
-    SteerRank rank = SteerRank::None;
+    // номер замысла пеленга; kNoWhy при kNoRoom — не меряется
+    std::uint8_t why = kNoWhy;
     // зона, где тело упёрлось (ключ отказа)
     RoomId quitZone = kNoRoom;
-    // маска рангов, чью цель дозор бросил в этой зоне
-    std::uint8_t quitRanks = 0;
+    // маска замыслов, чью цель дозор бросил в этой зоне
+    std::uint8_t quitWhys = 0;
     RoomId exit = kNoRoom;
 };
 GIGA_ROW(giga::game::SteerProgress);
 
-static_assert(kSteerRankCount <= 8, "маска отказов дозора — один байт");
-inline constexpr std::uint8_t steer_rank_bit(SteerRank r) {
-    return static_cast<std::uint8_t>(1u << static_cast<unsigned>(r));
+// Маска отказов — один байт: замысел с номером от восьми в ней не помнится
+inline constexpr std::uint8_t steer_why_bit(std::uint8_t why) {
+    return why < 8u ? static_cast<std::uint8_t>(1u << why) : std::uint8_t{0};
 }
 
-inline bool steer_quit(const Registry& reg, Entity e, SteerRank rank,
-                       RoomId here) {
+inline bool steer_quit(const Registry& reg, Entity e, std::uint8_t why, RoomId here) {
     const SteerProgress* p = reg.try_get<SteerProgress>(e);
-    return p != nullptr && (p->quitRanks & steer_rank_bit(rank)) != 0 &&
-           p->quitZone == here;
+    return p != nullptr && (p->quitWhys & steer_why_bit(why)) != 0 && p->quitZone == here;
 }
 
 // Мера хода — половина клетки: нав разрешает шаг клеткой, и тело, не прошедшее
@@ -173,11 +175,8 @@ inline bool steer_stalled(const Registry& reg, Entity e, RoomId target) {
     return p != nullptr && p->stalled && p->zone == target && target != kNoRoom;
 }
 
-// Заявка действительна ⟺ ранг назван И тик этот. Нераспознанный байт ранга
-// читается как «заявки нет» — довод у энума.
 inline bool steer_claim_live(const Steer& s, std::uint64_t tick) {
-    return s.rank != SteerRank::None && s.rank < SteerRank::Count &&
-           s.tick == static_cast<std::uint32_t>(tick);
+    return s.target.kind != TargetKind::None && s.tick == static_cast<std::uint32_t>(tick);
 }
 
 inline void steer_pool_warm(Registry& reg) { (void)reg.storage<Steer>(); }
@@ -190,14 +189,14 @@ inline bool steer_moves(const Registry& reg, Entity e, std::uint64_t tick) {
 
 // Заявлять только исполнимое: неисполнимая затёрла бы прежнюю заявку тика и остановила тело
 inline void steer_claim(Registry& reg, Entity e, std::uint64_t tick,
-                        SteerRank rank, const Target& target) {
-    reg.emplace_or_replace<Steer>(e, Steer{target, static_cast<std::uint32_t>(tick), rank});
+                        std::uint8_t why, const Target& target) {
+    reg.emplace_or_replace<Steer>(e, Steer{target, static_cast<std::uint32_t>(tick), why});
 }
 
 bool steer_pursue(const Registry& reg, Entity e, const ZoneNav* zones,
                   const GravityFrame& gf, const SteerGround& ground,
                   const vec3& pos, const vec3& toTarget, const vec3& bearing,
-                  float speed, SteerRank rank, Target& out);
+                  float speed, std::uint8_t why, Target& out);
 
 RoomId steer_exit_toward(Registry& reg, Entity e, const ZoneNav& zones,
                          const GravityFrame& gf, const SteerGround& ground,

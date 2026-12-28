@@ -95,17 +95,15 @@ inline BrainGo go_thrust(const vec3& wish, float speed) {
 }
 
 struct BrainGoing {
-    std::uint32_t age = 0;
     RoomId quitZone = kNoRoom;
     RoomId stallZone = kNoRoom;
-    SteerRank rank = SteerRank::None;
-    std::uint8_t quitRanks = 0;
+    std::uint8_t quitWhys = 0;
     bool live = false;
     bool stalled = false;
 };
 
-inline bool going_quit(const BrainGoing& g, SteerRank rank, RoomId here) {
-    return (g.quitRanks & (1u << static_cast<unsigned>(rank))) != 0 && g.quitZone == here;
+inline bool going_quit(const BrainGoing& g, std::uint8_t why, RoomId here) {
+    return why < 8u && (g.quitWhys >> why & 1u) != 0 && g.quitZone == here;
 }
 
 inline bool going_stalled(const BrainGoing& g, RoomId zone) {
@@ -217,7 +215,7 @@ SteerFail brain_zone_reach(const BrainCtx& c, const BrainSelf& s, RoomId target)
 int brain_near(const BrainCtx& c, const BrainSelf& s, InteractId row, float metres,
                BrainNear* out, int cap);
 
-bool brain_go(BrainCtx& c, BrainSelf& s, SteerRank rank, const BrainGo& go);
+bool brain_go(BrainCtx& c, BrainSelf& s, std::uint8_t why, const BrainGo& go);
 
 void brain_aim(BrainCtx& c, BrainSelf& s, const vec3& point, bool ready = true);
 

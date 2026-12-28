@@ -180,7 +180,7 @@ zone_type_table     T    11     этаж    # кодоген gen_zone_type_table
 sound_table         T    4      этаж    # кодоген gen_sound_table: строки sounds.csv — род, громкость, жизнь шума, тембр
 sound_cue_table     T    4      этаж    # кодоген gen_sound_cue_table: строки sound_cues.csv — звук, действие, предмет, момент
 verb_table          T    23     этаж
-steer_rank          T    6      этаж    # словарь хода: ранг заявки и отказ шага
+steer_rank          T    6      этаж    # словарь хода: отказ шага
 weapon_table        T    8      этаж
 
 # --- B ШИНА ----------------------------------------------------------------------

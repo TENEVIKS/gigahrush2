@@ -33,6 +33,10 @@ constexpr float kGazeReachM = 64.0f;
 // Нога без области путей меряется часами: круг взгляда стоя и три таких срока хода — 1024 тика ≈ 8 с
 constexpr std::uint32_t kBlindLegTicks = 4u * kLookAroundTicks;
 
+// Номера замыслов хода: ядро сверяет их только на «тот же — другой» и помнит, какой где упёрся
+constexpr std::uint8_t kGoWalk = 1;
+constexpr std::uint8_t kGoChase = 2;
+
 struct Target {
     bool seen = false;
     vec3 bearing{0.0f, 0.0f, 0.0f};
@@ -76,7 +80,7 @@ void sense(BrainCtx& c, BrainSelf& s) {
         word_f32_set(s.words, kBeastWordFoeY, at.y);
         word_f32_set(s.words, kBeastWordFoeZ, at.z);
         if (s.body.rooted) return;
-        brain_go(c, s, SteerRank::Chase, go_toward(t.bearing, t.bearing, speed));
+        brain_go(c, s, kGoChase, go_toward(t.bearing, t.bearing, speed));
         return;
     }
     if (sen.hitAge <= static_cast<std::uint32_t>(kPerceivePeriod) && !sen.blind)
@@ -107,13 +111,13 @@ void walk(BrainCtx& c, BrainSelf& s, WordLeg& wt) {
     const vec3 pos = s.body.pos;
     const float speed = s.body.speed;
 
-    const auto stop = [&] { brain_go(c, s, SteerRank::Walk, go_hold()); };
+    const auto stop = [&] { brain_go(c, s, kGoWalk, go_hold()); };
 
     if (vec3 aimed{0.0f, 0.0f, 0.0f};
         s.words.w[kBeastWordFight] != 0u &&
         brain_aimed(c, s, static_cast<std::uint32_t>(kPerceivePeriod), aimed)) {
         const vec3 toFoe = wrap_delta3(pos, aimed, kWorldExtent);
-        if (brain_go(c, s, SteerRank::Chase, go_toward(toFoe, toFoe, speed))) return;
+        if (brain_go(c, s, kGoChase, go_toward(toFoe, toFoe, speed))) return;
     }
 
     if (const std::uint32_t mem = s.words.w[kBeastWordFoeCell];
@@ -121,7 +125,7 @@ void walk(BrainCtx& c, BrainSelf& s, WordLeg& wt) {
                          static_cast<std::uint32_t>(kWanderLegSeconds * kSimHz)) {
         const vec3 toMem = wrap_delta3(pos, word_cell_centre(mem), kWorldExtent);
         if (cell_word(pos) != mem &&
-            brain_go(c, s, SteerRank::Chase, go_toward(toMem, toMem, speed)))
+            brain_go(c, s, kGoChase, go_toward(toMem, toMem, speed)))
             return;
         s.words.w[kBeastWordFoeCell] = 0u;
     }
@@ -136,7 +140,7 @@ void walk(BrainCtx& c, BrainSelf& s, WordLeg& wt) {
             return;
         }
         const vec3 dir = ring_dir(s.body.gravity, hash_u32(s.lot ^ (clock / kBlindLegTicks)));
-        if (!brain_go(c, s, SteerRank::Walk, go_along(dir, speed))) stop();
+        if (!brain_go(c, s, kGoWalk, go_along(dir, speed))) stop();
         return;
     }
 
@@ -163,7 +167,7 @@ void walk(BrainCtx& c, BrainSelf& s, WordLeg& wt) {
         stop();
         return;
     }
-    brain_go(c, s, SteerRank::Walk, go_zone(wt.zone, speed));
+    brain_go(c, s, kGoWalk, go_zone(wt.zone, speed));
 }
 
 // Навес: под каким углом снаряд со скоростью mps долетит до точки to при тяжести g; ложь — не добросить

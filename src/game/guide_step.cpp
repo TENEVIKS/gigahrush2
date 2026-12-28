@@ -64,19 +64,19 @@ void guide_step(Registry& reg, const ZoneNav& zones, LayerId layer,
     const auto watch_off = [&reg](Entity e) {
         if (SteerProgress* p = reg.try_get<SteerProgress>(e)) {
             p->zone = kNoRoom;
-            p->rank = SteerRank::None;
+            p->why = kNoWhy;
             p->stalled = false;
         }
     };
     const auto watch = [&](Entity e, const vec3& pos, RoomId zone,
-                           SteerRank rank, float speed) {
+                           std::uint8_t why, float speed) {
         SteerProgress& p = reg.get_or_emplace<SteerProgress>(e);
-        if (p.zone != zone || (zone == kNoRoom && p.rank != rank)) {
+        if (p.zone != zone || (zone == kNoRoom && p.why != why)) {
             p.ref = pos;
             p.since = now;
             p.zone = zone;
             p.stalled = false;
-            p.rank = rank;
+            p.why = why;
             return;
         }
         if (wrap_dist2(p.ref, pos, kWorldExtent) >=
@@ -98,12 +98,12 @@ void guide_step(Registry& reg, const ZoneNav& zones, LayerId layer,
         p.stalled = static_cast<float>(now - p.since) > windowTicks;
         if (!p.stalled) return;
         const RoomId here = steer_zone_at(zones, pos);
-        if (p.quitRanks == 0 || p.quitZone != here) {
+        if (p.quitWhys == 0 || p.quitZone != here) {
             p.quitZone = here;
-            p.quitRanks = 0;
+            p.quitWhys = 0;
             p.exit = kNoRoom;
         }
-        p.quitRanks |= steer_rank_bit(rank);
+        p.quitWhys |= steer_why_bit(why);
     };
     for (auto [e, claim, tr] : reg.view<const Claim, const Transform>().each()) {
         if (tr.layer != layer) continue;
@@ -115,10 +115,7 @@ void guide_step(Registry& reg, const ZoneNav& zones, LayerId layer,
         if (tr.layer != layer) continue;
         const MobDef* row = kind_row(reg, e);
         const Steer& s = view.get<const Steer>(e);
-        if (s.rank == SteerRank::None || s.rank >= SteerRank::Count ||
-            s.target.kind == TargetKind::None ||
-            s.target.kind >= TargetKind::Count)
-            continue;
+        if (s.target.kind == TargetKind::None || s.target.kind >= TargetKind::Count) continue;
         if (static_cast<std::uint32_t>(tick) - s.tick >= kPerceivePeriod) continue;
         if (row == nullptr) continue;
         Motor& motor = view.get<Motor>(e);
@@ -130,9 +127,9 @@ void guide_step(Registry& reg, const ZoneNav& zones, LayerId layer,
                                                 : base * body_quantity(reg, e, Quantity::Climb, tick));
         }
         if (SteerProgress* p = reg.try_get<SteerProgress>(e);
-            p != nullptr && p->quitRanks != 0 &&
+            p != nullptr && p->quitWhys != 0 &&
             steer_zone_at(zones, tr.pos) != p->quitZone) {
-            p->quitRanks = 0;
+            p->quitWhys = 0;
             p->exit = kNoRoom;
         }
         if (s.target.kind == TargetKind::Hold) {
@@ -163,11 +160,11 @@ void guide_step(Registry& reg, const ZoneNav& zones, LayerId layer,
                 watch_off(e);
                 continue;
             }
-            watch(e, tr.pos, kNoRoom, s.rank, speed);
+            watch(e, tr.pos, kNoRoom, s.why, speed);
             motor.want += unit * speed;
             continue;
         }
-        watch(e, tr.pos, s.target.zone, s.rank, speed);
+        watch(e, tr.pos, s.target.zone, s.why, speed);
         const int cx = cell_of_metres(tr.pos.x);
         const int cy = cell_of_metres(tr.pos.y);
         const int cz = cell_of_metres(tr.pos.z);

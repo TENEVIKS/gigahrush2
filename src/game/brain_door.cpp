@@ -222,13 +222,9 @@ VerbId brain_serving(const BrainCtx& c, const BrainSelf& s) {
 BrainGoing brain_going(const BrainCtx& c, const BrainSelf& s) {
     const Registry& reg = c.reg;
     BrainGoing g;
-    if (const Steer* st = reg.try_get<const Steer>(s.e)) {
-        g.rank = st->rank;
-        g.age = s.tick - st->tick;
-        g.live = steer_claim_live(*st, c.tick);
-    }
+    if (const Steer* st = reg.try_get<const Steer>(s.e)) g.live = steer_claim_live(*st, c.tick);
     if (const SteerProgress* p = reg.try_get<const SteerProgress>(s.e)) {
-        g.quitRanks = p->quitRanks;
+        g.quitWhys = p->quitWhys;
         g.quitZone = p->quitZone;
         g.stalled = p->stalled;
         g.stallZone = p->zone;
@@ -302,28 +298,28 @@ BrainLane brain_lane(const BrainCtx& c, const BrainSelf& s, const vec3& toPoint)
     return lane;
 }
 
-bool brain_go(BrainCtx& c, BrainSelf& s, SteerRank rank, const BrainGo& go) {
+bool brain_go(BrainCtx& c, BrainSelf& s, std::uint8_t why, const BrainGo& go) {
     Registry& reg = c.reg;
     switch (go.kind) {
         case GoKind::Hold:
-            steer_claim(reg, s.e, c.tick, rank, target_hold());
+            steer_claim(reg, s.e, c.tick, why, target_hold());
             return true;
         case GoKind::Zone:
-            steer_claim(reg, s.e, c.tick, rank, target_zone(go.zone, go.speed));
+            steer_claim(reg, s.e, c.tick, why, target_zone(go.zone, go.speed));
             return true;
         case GoKind::Toward: {
             Target t = target_hold();
             if (!steer_pursue(reg, s.e, &c.zones, c.gf, c.ground, s.body.pos, go.toTarget,
-                              go.bearing, go.speed, rank, t))
+                              go.bearing, go.speed, why, t))
                 return false;
-            steer_claim(reg, s.e, c.tick, rank, t);
+            steer_claim(reg, s.e, c.tick, why, t);
             return true;
         }
         case GoKind::Along: {
             const vec3 flat = steer_tangent(c.gf, go.bearing.x, go.bearing.y, go.bearing.z);
             const float len = length(flat);
             if (!(len > 1e-4f)) return false;
-            steer_claim(reg, s.e, c.tick, rank, target_dir(flat * (1.0f / len), go.speed));
+            steer_claim(reg, s.e, c.tick, why, target_dir(flat * (1.0f / len), go.speed));
             return true;
         }
         case GoKind::Away: {
@@ -333,18 +329,18 @@ bool brain_go(BrainCtx& c, BrainSelf& s, SteerRank rank, const BrainGo& go) {
             const vec3 dir = d2 > 1e-8f ? flat * (1.0f / std::sqrt(d2))
                                         : look_birth_dir(c.gf, go.lot);
             RoomId exit = kNoRoom;
-            if (steer_quit(reg, s.e, rank, s.body.zone)) {
+            if (steer_quit(reg, s.e, why, s.body.zone)) {
                 exit = steer_exit_toward(reg, s.e, c.zones, c.gf, c.ground, s.body.pos,
                                          s.body.zone, dir);
                 if (exit == kNoRoom) return false;
             }
-            steer_claim(reg, s.e, c.tick, rank,
+            steer_claim(reg, s.e, c.tick, why,
                         exit != kNoRoom ? target_zone(exit, go.speed)
                                         : target_dir(dir, go.speed));
             return true;
         }
         case GoKind::Thrust:
-            steer_claim(reg, s.e, c.tick, rank, target_thrust(go.bearing, go.speed));
+            steer_claim(reg, s.e, c.tick, why, target_thrust(go.bearing, go.speed));
             return true;
     }
     return false;

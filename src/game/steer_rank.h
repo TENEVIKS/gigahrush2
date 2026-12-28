@@ -1,6 +1,5 @@
 #pragma once
 
-#include <cstddef>
 #include <cstdint>
 
 namespace giga::game {
@@ -16,19 +15,5 @@ enum class SteerFail : std::uint8_t {
     // шаг есть, но за ним обрыв, падение с которого ранит
     Edge,
 };
-
-// Ноль — «заявки нет»: занулённый или битый байт не станет бегством
-enum class SteerRank : std::uint8_t {
-    None = 0,
-    Walk,
-    // погоня моба за жертвой (зрение)
-    Chase,
-    Errand,
-    Patrol,
-    Fight,
-    Flee,
-    Count
-};
-constexpr std::size_t kSteerRankCount = static_cast<std::size_t>(SteerRank::Count);
 
 }

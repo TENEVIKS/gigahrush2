@@ -420,6 +420,9 @@ void step_objects(Core& c) {
             place_put(f.objects, static_cast<std::size_t>(ia.row), PlaceSpot{e, tr.pos});
 }
 
+// Номер замысла фразы «идти»: общий с модулем ввода — консоль говорит её телу с вводом
+constexpr std::uint8_t kGoPhrase = 0;
+
 DeedRefusal go_run(Core& c, Entity e, const vec3& pos, const Deed& act) {
     ActiveFloor& f = c.floor;
     Registry& reg = f.reg;
@@ -436,7 +439,7 @@ DeedRefusal go_run(Core& c, Entity e, const vec3& pos, const Deed& act) {
         own != nullptr && steer_claim_live(*own, now) && own->target.kind == TargetKind::Thrust)
         return DeedRefusal::Busy;
     if (act.object.kind == ObjectKind::None) {
-        steer_claim(reg, e, now, SteerRank::Walk, target_hold());
+        steer_claim(reg, e, now, kGoPhrase, target_hold());
         return DeedRefusal::None;
     }
     if (act.object.kind == ObjectKind::Zone) {
@@ -445,7 +448,7 @@ DeedRefusal go_run(Core& c, Entity e, const vec3& pos, const Deed& act) {
         if (!zones.built() || zone == kNoRoom || zone > zones.dist.zones || here == kNoRoom)
             return DeedRefusal::Dead;
         if (here == zone) {
-            steer_claim(reg, e, now, SteerRank::Walk, target_hold());
+            steer_claim(reg, e, now, kGoPhrase, target_hold());
             deed_publish(f.bus, act, e, pos, now);
             return DeedRefusal::None;
         }
@@ -455,7 +458,7 @@ DeedRefusal go_run(Core& c, Entity e, const vec3& pos, const Deed& act) {
                           steer_climbs(reg, e), reg.try_get<const Motor>(e))
                 .fail;
         if (fail == SteerFail::NoRoute) return DeedRefusal::Far;
-        steer_claim(reg, e, now, SteerRank::Walk, target_zone(zone, speed));
+        steer_claim(reg, e, now, kGoPhrase, target_zone(zone, speed));
         return DeedRefusal::None;
     }
     if (act.object.kind != ObjectKind::Body && act.object.kind != ObjectKind::Interactor)
@@ -468,13 +471,13 @@ DeedRefusal go_run(Core& c, Entity e, const vec3& pos, const Deed& act) {
         const vec3 flat = steer_tangent(gf, -to.x, -to.y, -to.z);
         const float len = length(flat);
         if (!(len > 1e-4f)) return DeedRefusal::Far;
-        steer_claim(reg, e, now, SteerRank::Walk, target_dir(flat * (1.0f / len), speed));
+        steer_claim(reg, e, now, kGoPhrase, target_dir(flat * (1.0f / len), speed));
         return DeedRefusal::None;
     }
     Target t = target_hold();
-    if (!steer_pursue(reg, e, &zones, gf, ground, pos, to, to, speed, SteerRank::Walk, t))
+    if (!steer_pursue(reg, e, &zones, gf, ground, pos, to, to, speed, kGoPhrase, t))
         return DeedRefusal::Far;
-    steer_claim(reg, e, now, SteerRank::Walk, t);
+    steer_claim(reg, e, now, kGoPhrase, t);
     return DeedRefusal::None;
 }
 
