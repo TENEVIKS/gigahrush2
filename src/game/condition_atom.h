@@ -26,7 +26,6 @@ enum class CondAtomKind : std::uint8_t {
     Relation,
     Debt,
     Deed,
-    // плавающее окно летописи ЭТАЖА (Б27): факт рода arg помнят на этаже контекста
     ChronicleFloor,
     Count
 };
@@ -58,6 +57,9 @@ struct CondAtom {
 static_assert(sizeof(CondAtom) == 20);
 
 inline constexpr std::size_t kCondAtomsMax = 4;
+
+// «В среде»: аргумент от этого числа — вид энергии вещества, ниже — строка вещества
+inline constexpr std::uint16_t kCondMediumKindBase = 0xFF00;
 
 struct CondDef {
     CondAtom atoms[kCondAtomsMax];

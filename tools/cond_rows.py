@@ -21,6 +21,7 @@ import mat_rows
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(REPO, "data", "conditions.csv")
 ATOM_H = os.path.join(REPO, "src", "game", "condition_atom.h")
+CHANNEL_H = os.path.join(REPO, "src", "game", "damage_channel.h")
 RPG_H = os.path.join(REPO, "src", "game", "rpg.h")
 PERKS_CSV = os.path.join(REPO, "data", "perks.csv")
 VERBS_CSV = os.path.join(REPO, "data", "verbs.csv")
@@ -87,7 +88,7 @@ def object_ref(text, tables):
 
 
 class Atom:
-    __slots__ = ("kind", "role", "neg", "obj", "n", "attr", "ref", "body")
+    __slots__ = ("kind", "role", "neg", "obj", "n", "attr", "ref", "body", "say")
 
 
 class Cond:
@@ -130,6 +131,17 @@ def load():
     for k, mode in enumerate(ANOMALY_MODES):
         phases[mode] = ANOMALY_MODE_BASE + k
     materials = {r["name"].strip(): int(r["id"]) for r in mat_rows.load()}
+    m = re.search(r"kCondMediumKindBase\s*=\s*(0x[0-9A-Fa-f]+)", atext)
+    if not m:
+        raise CondError("kCondMediumKindBase not found in %s" % ATOM_H)
+    medium_kind_base = int(m.group(1), 16)
+    energies = [k.upper() for k in enum_members(open(CHANNEL_H, encoding="utf-8").read(),
+                                                "DamageChannel")]
+    if max(materials.values()) >= medium_kind_base or set(materials) & set(energies):
+        raise CondError("materials.csv: an id reaches %d or a row is named as an energy kind"
+                        % medium_kind_base)
+    for k, energy in enumerate(energies):
+        materials[energy] = medium_kind_base + k
     with open(PERSONAS_CSV, encoding="utf-8", newline="") as fh:
         personas = {(r["id"] or "").strip(): i for i, r in enumerate(csv.DictReader(fh))}
     if not zone_types or not phases or not factions:
@@ -181,6 +193,7 @@ def load():
                        ", ".join(sorted(WORLD_ONLY)), ", ".join(sorted(ANY_SUBJECT))))
             a = Atom()
             a.kind, a.role, a.neg, a.obj = kinds[kind][0], roles[role], neg, obj
+            a.say = ""
             a.body = kinds[kind][1]
             try:
                 a.n = int(n)
@@ -245,6 +258,9 @@ def load():
                         raise CondError("%s: %s %r has index %d > 65535 (u16 argument)"
                                         % (cid, kind, obj, names[obj]))
                     a.attr = names[obj]
+                    if kind == "medium":
+                        a.say = ("вид энергии %s" if a.attr >= medium_kind_base
+                                 else "вещество %s") % obj
                 if a.n is None or not (n_lo <= a.n <= n_hi):
                     raise CondError("%s: %s threshold %r outside [%d, %d]"
                                     % (cid, kind, a.n, n_lo, n_hi))
@@ -272,7 +288,7 @@ NAMED = {
     "anomaly": lambda it, pk, vb, fa, rt, ph, mt, pe: (
         ph, 1, 1, "an id in data/anomalies.csv or a mode (called, permanent)"),
     "medium": lambda it, pk, vb, fa, rt, ph, mt, pe: (
-        mt, 1, 3, "a name in data/materials.csv"),
+        mt, 1, 3, "a name in data/materials.csv or an energy kind in capitals (FIRE, BIO)"),
     "light": lambda it, pk, vb, fa, rt, ph, mt, pe: (None, 1, 2**31 - 2, ""),
     "persona": lambda it, pk, vb, fa, rt, ph, mt, pe: (
         pe, 1, 1, "an id in data/personas.csv"),

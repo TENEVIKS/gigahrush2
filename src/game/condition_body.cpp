@@ -15,6 +15,7 @@
 #include "game/npc_ref.h"
 #include "game/rpg.h"
 #include "world/destruct.h"
+#include "world/material_props.h"
 #include "world/gravity.h"
 #include "world/level_stack.h"
 
@@ -34,7 +35,7 @@ bool on_live_layer(const BodyView& v, Entity who) {
 }
 
 std::int32_t medium_points(const World& w, const vec3& pos, const vec3& half, const vec3& eye,
-                           CellType mat) {
+                           std::uint16_t what) {
     const GravityFrame gf = steer_frame_of(&w.gravity());
     const float h = gf.axis == 0 ? half.x : gf.axis == 1 ? half.y : half.z;
     vec3 feet = pos;
@@ -44,8 +45,13 @@ std::int32_t medium_points(const World& w, const vec3& pos, const vec3& half, co
     else feet.z += down;
     const vec3 pts[3] = {feet, pos, eye};
     std::int32_t n = 0;
-    for (const vec3& p : pts)
-        if (atom_at(w, p) == mat) ++n;
+    for (const vec3& p : pts) {
+        const CellType t = atom_at(w, p);
+        if (what >= kCondMediumKindBase
+                ? material_damage_channel(t) == what - kCondMediumKindBase
+                : t == what)
+            ++n;
+    }
     return n;
 }
 
@@ -153,7 +159,7 @@ bool body_answer(const BodyView& v, const CondAtom& a, const CondWho& subject, I
             const AABB* box = v.reg->try_get<const AABB>(who);
             out = medium_points(v.stack->layer(tr->layer), tr->pos,
                                 box != nullptr ? box->half : AABB{}.half,
-                                body_sight(*v.reg, who).pos, static_cast<CellType>(a.arg));
+                                body_sight(*v.reg, who).pos, a.arg);
             return true;
         }
         case CondAtomKind::Light: {

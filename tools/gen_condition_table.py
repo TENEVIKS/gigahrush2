@@ -40,8 +40,10 @@ def main():
                     str(a.n), a.ref)
                  for a in c.atoms]
         atoms += ["CondAtom{}"] * (max_atoms - len(atoms))
-        defs.append("    CondDef{{%s}},  // %s%s"
-                    % (", ".join(atoms), c.id, (": " + c.note) if c.note else ""))
+        said = "; ".join(a.say for a in c.atoms if a.say)
+        defs.append("    CondDef{{%s}},  // %s%s%s"
+                    % (", ".join(atoms), c.id, (": " + c.note) if c.note else "",
+                       (" [" + said + "]") if said else ""))
         ids.append('    "%s",' % c.id)
 
     with open(OUT_PATH, "w", encoding="utf-8", newline="\n") as fh:

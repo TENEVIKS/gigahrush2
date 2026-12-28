@@ -22,7 +22,7 @@ holding_flashlight,worn:self:flashlight:1,в слоте инструмента �
 holding_wrench,worn:self:wrench:1,в руках гаечный ключ слесаря
 holding_crowbar,worn:self:crowbar:1,в руках тяжёлый лом
 in_acid,medium:self:acid:1,хотя бы одна из трёх выборок тела в кислоте
-in_fire,medium:self:fire:1,хотя бы одна из трёх выборок тела в открытом огне
+in_fire,medium:self:FIRE:1,хотя бы одна из трёх выборок тела в веществе с видом энергии «огонь»
 in_methane,medium:self:methane:1,хотя бы одна из трёх выборок тела в облаке метана
 samosbor_aftermath,anomaly:self:called:1,на этаже идёт вызываемая аномалия; фазы отбоя у аномалии нет
 holding_pipe_wrench,worn:self:pipe_wrench:1,в руках тяжёлый трубный ключ слесаря
