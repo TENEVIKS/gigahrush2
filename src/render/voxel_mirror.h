@@ -94,12 +94,12 @@ public:
 
     bool upload_all(World& world);
 
-    bool upload_entry_begin(World& world);
-    bool upload_entry_step(const World& world);
-    bool entry_upload_pending() const { return entryPending_; }
+    bool entry_begin(World& world);
+    bool entry_upload_pending() const { return entryCursor_ < kMacroCells; }
 
+    bool carries(const World& world) const { return held_ == &world; }
     bool holds(const World& world) const {
-        return held_ == &world && !entryPending_;
+        return held_ == &world && !entry_upload_pending();
     }
 
     void mark_dirty(const std::uint32_t* cells, std::size_t n);
@@ -152,18 +152,15 @@ public:
     VkDescriptorSet shadow_set() const { return shadowSet_; }
 
 private:
-    bool upload_via_staging(VulkanBuffer& dst, const void* src,
-                            std::size_t bytes, std::size_t dstOff = 0);
     bool readback_compare(VulkanBuffer& src, const void* expected,
                           std::size_t bytes, const char* label,
-                          std::uint32_t* mismatches);
+                          std::uint32_t* mismatches,
+                          const std::vector<std::uint64_t>* livePages = nullptr);
     bool one_shot_begin();
     bool one_shot_submit();
     bool alloc_pool_();
     void write_shadow_pool_();
     std::uint32_t pool_ceiling_pages_() const;
-    bool ensure_bulk_staging_(std::size_t wantBytes);
-    void release_bulk_staging_();
     void clear_dirty_();
 
     VulkanDevice* dev_ = nullptr;
@@ -177,10 +174,6 @@ private:
     VulkanBuffer occ_;
     VulkanBuffer shield_;
     VulkanBuffer staging_[kMaxFramesInFlight];
-    // Пул ~1 ГиБ — за ≤ 16 сабмитов; кадровый staging_ не годится: его читает flush в полёте
-    static constexpr std::size_t kBulkStagingBytes = 64u * 1024u * 1024u;
-    static constexpr std::size_t kMinBulkStagingBytes = 4u * 1024u * 1024u;
-    VulkanBuffer bulkStaging_;
 
     VkCommandPool oneShotPool_ = VK_NULL_HANDLE;
     VkCommandBuffer oneShotCmd_ = VK_NULL_HANDLE;
@@ -216,7 +209,6 @@ private:
     std::vector<VkBufferCopy> idxCopies_;
     std::vector<VkBufferCopy> poolCopies_;
     std::vector<VkBufferCopy> classCopies_;
-    bool upload_wholesale_(World& world, bool darkIdx);
     std::vector<std::uint32_t> idxScratch_;
     std::vector<std::uint8_t> classScratch_;
     std::uint8_t matFlags_[kMatCount] = {};
@@ -230,11 +222,11 @@ private:
     std::uint32_t poolCap_ = 0;
     std::uint32_t overflowEvents_ = 0;
 
-    bool entryPending_ = false;
     const World* held_ = nullptr;
-    std::size_t entryPoolOff_ = 0;
+    std::uint32_t entryCursor_ = static_cast<std::uint32_t>(kMacroCells);
     std::uint32_t entryFrames_ = 0;
-    double entryStepMs_ = 0.0;
+    double entryMs_ = 0.0;
+    double entryPeakMs_ = 0.0;
 };
 
 }

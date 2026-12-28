@@ -135,7 +135,7 @@ void arrive_upload(AppState& ctx, LiftRideState& lift, LayerId nl,
                    bool chunked = false) {
     const auto tU0 = std::chrono::steady_clock::now();
     if (chunked)
-        ctx.voxelMirror.upload_entry_begin(ctx.core.floor.stack.layer(nl));
+        ctx.voxelMirror.entry_begin(ctx.core.floor.stack.layer(nl));
     else
         ctx.voxelMirror.upload_all(ctx.core.floor.stack.layer(nl));
     if (ctx.mirrorVerify && !chunked) ctx.voxelMirror.verify(ctx.core.floor.stack.layer(nl));
@@ -688,8 +688,6 @@ void step_lift_ride_machine(AppState& ctx, LiftRideState& lift) {
     }
     l.shellHold = ctx.mediumPass.wakes_pending() ||
                   ctx.voxelMirror.entry_upload_pending();
-    if (ctx.voxelMirror.entry_upload_pending())
-        ctx.voxelMirror.upload_entry_step(ctx.core.floor.stack.layer(ctx.core.floor.layer));
     if (lift.rideAutosaveArmed && ctx.core.streamer.fold_ready()) {
         lift.rideAutosaveArmed = false;
         bool ok = false;

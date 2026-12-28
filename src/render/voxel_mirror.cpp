@@ -6,7 +6,6 @@
 #include <cinttypes>
 #include <cstdio>
 #include <cstring>
-#include <thread>
 #include <vector>
 
 #include "render/mem_tally.h"
@@ -126,26 +125,25 @@ std::uint8_t classify(const SubMask& m, CellType type, const CellType* page,
         ((acc & kMatLight) != 0u ? VoxelMirror::kClassLightPass : 0u));
 }
 
-void build_occ_from_classes(const std::vector<std::uint8_t>& classes,
-                            std::vector<std::uint32_t>& out) {
+void occ_mark(std::vector<std::uint32_t>& out, std::size_t ci) {
     static_assert(kMacroDim == 128 && VoxelMirror::kBrickDim == 8 &&
                       VoxelMirror::kBrickGridDim == 16,
                   "bit-shift indexing assumes 128^3 macro grid and 8^3 bricks");
+    const std::size_t cx = ci & 127u;
+    const std::size_t cy = (ci >> 7u) & 127u;
+    const std::size_t cz = ci >> 14u;
+    const std::size_t brickIdx = (cx >> 3u) | ((cy >> 3u) << 4u) | ((cz >> 3u) << 8u);
+    const std::size_t localIdx = (cx & 7u) | ((cy & 7u) << 3u) | ((cz & 7u) << 6u);
+    out[(brickIdx << 4u) + (localIdx >> 5u)] |= std::uint32_t{1} << (localIdx & 31u);
+    out[VoxelMirror::kOccSummaryWordOffset + (brickIdx >> 5u)] |=
+        std::uint32_t{1} << (brickIdx & 31u);
+}
+
+void build_occ_from_classes(const std::vector<std::uint8_t>& classes,
+                            std::vector<std::uint32_t>& out) {
     out.assign(VoxelMirror::kOccTotalBytes / sizeof(std::uint32_t), 0u);
-    for (std::size_t ci = 0; ci < kMacroCells; ++ci) {
-        if ((classes[ci] & VoxelMirror::kClassBaseMask) == 0u) continue;
-        const std::size_t cx = ci & 127u;
-        const std::size_t cy = (ci >> 7u) & 127u;
-        const std::size_t cz = ci >> 14u;
-        const std::size_t brickIdx =
-            (cx >> 3u) | ((cy >> 3u) << 4u) | ((cz >> 3u) << 8u);
-        const std::size_t localIdx =
-            (cx & 7u) | ((cy & 7u) << 3u) | ((cz & 7u) << 6u);
-        out[(brickIdx << 4u) + (localIdx >> 5u)] |=
-            std::uint32_t{1} << (localIdx & 31u);
-        out[VoxelMirror::kOccSummaryWordOffset + (brickIdx >> 5u)] |=
-            std::uint32_t{1} << (brickIdx & 31u);
-    }
+    for (std::size_t ci = 0; ci < kMacroCells; ++ci)
+        if ((classes[ci] & VoxelMirror::kClassBaseMask) != 0u) occ_mark(out, ci);
 }
 
 }
@@ -387,7 +385,6 @@ void VoxelMirror::destroy() {
     oneShotCmd_ = VK_NULL_HANDLE;
     for (int i = 0; i < kMaxFramesInFlight; ++i)
         destroy_tallied_buffer(*dev_, staging_[i], "voxel-mirror staging");
-    destroy_tallied_buffer(*dev_, bulkStaging_, "voxel-mirror bulk-staging");
     destroy_tallied_buffer(*dev_, shield_, "voxel-mirror shield");
     destroy_tallied_buffer(*dev_, occ_, "voxel-mirror occ");
     destroy_tallied_buffer(*dev_, classes_, "voxel-mirror class");
@@ -409,10 +406,7 @@ void VoxelMirror::destroy() {
     poolPages_ = 0;
     poolCap_ = 0;
     overflowEvents_ = 0;
-    entryPending_ = false;
-    entryPoolOff_ = 0;
-    entryFrames_ = 0;
-    entryStepMs_ = 0.0;
+    entryCursor_ = static_cast<std::uint32_t>(kMacroCells);
     held_ = nullptr;
     ready_ = false;
     dev_ = nullptr;
@@ -476,32 +470,6 @@ void VoxelMirror::write_shadow_pool_() {
     vkUpdateDescriptorSets(dev_->device, 1, &w, 0, nullptr);
 }
 
-bool VoxelMirror::ensure_bulk_staging_(std::size_t wantBytes) {
-    if (!dev_) return false;
-    if (bulkStaging_.buffer != VK_NULL_HANDLE && bulkStaging_.mapped != nullptr)
-        return true;
-    std::size_t target =
-        wantBytes > kBulkStagingBytes ? kBulkStagingBytes : wantBytes;
-    if (target < 4096u) target = 4096u;
-    const std::size_t minTarget =
-        target < kMinBulkStagingBytes ? target : kMinBulkStagingBytes;
-    while (true) {
-        if (bulkStaging_.create_host_visible(*dev_, target,
-                                             VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
-                                             "voxel-mirror bulk-staging"))
-            return true;
-        bulkStaging_.destroy(*dev_);
-        if (target <= minTarget) return false;
-        target >>= 1u;
-        if (target < minTarget) target = minTarget;
-    }
-}
-
-void VoxelMirror::release_bulk_staging_() {
-    if (!dev_ || bulkStaging_.buffer == VK_NULL_HANDLE) return;
-    destroy_tallied_buffer(*dev_, bulkStaging_, "voxel-mirror bulk-staging");
-}
-
 bool VoxelMirror::alloc_pool_() {
     const std::uint32_t ceil = pool_ceiling_pages_();
     if (ceil == 0u) {
@@ -539,266 +507,52 @@ bool VoxelMirror::alloc_pool_() {
     return true;
 }
 
-bool VoxelMirror::upload_via_staging(VulkanBuffer& dst, const void* src,
-                                     std::size_t bytes, std::size_t dstOff) {
-    if (bytes == 0) return true;
-    if (dst.buffer == VK_NULL_HANDLE || src == nullptr) return false;
-    if (!ensure_bulk_staging_(bytes)) return false;
-    const std::size_t chunkCap = static_cast<std::size_t>(bulkStaging_.size);
-    // Один буфер на все куски без гонки: one_shot_submit ждёт фенс до memcpy следующего куска
-    const std::uint8_t* p = static_cast<const std::uint8_t*>(src);
-    std::size_t off = 0;
-    while (off < bytes) {
-        const std::size_t take =
-            bytes - off < chunkCap ? bytes - off : chunkCap;
-        std::memcpy(bulkStaging_.mapped, p + off, take);
-        if (!one_shot_begin()) return false;
-        {
-            VkMemoryBarrier preBar{};
-            preBar.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-            preBar.srcAccessMask = VK_ACCESS_SHADER_READ_BIT |
-                                   VK_ACCESS_SHADER_WRITE_BIT |
-                                   VK_ACCESS_TRANSFER_WRITE_BIT;
-            preBar.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
-            vkCmdPipelineBarrier(oneShotCmd_,
-                                 VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT |
-                                     VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT |
-                                     VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                 VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1,
-                                 &preBar, 0, nullptr, 0, nullptr);
-        }
-        VkBufferCopy region{0, dstOff + off, take};
-        vkCmdCopyBuffer(oneShotCmd_, bulkStaging_.buffer, dst.buffer, 1,
-                        &region);
-        barrier_transfer_to_shader(oneShotCmd_);
-        if (!one_shot_submit()) return false;
-        off += take;
-    }
-    return true;
-}
-
-bool VoxelMirror::upload_wholesale_(World& world, bool darkIdx) {
-    if (!ready_) return false;
-
+bool VoxelMirror::entry_begin(World& world) {
+    if (!ready_ || pagePool_.buffer == VK_NULL_HANDLE || poolCap_ == 0u) return false;
     clear_dirty_();
-    entryPending_ = false;
-    entryPoolOff_ = 0;
-    entryFrames_ = 0;
-    entryStepMs_ = 0.0;
     overflowEvents_ = 0;
-    held_ = nullptr;
     std::fill(baseOf_.begin(), baseOf_.end(), kNoPage);
     baseTop_ = 0;
     baseFree_.clear();
     remoteCount_ = 0;
-    if (SubField<CellType>* own =
-            world.subfields().find<CellType>(kSubMaterialName))
-        own->clear_remote();
-
-    const MacroGrid& g = world.grid();
-    const SubField<CellType>* sub =
-        world.subfields().find<CellType>(kSubMaterialName);
-
-    bool ok = upload_via_staging(masks_, g.masks().data(), kMasksBytes);
-    ok = ok && upload_via_staging(types_, g.types().data(), kTypesBytes);
-
-    const auto tClassify = std::chrono::steady_clock::now();
-    classScratch_.resize(kMacroCells);
-    {
-        int hw = static_cast<int>(std::thread::hardware_concurrency());
-        if (hw < 1) hw = 1;
-        const int threads = hw / 2 < 2 ? 2 : hw / 2;
-        const SubMask* masks = g.masks().data();
-        const CellType* types = g.types().data();
-        const std::uint32_t* pageTab = sub ? sub->page_table() : nullptr;
-        const CellType* pages = sub ? sub->pages_data() : nullptr;
-        const std::uint8_t* flags = matFlags_;
-        std::uint8_t* out = classScratch_.data();
-        auto classify_range = [&](std::size_t b, std::size_t e) {
-            for (std::size_t i = b; i < e; ++i) {
-                const std::uint32_t pg = pageTab ? pageTab[i] : kNoPage;
-                out[i] = classify(
-                    masks[i], types[i],
-                    pg == kNoPage ? nullptr
-                                  : pages + static_cast<std::size_t>(pg) * kSubVoxels,
-                    flags);
-            }
-        };
-        std::vector<std::thread> pool;
-        pool.reserve(static_cast<std::size_t>(threads - 1));
-        const std::size_t chunk =
-            kMacroCells / static_cast<std::size_t>(threads);
-        for (int t = 1; t < threads; ++t)
-            pool.emplace_back(classify_range,
-                              chunk * static_cast<std::size_t>(t),
-                              t + 1 == threads
-                                  ? static_cast<std::size_t>(kMacroCells)
-                                  : chunk * static_cast<std::size_t>(t + 1));
-        classify_range(0, chunk);
-        for (auto& th : pool) th.join();
-    }
-    std::fprintf(stderr, "[entry] mirror classify %.1f ms\n",
-                 std::chrono::duration<double, std::milli>(
-                     std::chrono::steady_clock::now() - tClassify)
-                     .count());
-    ok = ok && upload_via_staging(classes_, classScratch_.data(), kClassBytes);
-    build_occ_from_classes(classScratch_, occScratch_);
-    ok = ok && upload_via_staging(occ_, occScratch_.data(), kOccTotalBytes);
-
-    ok = ok && upload_via_staging(shield_, world.masks().cells().data(), kShieldBytes);
-
-    const std::uint32_t pageCount =
-        sub ? static_cast<std::uint32_t>(sub->page_count()) : 0u;
-    if (pagePool_.buffer == VK_NULL_HANDLE || poolCap_ == 0u) {
-        poolPages_ = 0u;
-        return false;
-    }
+    SubField<CellType>* sub = world.subfields().find<CellType>(kSubMaterialName);
+    if (sub) sub->clear_remote();
+    const std::size_t pageCount = sub ? sub->page_count() : 0u;
     if (pageCount > poolCap_)
         std::fprintf(stderr,
-                     "[mirror] page pool OVERFLOW: спрос %u страниц > ёмкости %u — "
+                     "[mirror] page pool OVERFLOW: спрос %zu страниц > ёмкости %u — "
                      "клетки за ёмкостью рисуются однородным типом\n",
                      pageCount, poolCap_);
-    poolPages_ = pageCount < poolCap_ ? pageCount : poolCap_;
-    idxScratch_.assign(kMacroCells, kNoPage);
-    if (sub && !darkIdx) {
-        const std::uint32_t* tab = sub->page_table();
-        for (std::size_t i = 0; i < kMacroCells; ++i)
-            idxScratch_[i] = tab[i] < poolPages_ ? tab[i] : kNoPage;
-    }
-    ok = ok && upload_via_staging(pageIdx_, idxScratch_.data(), kPageIdxBytes);
-    if (!ok) return false;
+    occScratch_.assign(kOccTotalBytes / sizeof(std::uint32_t), 0u);
     held_ = &world;
+    entryCursor_ = 0;
+    entryFrames_ = 0;
+    entryMs_ = 0.0;
+    entryPeakMs_ = 0.0;
     return true;
 }
 
 bool VoxelMirror::upload_all(World& world) {
-    if (!ready_) return false;
-    const auto tUpload = std::chrono::steady_clock::now();
-    entryPending_ = false;
-    entryPoolOff_ = 0;
-    bool ok = upload_wholesale_(world, /*darkIdx=*/false);
-    const SubField<CellType>* sub =
-        world.subfields().find<CellType>(kSubMaterialName);
-    if (ok && sub && poolPages_ > 0)
-        ok = upload_via_staging(
-            pagePool_, sub->pages_data(),
-            static_cast<std::size_t>(poolPages_) * kPageBytes);
+    const auto t0 = std::chrono::steady_clock::now();
+    bool ok = entry_begin(world);
+    // кадр в полёте ещё читает кадровый staging_: ждём очередь до первой порции
+    ok = ok && vkQueueWaitIdle(dev_->graphicsQueue) == VK_SUCCESS;
+    while (ok && entry_upload_pending()) {
+        ok = one_shot_begin();
+        if (!ok) break;
+        flush(oneShotCmd_, 0, world);
+        ok = one_shot_submit();
+    }
     if (!ok) {
         held_ = nullptr;
+        entryCursor_ = static_cast<std::uint32_t>(kMacroCells);
         clear_dirty_();
     }
-    release_bulk_staging_();
-    std::fprintf(stderr,
-                 "[entry] mirror upload_all %.1f ms (%u страниц пула, %.0f МиБ)\n",
-                 std::chrono::duration<double, std::milli>(
-                     std::chrono::steady_clock::now() - tUpload)
+    std::fprintf(stderr, "[entry] mirror upload_all %.1f ms (%u страниц пула)\n",
+                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0)
                      .count(),
-                 poolPages_,
-                 static_cast<double>(static_cast<std::size_t>(poolPages_) *
-                                     kPageBytes) /
-                     (1024.0 * 1024.0));
+                 poolPages_);
     return ok;
-}
-
-bool VoxelMirror::upload_entry_begin(World& world) {
-    if (!ready_) return false;
-    const auto t0 = std::chrono::steady_clock::now();
-    bool ok = upload_wholesale_(world, /*darkIdx=*/true);
-    const SubField<CellType>* sub =
-        world.subfields().find<CellType>(kSubMaterialName);
-    entryPending_ = ok && sub && poolPages_ > 0;
-    if (!entryPending_) release_bulk_staging_();
-    entryPoolOff_ = 0;
-    entryFrames_ = 0;
-    entryStepMs_ = 0.0;
-    std::fprintf(stderr,
-                 "[entry] mirror begin %.1f ms (индекс тёмный, пул %u страниц "
-                 "/ %.0f МиБ — кадрами следом)\n",
-                 std::chrono::duration<double, std::milli>(
-                     std::chrono::steady_clock::now() - t0)
-                     .count(),
-                 poolPages_,
-                 static_cast<double>(static_cast<std::size_t>(poolPages_) *
-                                     kPageBytes) /
-                     (1024.0 * 1024.0));
-    return ok;
-}
-
-bool VoxelMirror::upload_entry_step(const World& world) {
-    if (!entryPending_) return false;
-    const auto t0 = std::chrono::steady_clock::now();
-    const SubField<CellType>* sub =
-        world.subfields().find<CellType>(kSubMaterialName);
-    // этаж сменили под хвостом — опт нового входа всё перекроет
-    if (!sub || held_ != &world) {
-        entryPending_ = false;
-        entryPoolOff_ = 0;
-        held_ = nullptr;
-        clear_dirty_();
-        release_bulk_staging_();
-        return false;
-    }
-    // Указатель и размер пула — заново каждый шаг: ensure_page мог переаллоцировать вектор
-    const std::size_t total =
-        std::min(static_cast<std::size_t>(poolPages_) * kPageBytes,
-                 sub->page_count() * kPageBytes);
-    if (entryPoolOff_ < total) {
-        if (!ensure_bulk_staging_(total - entryPoolOff_)) {
-            entryPending_ = false;
-            entryPoolOff_ = 0;
-            held_ = nullptr;
-            clear_dirty_();
-            release_bulk_staging_();
-            return false;
-        }
-        const std::size_t take =
-            std::min(static_cast<std::size_t>(bulkStaging_.size),
-                     total - entryPoolOff_);
-        const std::uint8_t* p =
-            reinterpret_cast<const std::uint8_t*>(sub->pages_data());
-        if (!upload_via_staging(pagePool_, p + entryPoolOff_, take,
-                                /*dstOff=*/entryPoolOff_)) {
-            entryPending_ = false;
-            entryPoolOff_ = 0;
-            held_ = nullptr;
-            clear_dirty_();
-            release_bulk_staging_();
-            return false;
-        }
-        entryPoolOff_ += take;
-        ++entryFrames_;
-    }
-    if (entryPoolOff_ >= total) {
-        const std::uint32_t uploadedPages =
-            static_cast<std::uint32_t>(total / kPageBytes);
-        poolPages_ = uploadedPages;
-        idxScratch_.assign(kMacroCells, kNoPage);
-        const std::uint32_t* tab = sub->page_table();
-        for (std::size_t i = 0; i < kMacroCells; ++i)
-            idxScratch_[i] = tab[i] < uploadedPages ? tab[i] : kNoPage;
-        const bool ok =
-            upload_via_staging(pageIdx_, idxScratch_.data(), kPageIdxBytes);
-        entryPending_ = false;
-        entryPoolOff_ = 0;
-        if (!ok) {
-            held_ = nullptr;
-            clear_dirty_();
-        }
-        release_bulk_staging_();
-        entryStepMs_ += std::chrono::duration<double, std::milli>(
-                            std::chrono::steady_clock::now() - t0)
-                            .count();
-        std::fprintf(stderr,
-                     "[entry] mirror pool: %.0f МиБ за %u кадров, шаги "
-                     "суммарно %.1f ms, индекс лёг\n",
-                     static_cast<double>(total) / (1024.0 * 1024.0),
-                     entryFrames_, entryStepMs_);
-        return ok;
-    }
-    entryStepMs_ += std::chrono::duration<double, std::milli>(
-                        std::chrono::steady_clock::now() - t0)
-                        .count();
-    return true;
 }
 
 void VoxelMirror::mark_dirty(const std::uint32_t* cells, std::size_t n) {
@@ -840,26 +594,37 @@ void VoxelMirror::flush(VkCommandBuffer cmd, std::uint32_t frameIndex,
     // Клок кадров тикает КАЖДЫЙ флеш, включая пустые — поколения доставки
     // сравнимы со счётчиком паков автомата (оба 1/кадр, флеш до пака).
     const std::uint32_t thisFlush = flushGen_++;
-    if (!ready_ || entryPending_ || held_ != &world) return;
-    if (dirty_.empty() && idxDirty_.empty()) return;
+    if (!ready_ || held_ != &world) return;
+    // Вход на этаж — весь тор грязный: тяжёлая дорожка идёт по клеткам курсором, список правок и лёгкая ждут конца входа
+    const bool entry = entryCursor_ < kMacroCells;
+    const auto tEntry = std::chrono::steady_clock::now();
+    if (!entry) {
+        if (dirty_.empty() && idxDirty_.empty()) return;
 
-    // Отфильтровываем из лёгкой очереди клетки, уже забранные полным mark_dirty,
-    // ДО того как ниже сбросим dirtyBits_ принятой пачки.
-    if (!idxDirty_.empty()) {
-        std::size_t wIdx = 0;
-        for (std::size_t r = 0; r < idxDirty_.size(); ++r) {
-            const std::uint32_t ci = idxDirty_[r];
-            const std::uint64_t bit = std::uint64_t{1} << (ci & 63u);
-            if ((idxDirtyBits_[ci >> 6] & bit) != 0u &&
-                (dirtyBits_[ci >> 6] & bit) == 0u)
-                idxDirty_[wIdx++] = ci;
+        // Отфильтровываем из лёгкой очереди клетки, уже забранные полным mark_dirty,
+        // ДО того как ниже сбросим dirtyBits_ принятой пачки.
+        if (!idxDirty_.empty()) {
+            std::size_t wIdx = 0;
+            for (std::size_t r = 0; r < idxDirty_.size(); ++r) {
+                const std::uint32_t ci = idxDirty_[r];
+                const std::uint64_t bit = std::uint64_t{1} << (ci & 63u);
+                if ((idxDirtyBits_[ci >> 6] & bit) != 0u &&
+                    (dirtyBits_[ci >> 6] & bit) == 0u)
+                    idxDirty_[wIdx++] = ci;
+            }
+            idxDirty_.resize(wIdx);
         }
-        idxDirty_.resize(wIdx);
-    }
-    if (dirty_.empty() && idxDirty_.empty()) return;
+        if (dirty_.empty() && idxDirty_.empty()) return;
 
-    std::sort(dirty_.begin(), dirty_.end());
-    std::sort(idxDirty_.begin(), idxDirty_.end());
+        std::sort(dirty_.begin(), dirty_.end());
+        std::sort(idxDirty_.begin(), idxDirty_.end());
+    }
+    const std::size_t heavyCount = entry ? kMacroCells - entryCursor_ : dirty_.size();
+    const auto heavy = [&](std::size_t k) {
+        return entry ? entryCursor_ + static_cast<std::uint32_t>(k) : dirty_[k];
+    };
+    // щит едет первой порцией входа, точная занятость — последней: место под них отнято у каждой
+    const std::size_t budget = kStagingBytes - (entry ? kShieldBytes + kOccTotalBytes : 0u);
 
     const MacroGrid& g = world.grid();
     const SubField<CellType>* sub =
@@ -877,8 +642,8 @@ void VoxelMirror::flush(VkCommandBuffer cmd, std::uint32_t frameIndex,
     std::size_t take = 0;
     std::size_t need = 0;
     static_assert(kMacroCells <= (1u << 21) && kSubVoxels <= (1 << 11));
-    while (take < dirty_.size() && take < kMaxOccPatchPerFlush) {
-        const std::uint32_t ci = dirty_[take];
+    while (take < heavyCount && take < kMaxOccPatchPerFlush) {
+        const std::uint32_t ci = heavy(take);
         const bool remote =
             sub && sub->remote(ci) && baseOf_[ci] != kNoPage &&
             sub->page(ci) != nullptr;
@@ -887,7 +652,7 @@ void VoxelMirror::flush(VkCommandBuffer cmd, std::uint32_t frameIndex,
         std::size_t c = kMaskBytesPerCell + sizeof(CellType) +
                         sizeof(std::uint32_t) + 1 + 3;
         if (!remote && pageTab && pageTab[ci] < poolCount) c += kPageBytes;
-        if (need + c > kStagingBytes) break;
+        if (need + c > budget) break;
         if (remote) {
             const CellType* pg = sub->page(ci);
             std::uint16_t* bp = base_page_(baseOf_[ci]);
@@ -907,9 +672,9 @@ void VoxelMirror::flush(VkCommandBuffer cmd, std::uint32_t frameIndex,
     }
     need = (need + 3u) & ~std::size_t(3u);
     std::size_t takeIdx = 0;
-    while (takeIdx < idxDirty_.size() && takeIdx < kMaxFillPerFlush) {
+    while (!entry && takeIdx < idxDirty_.size() && takeIdx < kMaxFillPerFlush) {
         constexpr std::size_t c = sizeof(std::uint32_t);
-        if (need + c > kStagingBytes) break;
+        if (need + c > budget) break;
         need += c;
         ++takeIdx;
     }
@@ -927,8 +692,8 @@ void VoxelMirror::flush(VkCommandBuffer cmd, std::uint32_t frameIndex,
     std::size_t i = 0;
     while (i < take) {
         std::size_t j = i + 1;
-        while (j < take && dirty_[j] == dirty_[j - 1] + 1u) ++j;
-        const std::uint32_t c0 = dirty_[i];
+        while (j < take && heavy(j) == heavy(j - 1) + 1u) ++j;
+        const std::uint32_t c0 = heavy(i);
         const std::uint32_t len = static_cast<std::uint32_t>(j - i);
 
         std::size_t bytes = static_cast<std::size_t>(len) * kMaskBytesPerCell;
@@ -949,8 +714,10 @@ void VoxelMirror::flush(VkCommandBuffer cmd, std::uint32_t frameIndex,
                 sub ? sub->page(c0 + k) : nullptr, matFlags_);
             base[off + k] = cls;
             const bool nonEmpty = (cls & kClassBaseMask) != 0u;
-            lastOccPatches_.push_back(
-                (c0 + k) | (nonEmpty ? 0x80000000u : 0u));
+            if (!entry)
+                lastOccPatches_.push_back((c0 + k) | (nonEmpty ? 0x80000000u : 0u));
+            else if (nonEmpty)
+                occ_mark(occScratch_, c0 + k);
         }
         classCopies_.push_back({off, static_cast<VkDeviceSize>(c0),
                                 static_cast<VkDeviceSize>(len)});
@@ -1009,6 +776,21 @@ void VoxelMirror::flush(VkCommandBuffer cmd, std::uint32_t frameIndex,
         off += bytes;
         idxI = idxJ;
     }
+    static_assert(kMaxOccPatchPerFlush < kMacroCells, "первая порция входа не бывает последней");
+    const bool entryFirst = entry && entryCursor_ == 0u;
+    const bool entryLast = entry && entryCursor_ + take == kMacroCells;
+    VkBufferCopy shieldCopy{};
+    VkBufferCopy occCopy{};
+    if (entryFirst) {
+        std::memcpy(base + off, world.masks().cells().data(), kShieldBytes);
+        shieldCopy = {off, 0, kShieldBytes};
+        off += kShieldBytes;
+    }
+    if (entryLast) {
+        std::memcpy(base + off, occScratch_.data(), kOccTotalBytes);
+        occCopy = {off, 0, kOccTotalBytes};
+        off += kOccTotalBytes;
+    }
     if (off > kStagingBytes) {
         std::fprintf(stderr,
                      "[mirror] FATAL: staging overrun %zu > %zu (take %zu, idx %zu)\n",
@@ -1032,6 +814,19 @@ void VoxelMirror::flush(VkCommandBuffer cmd, std::uint32_t frameIndex,
                              nullptr, 0, nullptr);
     }
 
+    if (entryFirst) {
+        // Страницы прежнего этажа гаснут разом, занятость «всё занято» до точной: иначе чужая страница и дыры в кадре
+        vkCmdFillBuffer(cmd, pageIdx_.buffer, 0, kPageIdxBytes, kNoPage);
+        vkCmdFillBuffer(cmd, occ_.buffer, 0, kOccTotalBytes, 0xFFFFFFFFu);
+        vkCmdCopyBuffer(cmd, st.buffer, shield_.buffer, 1, &shieldCopy);
+        // заливка индекса и его же куски ниже — две записи в один буфер в одной команде
+        VkMemoryBarrier ww{};
+        ww.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        ww.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        ww.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+        vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT,
+                             VK_PIPELINE_STAGE_TRANSFER_BIT, 0, 1, &ww, 0, nullptr, 0, nullptr);
+    }
     if (!maskCopies_.empty())
         vkCmdCopyBuffer(cmd, st.buffer, masks_.buffer,
                         static_cast<std::uint32_t>(maskCopies_.size()),
@@ -1052,8 +847,28 @@ void VoxelMirror::flush(VkCommandBuffer cmd, std::uint32_t frameIndex,
         vkCmdCopyBuffer(cmd, st.buffer, pagePool_.buffer,
                         static_cast<std::uint32_t>(poolCopies_.size()),
                         poolCopies_.data());
+    if (entryLast) vkCmdCopyBuffer(cmd, st.buffer, occ_.buffer, 1, &occCopy);
 
     barrier_transfer_to_shader(cmd);
+
+    if (entry) {
+        for (std::size_t k = 0; k < take; ++k) uploadGen_[entryCursor_ + k] = thisFlush;
+        entryCursor_ += static_cast<std::uint32_t>(take);
+        const double ms =
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - tEntry)
+                .count();
+        entryMs_ += ms;
+        entryPeakMs_ = ms > entryPeakMs_ ? ms : entryPeakMs_;
+        ++entryFrames_;
+        if (entryLast)
+            std::fprintf(stderr,
+                         "[entry] mirror: тор за %u порций, %.1f ms суммарно, пик порции %.1f ms, "
+                         "страниц %u (%.0f МиБ)\n",
+                         entryFrames_, entryMs_, entryPeakMs_, poolPages_,
+                         static_cast<double>(static_cast<std::size_t>(poolPages_) * kPageBytes) /
+                             (1024.0 * 1024.0));
+        return;
+    }
 
     for (std::size_t k = 0; k < take; ++k) {
         const std::uint32_t ci = dirty_[k];
@@ -1089,7 +904,8 @@ void VoxelMirror::flush(VkCommandBuffer cmd, std::uint32_t frameIndex,
 
 bool VoxelMirror::readback_compare(VulkanBuffer& src, const void* expected,
                                    std::size_t bytes, const char* label,
-                                   std::uint32_t* mismatches) {
+                                   std::uint32_t* mismatches,
+                                   const std::vector<std::uint64_t>* livePages) {
     *mismatches = 0;
     if (bytes == 0) return true;
     VulkanBuffer st;
@@ -1121,16 +937,20 @@ bool VoxelMirror::readback_compare(VulkanBuffer& src, const void* expected,
         const std::uint8_t* b = static_cast<const std::uint8_t*>(expected);
         std::size_t firstBad = bytes;
         std::uint32_t bad = 0;
-        for (std::size_t i = 0; i < bytes; ++i)
-            if (a[i] != b[i]) {
-                if (firstBad == bytes) firstBad = i;
-                ++bad;
-            }
+        for (std::size_t i = 0; i < bytes; ++i) {
+            const std::size_t pg = i / kPageBytes;
+            if (a[i] == b[i] ||
+                (livePages != nullptr && (((*livePages)[pg >> 6] >> (pg & 63u)) & 1u) == 0u))
+                continue;
+            if (firstBad == bytes) firstBad = i;
+            ++bad;
+        }
         *mismatches = bad;
-        std::fprintf(stderr,
-                     "[mirror] VERIFY FAIL %s: %u mismatching bytes of %zu, "
-                     "first at offset %zu\n",
-                     label, bad, bytes, firstBad);
+        if (bad != 0u)
+            std::fprintf(stderr,
+                         "[mirror] VERIFY FAIL %s: %u mismatching bytes of %zu, "
+                         "first at offset %zu\n",
+                         label, bad, bytes, firstBad);
     }
     st.destroy(*dev_);
     return ok && *mismatches == 0;
@@ -1207,7 +1027,7 @@ bool VoxelMirror::pull_remote(World& world) {
 }
 
 bool VoxelMirror::verify(const World& world) {
-    if (!ready_) return false;
+    if (!ready_ || !holds(world)) return false;
     if (remoteCount_ != 0) {
         std::fprintf(stderr,
                      "[mirror] verify: %u страниц у автомата — сверка только "
@@ -1245,10 +1065,16 @@ bool VoxelMirror::verify(const World& world) {
     build_occ_from_classes(classScratch_, occScratch_);
     ok = readback_compare(occ_, occScratch_.data(), kOccTotalBytes, "occ",
                           &m7) && ok;
-    if (sub && poolCount > 0)
+    if (sub && poolCount > 0) {
+        // Свободный слот пула клетке не принадлежит: его байты на видеокарту не едут, сверять их не с чем
+        std::vector<std::uint64_t> live((static_cast<std::size_t>(poolCount) + 63u) / 64u, 0ull);
+        for (std::size_t i = 0; i < kMacroCells; ++i)
+            if (idxScratch_[i] != kNoPage)
+                live[idxScratch_[i] >> 6] |= 1ull << (idxScratch_[i] & 63u);
         ok = readback_compare(pagePool_, sub->pages_data(),
                               static_cast<std::size_t>(poolCount) * kPageBytes,
-                              "page-pool", &m3) && ok;
+                              "page-pool", &m3, &live) && ok;
+    }
 
     std::uint32_t m8 = 0;
     ok = readback_compare(shield_, world.masks().cells().data(), kShieldBytes, "shield",

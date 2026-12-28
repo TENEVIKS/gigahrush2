@@ -457,7 +457,9 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
                                    ctx.voxelMirror);
     ctx.renderer.timer.pass_begin(cmd, gpu::GpuPass::VoxelFlush);
     const auto ctVf = std::chrono::steady_clock::now();
-    if (mirrorCurrent)
+    // вход на этаж везёт сам flush порцией за кадр: зеркало держит этаж, но ещё не «текущее»
+    if (ctx.core.floor.layer != kInvalidLayer &&
+        ctx.voxelMirror.carries(ctx.core.floor.stack.layer(ctx.core.floor.layer)))
         ctx.voxelMirror.flush(cmd, ctx.renderer.currentFrame,
                               ctx.core.floor.stack.layer(ctx.core.floor.layer));
     ctx.prof.carveT.flushMs = carve_ms_since(ctVf);
