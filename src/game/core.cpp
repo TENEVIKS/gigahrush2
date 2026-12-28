@@ -125,7 +125,7 @@ bool lift_rider_in(const ActiveFloor& f, int hub) {
 }
 
 // порядок — ловушка: этаж отправления сворачивается после ухода груза кабины и до подъёма вещей назначения,
-// назначение готовится до прибытия груза
+// назначение готовится до прибытия груза, журнал шума прежнего этажа стирается до звонка кабины
 void lift_swap(Core& c) {
     ActiveFloor& f = c.floor;
     Tower& t = c.tower;
@@ -151,6 +151,7 @@ void lift_swap(Core& c) {
     core_floor_fold(c, true);
     f.nav.forget_live_graph();
     l.restored = floor_up_entities(c, dstLayer, dst);
+    noise_clear(f.noise);
     const RideResult ride =
         c.streamer.cabin_arrive(f.stack, t.registry, f.reg, t.pool, l.cargo, dst, hub, &f.noise);
     c.streamer.keep_only(f.stack, t.registry, f.reg, t.pool, dst);
@@ -163,7 +164,6 @@ void lift_swap(Core& c) {
     f.player = ride.player;
     f.number = ride.floor;
     t.fastTravel.unlock(f.number);
-    noise_clear(f.noise);
     f.layer = f.reg.get<const Transform>(f.player).layer;
     l.swapLayer = f.layer;
     std::fprintf(stderr, "[lift] swap: refresh+cabin %.0f ms (moved %u)\n",
