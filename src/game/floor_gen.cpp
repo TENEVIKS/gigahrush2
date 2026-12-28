@@ -76,10 +76,7 @@ void rooms_build(FloorRooms& rooms, SpawnPoints& points, const World& world,
     points.count = 0;
     points.refused = 0;
     if (m.points != nullptr) m.points(world, number, seed, points);
-    std::size_t cells = 0;
-    for (const RoomFeature& f : rooms.features) cells += f.cells;
-    std::printf("[rooms] %s floor %d: %u rooms, %zu cells\n", kFloorKindNames[kind_row(kind)], number,
-                n, cells);
+    std::printf("[rooms] %s floor %d: %u rooms\n", kFloorKindNames[kind_row(kind)], number, n);
     if (rooms.overlapCells != 0 || rooms.refused != 0)
         std::printf("[rooms] WARN floor %d: overlap=%u cells, refused=%u "
                     "declarations — модуль объявил пересекающиеся или пустые "

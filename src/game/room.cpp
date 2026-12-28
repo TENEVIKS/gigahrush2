@@ -64,7 +64,6 @@ RoomId room_declare(FloorRooms& fr, const RoomBox* boxes, int boxCount,
     }
     feat.declaredArchetype = archIdx;
 
-    std::uint32_t stamped = 0;
     for (int b = 0; b < boxCount; ++b) {
         const RoomBox& box = boxes[b];
         for (int dz = 0; dz < box.sz; ++dz)
@@ -73,16 +72,10 @@ RoomId room_declare(FloorRooms& fr, const RoomBox* boxes, int boxCount,
                     const std::size_t ci = macro_index(wrap_macro(box.x + dx),
                                                        wrap_macro(box.y + dy),
                                                        wrap_macro(box.z + dz));
-                    if (fr.roomAt[ci] == kNoRoom) {
-                        fr.roomAt[ci] = id;
-                        ++stamped;
-                    } else {
-                        ++fr.overlapCells;
-                    }
+                    if (fr.roomAt[ci] == kNoRoom) fr.roomAt[ci] = id;
+                    else ++fr.overlapCells;
                 }
     }
-    feat.cells = static_cast<std::uint16_t>(stamped > 0xFFFFu ? 0xFFFFu : stamped);
-
     fr.boxes.insert(fr.boxes.end(), boxes, boxes + boxCount);
     fr.features.push_back(feat);
     RoomRecord rec{};

@@ -49,31 +49,17 @@ struct RoomFeature {
     // композиция: боксы в общем пуле FloorRooms
     std::uint32_t boxFirst = 0;
     std::uint16_t boxCount = 0;
-    // Σ проштампованных клеток (вместимость, гейты)
-    std::uint16_t cells = 0;
     // маска kRoomTag*
     std::uint16_t tags = 0;
     // исходный автор/фракция при генерации
     std::uint16_t baseOwner = 0;
     // индекс профиля в FloorRooms::declaredArchetypes
     std::uint8_t declaredArchetype = 0;
-    std::uint8_t reserved_ = 0;
-    std::uint16_t reserved2_ = 0;
 };
 
 struct RoomRecord {
     std::uint16_t owner = 0;
 };
-
-// (kSubDim / kBodyClearanceSub)² = (8 / 4)²: тел с клиренсом 1 м на клетку 2 м
-inline constexpr std::uint32_t kRoomBodiesPerCell = 4;
-
-inline std::uint32_t room_capacity(std::uint16_t cells) noexcept {
-    return static_cast<std::uint32_t>(cells) * kRoomBodiesPerCell;
-}
-inline std::uint32_t room_capacity(const RoomFeature& f) noexcept {
-    return room_capacity(f.cells);
-}
 
 struct FloorRooms {
     // неизменяемые фичи этажа; RoomId = индекс + 1
@@ -98,12 +84,6 @@ struct FloorRooms {
     }
     [[nodiscard]] std::uint16_t room_owner(RoomId id) const noexcept {
         return (id != kNoRoom && id <= records.size()) ? records[id - 1].owner : 0u;
-    }
-    [[nodiscard]] std::uint16_t room_cells(RoomId id) const noexcept {
-        return (id != kNoRoom && id <= features.size()) ? features[id - 1].cells : 0u;
-    }
-    [[nodiscard]] std::uint32_t room_capacity(RoomId id) const noexcept {
-        return giga::game::room_capacity(room_cells(id));
     }
     [[nodiscard]] std::span<const RoomBox> room_boxes(RoomId id) const noexcept {
         if (id == kNoRoom || id > features.size()) return {};
@@ -206,7 +186,7 @@ inline bool spawn_point(SpawnPoints& pts, Place at, SpawnWho who,
 #include "core/row_law.h"
 
 GIGA_ROW_BYTES(giga::game::RoomBox, 6);
-GIGA_ROW_BYTES(giga::game::RoomFeature, 16);
+GIGA_ROW_BYTES(giga::game::RoomFeature, 12);
 GIGA_ROW_BYTES(giga::game::RoomRecord, 2);
 GIGA_ROW_BYTES(giga::game::SpawnPoint, 8);
 

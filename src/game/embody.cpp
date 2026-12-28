@@ -14,15 +14,10 @@
 #include "game/faction.h"
 #include "game/prey.h"
 #include "game/prop_system.h"
-#include "game/room.h"
 #include "game/rpg.h"
 #include "sim/physics.h"
 
 namespace giga::game {
-
-static_assert(kRoomBodiesPerCell ==
-                  (kSubDim / kBodyClearanceSub) * (kSubDim / kBodyClearanceSub),
-              "kRoomBodiesPerCell must match ceil(body_width / subvoxel) grid");
 
 namespace {
 
