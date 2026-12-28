@@ -102,6 +102,12 @@
 34. **Файловый ввод-вывод написан дважды**: `fopen_utf8`, `fs_path_from_utf8` и чтение окружения — в
     `src/app/app_paths.cpp:340` и `src/render/render_io.h:86`; каталог текстур ищет своя `resolve_texture_dir`
     (`src/render/material_textures.cpp:101`) мимо `resolve_resource_dir` (`src/app/app_paths.cpp:361`). Не видно.
+41. **Искры и вспышка выстрела идут от последней руки, которая что-то держит, а не от стреляющей**: клиент берёт
+    последнюю часть тела с признаком `held` (`src/app/app_render_frame.cpp:311-321`, `src/app/app_light_bridge.cpp:142-151`),
+    части вещей ложатся по порядку гнёзд (`src/game/body_pose_step.cpp:173-189`). Пистолет в левой и фонарик в правой —
+    искры вылетают у фонарика (стенд владельца 2026-12-27, `~/gh2-stand/a-zvuk-pm-iskry.jpg`). Точку гнезда руки знает
+    ядро (`body_slot_frame`, `src/game/body_pose.h:149`); лечит срез «отдача» линии «Актор»: снаряд рождается из гнезда,
+    клиент читает ту же точку. Видно.
 
 ## kodoku3d — `src/audio/`
 
