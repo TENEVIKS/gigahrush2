@@ -130,8 +130,8 @@ def use_effects(row, i, has_action, equip_slot, fx_index):
                     % (i, row["id"], t))
         out.append((n, t))
     return out
-RESIST_COLS = ["resist_kinetic", "resist_energy", "resist_fire",
-               "resist_psi", "resist_chemistry"]
+RESIST_COLS = ["resist_kinetic", "resist_energy", "resist_fire", "resist_psi",
+               "resist_chemistry", "resist_radiation", "resist_bio", "resist_cold"]
 
 
 def die(msg):
