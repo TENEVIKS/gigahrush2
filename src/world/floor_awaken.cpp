@@ -457,9 +457,9 @@ std::size_t open_frontier_cube(World& w, std::uint32_t ci,
                 const auto ci2 = static_cast<std::uint32_t>(
                     yzBase + static_cast<std::size_t>(wx[ix]));
                 if (f.paged(ci2)) continue;
-                // Полная СТАТИКА страницы не получает (входа материи нет);
-                // полный РЫХЛЫЙ — получает: он поедет целиком.
-                if (cell_full_static_unpaged(types, masks, &f, ci2)) continue;
+                // Полная статика страницы не получает: входа материи нет. Центр куба — исключение:
+                // его назвал запрос превращения, целиком твёрдая клетка горит и травится.
+                if (ci2 != ci && cell_full_static_unpaged(types, masks, &f, ci2)) continue;
                 matter_page(w.grid(), f, ci2);
                 if (opened) opened->push_back(ci2);
                 ++pages;

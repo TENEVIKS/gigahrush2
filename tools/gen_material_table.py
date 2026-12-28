@@ -39,7 +39,6 @@ import mat_rows
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MAT_CSV = os.path.join(REPO, "data", "materials.csv")
 TEX_CSV = os.path.join(REPO, "data", "textures.csv")
-TRANS_CSV = os.path.join(REPO, "data", "transitions.csv")
 OUT_MATERIALS_H = os.path.join(REPO, "src", "world", "materials.h")
 OUT_PROPS_H = os.path.join(REPO, "src", "world", "material_props.h")
 OUT_RENDER_H = os.path.join(REPO, "src", "render", "material_table.h")
@@ -166,8 +165,6 @@ def main():
     rows = mat_rows.load()
     if not rows:
         die("no rows in %s" % MAT_CSV)
-    with open(TRANS_CSV, encoding="utf-8", newline="") as fh:
-        trRows = list(csv.DictReader(fh))
 
     mats = []
     for i, r in enumerate(rows):
@@ -224,6 +221,8 @@ def main():
             "loss_e3": int(fnum(r, "loss_e3", i, 0, 1000)),
             "sight_att_e3": int(fnum(r, "sight_att_e3", i, 0, 65535)),
             "note": r["note"],
+            "cells": r["_cells"], "decay": r["_decay"], "blast": r["_blast"],
+            "emits": r["_emits"], "spent": r["_spent"],
         })
         # η — затухание изгибной волны стены; у газа и жидкости изгиба нет
         if (mats[-1]["loss_e3"] > 0) != (r["phase"] == "solid"):
@@ -280,30 +279,19 @@ def main():
     def is_mobile(m):
         return m["id"] != 0 and (m["flow"] > 0.0 or m["diffusion"] > 0.0)
     blastTo = {m["id"]: m["id"] for m in mats}  # нет строки — сам себя
-    for k, r in enumerate(trRows):
-        if r["when"].strip() != "blast":
+    for m in mats:
+        if m["blast"] is None:
             continue
-        line = k + 2
-        fr, to = r["from"].strip(), r["to"].strip()
-        for col, v in (("from", fr), ("to", to)):
-            if v not in id_by_name:
-                die("transitions.csv:%d: %s %r — нет такой строки "
-                    "materials.csv" % (line, col, v))
-        if r["by"].strip() or r["time_s"].strip():
-            die("transitions.csv:%d: blast мгновенен и без условия — by и "
-                "time_s пусты" % line)
-        src, dst = mats[id_by_name[fr]], mats[id_by_name[to]]
-        if src["blast_mps"] <= 0:
-            die("transitions.csv:%d: %s без энергии (blast_mps = 0) — "
-                "строка blast мертва" % (line, fr))
+        dst = mats[id_by_name[m["blast"]]]
+        if m["blast_mps"] <= 0:
+            die("transitions.csv: %s без энергии (blast_mps = 0) — строка blast мертва"
+                % m["name"])
         if dst["id"] != 0 and not is_mobile(dst):
-            die("transitions.csv:%d: продукт взрыва %s твёрд — пролив пишет "
-                "атомы без маски, твёрдое это геометрия" % (line, to))
-        if src["id"] == dst["id"]:
-            die("transitions.csv:%d: from == to" % line)
-        if blastTo[src["id"]] != src["id"]:
-            die("transitions.csv:%d: у %s вторая строка blast" % (line, fr))
-        blastTo[src["id"]] = dst["id"]
+            die("transitions.csv: продукт взрыва %s твёрд — пролив пишет атомы без маски, "
+                "твёрдое это геометрия" % dst["name"])
+        if m["id"] == dst["id"]:
+            die("transitions.csv: %s взрывается сам в себя" % m["name"])
+        blastTo[m["id"]] = dst["id"]
     for m in mats:
         if m["blast_mps"] > 0 and blastTo[m["id"]] == m["id"]:
             die("material %s: blast_mps = %g без строки blast в "
@@ -316,9 +304,8 @@ def main():
         if m["id"] != 0 and m["phase"] == "solid" and not is_mobile(m):
             detachTo[m["id"]] = id_by_name[mat_rows.RUBBLE_PREFIX + m["name"]]
 
-    # Непокойное вещество — то, у которого есть превращение always: оно меняется само, без соседа.
-    restlessIds = {id_by_name[r["from"].strip()] for r in trRows
-                   if r["when"].strip() == "always" and r["from"].strip() in id_by_name}
+    # Непокойное вещество — то, у которого есть собственный распад: оно меняется само, без соседа.
+    restlessIds = {m["id"] for m in mats if m["decay"]}
 
     # --- src/world/materials.h ---------------------------------------------
     with open_out(OUT_MATERIALS_H) as fh:
@@ -779,59 +766,30 @@ inline constexpr int kTextureSetCount = %d;
                            for m in mats], names))
         fh.write(");\n\n")
 
-        # ПЕРЕХОДЫ «МАТЕРИАЛ → МАТЕРИАЛ ПРИ УСЛОВИИ» (CANON S16, ПР1):
-        # строка from, to, when (always | touch), by, time_s — среднее время τ,
-        # шанс на подтик p = 1 − exp(−1/(τ·SUBSTEP_HZ)). Допускаются как текучие,
-        # так и рушимые твёрдые в `from` (при when=touch: горение дерева/ткани,
-        # кислота по штукатурке/бетону/стали); air в `from` запрещён.
-        # Неподвижное твёрдое вправе быть продуктом и вправе иметь always
-        # (тлеющее вещество, решение 503): store_atom оставляет такому атому
-        # бит SubMask, а непокойная строка держит клетку бодрой, пока не уйдёт.
-        TR_LONE, TR_ALWAYS, TR_TOUCH = 0, 1, 2
+        # ПРАВИЛА АВТОМАТА из матрицы «вещество × вид энергии» (решение 535). Шанс за подтик у
+        # распада и выдоха — p = 1 − exp(−1/(τ·SUBSTEP_HZ)); у клетки энергии шейдер считает
+        # p = 1 − exp(−k·ΣP), где ΣP — сила соседей этого вида в блоке, HP/с, а k = 1/(стойкость·
+        # SUBSTEP_HZ): столько стойкости один HP/с снимает за подтик.
+        TR_LONE, TR_ALWAYS, TR_ENERGY, TR_ENERGY_SPEND, TR_EXHALE = 0, 1, 2, 3, 4
         TR_NO_BY = 65535
-        when_of = {"always": TR_ALWAYS, "touch": TR_TOUCH}
-        id_of = {m["name"]: m["id"] for m in mats}
+        def p_of(tau):
+            return 1.0 - math.exp(-1.0 / (tau * SUBSTEP_HZ))
         explicit = {m["id"]: [] for m in mats}
-        for k, r in enumerate(trRows):
-            line = k + 2
-            if r["when"].strip() == "blast":
-                continue  # событие CPU (kMatBlastProduct), не правило автомата
-            fr, to, by = (r["from"].strip(), r["to"].strip(),
-                          r["by"].strip())
-            for col, v in (("from", fr), ("to", to), ("by", by)):
-                if v and v not in id_of:
-                    die("transitions.csv:%d: %s %r — нет такой строки "
-                        "materials.csv" % (line, col, v))
-            if not fr or not to:
-                die("transitions.csv:%d: from и to обязательны" % line)
-            when = r["when"].strip()
-            if when not in when_of:
-                die("transitions.csv:%d: when %r (always | touch | blast)"
-                    % (line, when))
-            if (when == "touch") != bool(by):
-                die("transitions.csv:%d: touch требует by, always — без by"
-                    % line)
-            src, dst = mats[id_of[fr]], mats[id_of[to]]
-            if src["id"] == 0:
-                die("transitions.csv:%d: air не может быть источником перехода"
-                    % line)
-            if when == "always" and not mobile(src) and not mobile(dst):
-                die("transitions.csv:%d: неподвижный %s с always обязан уходить в "
-                    "подвижное или воздух — иначе клетка не заснёт никогда"
-                    % (line, fr))
-            if src["id"] == dst["id"]:
-                die("transitions.csv:%d: from == to" % line)
-            by_id = id_of[by] if by else TR_NO_BY
-            kind_id = when_of[when]
-            if any(x[0] == kind_id and x[2] == by_id for x in explicit[src["id"]]):
-                die("transitions.csv:%d: дубль правила для (%s, %s, %s)"
-                    % (line, fr, when, by))
-            tau = fnum(r, "time_s", line, 1e-6)
-            p = 1.0 - math.exp(-1.0 / (tau * SUBSTEP_HZ))
-            explicit[src["id"]].append(
-                (kind_id, dst["id"], by_id,
-                 "%.9g" % p, "%s>%s %s%s" % (fr, to, when,
-                                             (" " + by) if by else "")))
+        for m in mats:
+            rs = explicit[m["id"]]
+            if m["emits"] is not None:
+                dst = mats[id_by_name[m["emits"]]]
+                rs.append((TR_EXHALE, dst["id"], TR_NO_BY, "%.9g" % p_of(dst["decay"][0]),
+                           "%s exhales %s" % (m["name"], dst["name"])))
+            if m["decay"]:
+                dst = mats[id_by_name[m["decay"][1]]]
+                rs.append((TR_ALWAYS, dst["id"], TR_NO_BY, "%.9g" % p_of(m["decay"][0]),
+                           "%s>%s always" % (m["name"], dst["name"])))
+            for (kind, resist, to, spends) in m["cells"]:
+                dst = mats[id_by_name[to]]
+                rs.append((TR_ENERGY_SPEND if spends else TR_ENERGY, dst["id"],
+                           CHANNEL[kind] + 1, "%.9g" % (1.0 / (resist * SUBSTEP_HZ)),
+                           "%s>%s by %s" % (m["name"], dst["name"], kind)))
         rules, tr_first, tr_count, restless = [], [], [], []
         for i, m in enumerate(mats):
             tr_first.append(len(rules))
@@ -856,13 +814,17 @@ inline constexpr int kTextureSetCount = %d;
             die("no transition rules — GLSL-массив не бывает пустым")
         nr = len(rules)
         rnames = [x[4] for x in rules]
-        fh.write("// ПЕРЕХОДЫ (data/transitions.csv + выведенное истаивание\n"
+        fh.write("// ПРАВИЛА (матрица data/transitions.csv + выведенное истаивание\n"
                  "// одиночек). Правила материала t — kTrFirst[t] ..\n"
-                 "// kTrFirst[t] + kTrCount[t]; kind: 0 lone (нет СВОЕГО\n"
-                 "// материала в блоке), 1 always, 2 touch (в блоке есть by).\n"
-                 "// kTrChance — шанс на подтик (выведен из time_s).\n")
-        fh.write("const uint kTrLone = %du;\nconst uint kTrAlways = %du;\n\n"
-                 % (TR_LONE, TR_ALWAYS))
+                 "// kTrFirst[t] + kTrCount[t]; kind: 0 lone (нет СВОЕГО материала\n"
+                 "// в блоке), 1 always (распад), 2 energy (в блоке есть сила вида\n"
+                 "// kTrBy, принявший несёт дальше), 3 energy-spend (принявший не\n"
+                 "// несёт — один отдавший тратится), 4 exhale (в пустой кубик).\n"
+                 "// kTrChance — шанс на подтик; у energy — доля стойкости на HP/с.\n")
+        fh.write("const uint kTrLone = %du;\nconst uint kTrAlways = %du;\n"
+                 "const uint kTrEnergy = %du;\nconst uint kTrEnergySpend = %du;\n"
+                 "const uint kTrExhale = %du;\n\n"
+                 % (TR_LONE, TR_ALWAYS, TR_ENERGY, TR_ENERGY_SPEND, TR_EXHALE))
         fh.write("const uint kTrFirst[%d] = uint[%d](\n" % (n, n))
         fh.write(elements(["%du" % v for v in tr_first], names))
         fh.write(");\n\n")
@@ -928,6 +890,13 @@ inline constexpr int kTextureSetCount = %d;
         fh.write(elements(["%du" % harm_word(m) for m in mats], names))
         fh.write(");\n\n")
 
+        fh.write("// Чем отдавший энергию становится, когда потратился: состояние —\n"
+                 "// своим целым, свободный носитель — остатком своего распада.\n")
+        fh.write("const uint kMatSpent[%d] = uint[%d](\n" % (n, n))
+        fh.write(elements(["%du" % (id_by_name[m["spent"]] if m["spent"] is not None
+                                    else m["id"]) for m in mats], names))
+        fh.write(");\n\n")
+
         fh.write("// Плотность кг/м³ — третий параметр движения материи\n"
                  "// (CANON S16.2: тяжелее — тонет, легче — всплывает).\n"
                  "// Зеркало kMatDensity [world/material_props.h].\n")
@@ -941,7 +910,7 @@ inline constexpr int kTextureSetCount = %d;
         "materials.h, material_props.h, material_table.h, "
         "material_surface.glsl\n"
         % (" [dry-run]" if dry_run else "", n, measured, n - measured,
-           len(textured), len(texRows), nr, len(trRows)))
+           len(textured), len(texRows), nr, nr - sum(1 for x in rules if x[0] == TR_LONE)))
 
 
 if __name__ == "__main__":

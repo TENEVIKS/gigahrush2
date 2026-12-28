@@ -240,17 +240,22 @@ bool can_swap(Sub a, uint matA, Sub b, uint matB) {
     return a.writable && b.writable && mobile(matA) && mobile(matB);
 }
 
-void request_page(Sub a, uint matA, Sub b, uint matB, inout bool asked) {
-    if (asked || a.writable == b.writable) return;
-    if (!mobile(matA) || !mobile(matB)) return;
-    if (matA == 0u && matB == 0u) return;
+void request_cell_page(uint ci, inout bool asked) {
+    if (asked) return;
     // Нечитающий гард переполнения: дальше капа atomicAdd только греет
     // контенцией — отказ повторится следующим подтиком сам.
     if (uCnt[kCntPageReq] >= kPageReqCap) return;
     uint idx = atomicAdd(uCnt[kCntPageReq], 1u);
     if (idx >= kPageReqCap) return;
-    uPageReq[idx] = a.writable ? b.ci : a.ci;
+    uPageReq[idx] = ci;
     asked = true;
+}
+
+void request_page(Sub a, uint matA, Sub b, uint matB, inout bool asked) {
+    if (a.writable == b.writable) return;
+    if (!mobile(matA) || !mobile(matB)) return;
+    if (matA == 0u && matB == 0u) return;
+    request_cell_page(a.writable ? b.ci : a.ci, asked);
 }
 
 void run_move(uint slot, uint threadId) {
@@ -372,31 +377,73 @@ void run_move(uint slot, uint threadId) {
     }
 
     uint m0[8];
-    for (int i = 0; i < 8; ++i) m0[i] = mats[i];
+    // сила энергии по видам в блоке, HP/с: соседа ищут по виду энергии, а не по имени вещества
+    float power[8] = float[8](0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0);
+    for (int i = 0; i < 8; ++i) {
+        m0[i] = mats[i];
+        uint h = m0[i] < kMatSurfaceCount ? kMatHarm[m0[i]] : 0u;
+        if (h != 0u) power[(h & 0xFFu) - 1u] += float(h >> 8) * 0.001;
+    }
     for (int i = 0; i < 8; ++i) {
         uint mv = m0[i];
-        if (mv == 0u || mv >= kMatSurfaceCount || !sv[i].writable) continue;
+        // mats[i] != mv — атом уже потратился в событии соседа этого подтика
+        if (mv == 0u || mv >= kMatSurfaceCount || mats[i] != mv) continue;
         if (!mobile(mv) && shield_cell(sv[i].ci)) continue;
+        uint own = kMatHarm[mv];
         uint r0 = kTrFirst[mv];
         uint rn = kTrCount[mv];
         for (uint k = 0u; k < rn; ++k) {
             uint r = r0 + k;
             if (r >= uint(kTrKind.length())) break;
             uint kind = kTrKind[r];
-            if (kind != kTrAlways) {
-                uint want = kind == kTrLone ? mv : kTrBy[r];
+            float chance = kTrChance[r];
+            uint salt = 300u + uint(i) * 64u + k;
+            bool byEnergy = kind == kTrEnergy || kind == kTrEnergySpend;
+            if (kind == kTrLone) {
                 bool seen = false;
                 for (int j = 0; j < 8; ++j)
-                    if (j != i && m0[j] == want) { seen = true; break; }
-                if (seen == (kind == kTrLone)) continue;
+                    if (j != i && m0[j] == mv) { seen = true; break; }
+                if (seen) continue;
+                salt = 131u + uint(i);
+            } else if (byEnergy) {
+                uint ch = kTrBy[r];
+                float p = power[ch - 1u];
+                if ((own & 0xFFu) == ch) p -= float(own >> 8) * 0.001;
+                if (!(p > 0.0)) continue;
+                chance = 1.0 - exp(-chance * p);
             }
-            uint salt = kind == kTrLone ? 131u + uint(i)
-                                        : 300u + uint(i) * 64u + k;
-            if (roll01(gSub, minG, salt) < kTrChance[r]) {
-                mats[i] = kTrTo[r];
-                if (kTrTo[r] == 0u) atomicAdd(uCnt[12], 1u);
+            if (!(roll01(gSub, minG, salt) < chance)) continue;
+            // обход блока с жребия: у выдоха и у траты нет своего направления
+            int start = int(roll01(gSub, minG, salt + 31u) * 8.0) & 7;
+            if (kind == kTrExhale) {
+                for (int t = 0; t < 8; ++t) {
+                    int j = (start + t) & 7;
+                    if (m0[j] != 0u || mats[j] != 0u || !sv[j].writable) continue;
+                    mats[j] = kTrTo[r];
+                    break;
+                }
+                continue;
+            }
+            if (!sv[i].writable) {
+                // целиком твёрдая клетка страницы не держит: превращение её просит и ждёт
+                if (byEnergy) request_cell_page(sv[i].ci, asked);
                 break;
             }
+            mats[i] = kTrTo[r];
+            if (kTrTo[r] == 0u) atomicAdd(uCnt[12], 1u);
+            if (kind == kTrEnergySpend) {
+                // принявший дальше не несёт — один отдавший эту энергию тратится
+                uint ch = kTrBy[r];
+                for (int t = 0; t < 8; ++t) {
+                    int j = (start + t) & 7;
+                    if (j == i || mats[j] != m0[j] || !sv[j].writable) continue;
+                    uint hj = m0[j] < kMatSurfaceCount ? kMatHarm[m0[j]] : 0u;
+                    if ((hj & 0xFFu) != ch) continue;
+                    mats[j] = kMatSpent[m0[j]];
+                    break;
+                }
+            }
+            break;
         }
     }
 

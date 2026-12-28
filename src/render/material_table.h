@@ -68,7 +68,7 @@ inline constexpr vec3 kMaterial[kMatCount] = {
     {0.810f, 0.780f, 0.720f},  // 49 white_ceramic_tile
     {0.470f, 0.420f, 0.370f},  // 50 wallpaper
     {0.460f, 0.220f, 0.620f},  // 51 samosbor_fog
-    {0.950f, 0.320f, 0.080f},  // 52 embers
+    {0.860f, 0.880f, 0.900f},  // 52 steam
     {0.255f, 0.255f, 0.238f},  // 53 rubble_concrete
     {0.204f, 0.306f, 0.153f},  // 54 rubble_soil
     {0.306f, 0.255f, 0.187f},  // 55 rubble_slab_tan
@@ -107,7 +107,21 @@ inline constexpr vec3 kMaterial[kMatCount] = {
     {0.383f, 0.357f, 0.332f},  // 88 rubble_asbestos_slate
     {0.689f, 0.663f, 0.612f},  // 89 rubble_white_ceramic_tile
     {0.399f, 0.357f, 0.315f},  // 90 rubble_wallpaper
-    {0.807f, 0.272f, 0.068f}   // 91 rubble_embers
+    {0.660f, 0.375f, 0.125f},  // 91 parquet_on_fire
+    {0.675f, 0.415f, 0.135f},  // 92 fuel_on_fire
+    {0.680f, 0.395f, 0.145f},  // 93 wood_on_fire
+    {0.670f, 0.425f, 0.205f},  // 94 fabric_on_fire
+    {0.810f, 0.625f, 0.450f},  // 95 alcohol_on_fire
+    {0.850f, 0.435f, 0.115f},  // 96 napalm_on_fire
+    {0.710f, 0.450f, 0.195f},  // 97 burlap_on_fire
+    {0.650f, 0.410f, 0.195f},  // 98 painted_wood_on_fire
+    {0.735f, 0.485f, 0.260f},  // 99 wallpaper_on_fire
+    {0.636f, 0.360f, 0.117f},  // 100 rubble_parquet_on_fire
+    {0.653f, 0.377f, 0.135f},  // 101 rubble_wood_on_fire
+    {0.644f, 0.403f, 0.185f},  // 102 rubble_fabric_on_fire
+    {0.678f, 0.423f, 0.177f},  // 103 rubble_burlap_on_fire
+    {0.627f, 0.390f, 0.177f},  // 104 rubble_painted_wood_on_fire
+    {0.700f, 0.454f, 0.232f}   // 105 rubble_wallpaper_on_fire
 };
 static_assert(sizeof(kMaterial) / sizeof(kMaterial[0]) == kMatCount,
               "one albedo row per material id");

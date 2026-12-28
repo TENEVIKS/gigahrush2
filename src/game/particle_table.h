@@ -46,7 +46,7 @@ inline constexpr ParticleDef kParticleTable[kParticleKindCount] = {
 };
 
 // materials.csv `particle`: the row a broken atom of this material flies as; Count = never breaks
-inline constexpr std::uint16_t kMaterialParticleCount = 92u;
+inline constexpr std::uint16_t kMaterialParticleCount = 106u;
 inline constexpr ParticleKind kMaterialParticle[kMaterialParticleCount] = {
     static_cast<ParticleKind>(6u),
     static_cast<ParticleKind>(0u),
@@ -100,7 +100,7 @@ inline constexpr ParticleKind kMaterialParticle[kMaterialParticleCount] = {
     static_cast<ParticleKind>(5u),
     static_cast<ParticleKind>(0u),
     static_cast<ParticleKind>(6u),
-    static_cast<ParticleKind>(1u),
+    static_cast<ParticleKind>(6u),
     static_cast<ParticleKind>(0u),
     static_cast<ParticleKind>(0u),
     static_cast<ParticleKind>(0u),
@@ -139,7 +139,21 @@ inline constexpr ParticleKind kMaterialParticle[kMaterialParticleCount] = {
     static_cast<ParticleKind>(0u),
     static_cast<ParticleKind>(5u),
     static_cast<ParticleKind>(0u),
-    static_cast<ParticleKind>(1u)
+    static_cast<ParticleKind>(1u),
+    static_cast<ParticleKind>(6u),
+    static_cast<ParticleKind>(1u),
+    static_cast<ParticleKind>(0u),
+    static_cast<ParticleKind>(6u),
+    static_cast<ParticleKind>(6u),
+    static_cast<ParticleKind>(0u),
+    static_cast<ParticleKind>(1u),
+    static_cast<ParticleKind>(0u),
+    static_cast<ParticleKind>(1u),
+    static_cast<ParticleKind>(1u),
+    static_cast<ParticleKind>(0u),
+    static_cast<ParticleKind>(0u),
+    static_cast<ParticleKind>(1u),
+    static_cast<ParticleKind>(0u)
 };
 
 inline ParticleKind material_particle(std::uint16_t mat) {

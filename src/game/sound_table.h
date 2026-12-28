@@ -311,7 +311,7 @@ inline const SoundDef& sound_def(SoundRow r) {
                           : 0u];
 }
 
-inline constexpr std::uint16_t kMaterialStepCount = 92u;
+inline constexpr std::uint16_t kMaterialStepCount = 106u;
 
 inline constexpr SoundRow kMaterialStep[kMaterialStepCount] = {
     SoundRow::Count,  // air
@@ -366,7 +366,7 @@ inline constexpr SoundRow kMaterialStep[kMaterialStepCount] = {
     SoundRow::StepCeramic,  // white_ceramic_tile
     SoundRow::StepConcrete,  // wallpaper
     SoundRow::Count,  // samosbor_fog
-    SoundRow::StepWood,  // embers
+    SoundRow::Count,  // steam
     SoundRow::StepRubble,  // rubble_concrete
     SoundRow::StepRubble,  // rubble_soil
     SoundRow::StepRubble,  // rubble_slab_tan
@@ -405,7 +405,21 @@ inline constexpr SoundRow kMaterialStep[kMaterialStepCount] = {
     SoundRow::StepRubble,  // rubble_asbestos_slate
     SoundRow::StepRubble,  // rubble_white_ceramic_tile
     SoundRow::StepRubble,  // rubble_wallpaper
-    SoundRow::StepRubble,  // rubble_embers
+    SoundRow::StepParquet,  // parquet_on_fire
+    SoundRow::Count,  // fuel_on_fire
+    SoundRow::StepWood,  // wood_on_fire
+    SoundRow::StepFabric,  // fabric_on_fire
+    SoundRow::Count,  // alcohol_on_fire
+    SoundRow::Count,  // napalm_on_fire
+    SoundRow::StepFabric,  // burlap_on_fire
+    SoundRow::StepWood,  // painted_wood_on_fire
+    SoundRow::StepConcrete,  // wallpaper_on_fire
+    SoundRow::StepRubble,  // rubble_parquet_on_fire
+    SoundRow::StepRubble,  // rubble_wood_on_fire
+    SoundRow::StepRubble,  // rubble_fabric_on_fire
+    SoundRow::StepRubble,  // rubble_burlap_on_fire
+    SoundRow::StepRubble,  // rubble_painted_wood_on_fire
+    SoundRow::StepRubble,  // rubble_wallpaper_on_fire
 };
 
 inline constexpr SoundRow kMaterialImpact[kMaterialStepCount] = {
@@ -461,7 +475,7 @@ inline constexpr SoundRow kMaterialImpact[kMaterialStepCount] = {
     SoundRow::ImpactGlass,  // white_ceramic_tile
     SoundRow::ImpactConcrete,  // wallpaper
     SoundRow::Count,  // samosbor_fog
-    SoundRow::ImpactWood,  // embers
+    SoundRow::Count,  // steam
     SoundRow::ImpactConcrete,  // rubble_concrete
     SoundRow::BodyFall,  // rubble_soil
     SoundRow::ImpactConcrete,  // rubble_slab_tan
@@ -500,7 +514,21 @@ inline constexpr SoundRow kMaterialImpact[kMaterialStepCount] = {
     SoundRow::ImpactConcrete,  // rubble_asbestos_slate
     SoundRow::ImpactGlass,  // rubble_white_ceramic_tile
     SoundRow::ImpactConcrete,  // rubble_wallpaper
-    SoundRow::ImpactWood,  // rubble_embers
+    SoundRow::ImpactWood,  // parquet_on_fire
+    SoundRow::Count,  // fuel_on_fire
+    SoundRow::ImpactWood,  // wood_on_fire
+    SoundRow::BodyFall,  // fabric_on_fire
+    SoundRow::Count,  // alcohol_on_fire
+    SoundRow::Count,  // napalm_on_fire
+    SoundRow::BodyFall,  // burlap_on_fire
+    SoundRow::ImpactWood,  // painted_wood_on_fire
+    SoundRow::ImpactConcrete,  // wallpaper_on_fire
+    SoundRow::ImpactWood,  // rubble_parquet_on_fire
+    SoundRow::ImpactWood,  // rubble_wood_on_fire
+    SoundRow::BodyFall,  // rubble_fabric_on_fire
+    SoundRow::BodyFall,  // rubble_burlap_on_fire
+    SoundRow::ImpactWood,  // rubble_painted_wood_on_fire
+    SoundRow::ImpactConcrete,  // rubble_wallpaper_on_fire
 };
 
 inline constexpr SoundRow kMaterialBlast[kMaterialStepCount] = {
@@ -556,7 +584,7 @@ inline constexpr SoundRow kMaterialBlast[kMaterialStepCount] = {
     SoundRow::Count,  // white_ceramic_tile
     SoundRow::Count,  // wallpaper
     SoundRow::Count,  // samosbor_fog
-    SoundRow::Count,  // embers
+    SoundRow::Count,  // steam
     SoundRow::Count,  // rubble_concrete
     SoundRow::Count,  // rubble_soil
     SoundRow::Count,  // rubble_slab_tan
@@ -595,7 +623,21 @@ inline constexpr SoundRow kMaterialBlast[kMaterialStepCount] = {
     SoundRow::Count,  // rubble_asbestos_slate
     SoundRow::Count,  // rubble_white_ceramic_tile
     SoundRow::Count,  // rubble_wallpaper
-    SoundRow::Count,  // rubble_embers
+    SoundRow::Count,  // parquet_on_fire
+    SoundRow::BlastFuel,  // fuel_on_fire
+    SoundRow::Count,  // wood_on_fire
+    SoundRow::Count,  // fabric_on_fire
+    SoundRow::Count,  // alcohol_on_fire
+    SoundRow::Count,  // napalm_on_fire
+    SoundRow::Count,  // burlap_on_fire
+    SoundRow::Count,  // painted_wood_on_fire
+    SoundRow::Count,  // wallpaper_on_fire
+    SoundRow::Count,  // rubble_parquet_on_fire
+    SoundRow::Count,  // rubble_wood_on_fire
+    SoundRow::Count,  // rubble_fabric_on_fire
+    SoundRow::Count,  // rubble_burlap_on_fire
+    SoundRow::Count,  // rubble_painted_wood_on_fire
+    SoundRow::Count,  // rubble_wallpaper_on_fire
 };
 
 } // namespace giga::game
