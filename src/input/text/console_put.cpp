@@ -191,22 +191,6 @@ int from_middle(int k) { return (k & 1) != 0 ? (k + 1) / 2 : -(k / 2); }
 
 vec3 cell_mid(const std::uint8_t (&c)[3]) { return macro_cell_centre(c[0], c[1], c[2]); }
 
-constexpr float kQuarterTurn = 0.5f * std::numbers::pi_v<float>;
-
-quat orient_on_face(std::uint8_t face, float spin) {
-    const int axis = anchor_face_axis(face);
-    const float dir = static_cast<float>(anchor_face_dir(face));
-    quat tilt{};
-    if (axis == 2) {
-        if (dir < 0.0f) tilt = quat{1.0f, 0.0f, 0.0f, 0.0f};
-    } else {
-        const float a = (axis == 0 ? dir : -dir) * kQuarterTurn * 0.5f;
-        tilt = axis == 0 ? quat{0.0f, std::sin(a), 0.0f, std::cos(a)}
-                         : quat{std::sin(a), 0.0f, 0.0f, std::cos(a)};
-    }
-    return quat_mul(tilt, quat_about_z(spin));
-}
-
 vec3 turned_half(const vec3& h, const quat& q) {
     const vec3 ex = quat_rotate(q, vec3{h.x, 0.0f, 0.0f});
     const vec3 ey = quat_rotate(q, vec3{0.0f, h.y, 0.0f});
@@ -250,50 +234,33 @@ constexpr float kPlaceGapM = 0.01f;
 struct Laid {
     SubVoxelAnchor anchor{};
     vec3 pos{};
-    quat q{};
+    vec3 half{};
+    std::uint8_t turn = 0;
     bool held = false;
 };
 
-// Место вещи от якоря в шагах 1/16 кубика; вещь тоньше кубика стоит в одном кубике целиком
-bool seat_on_anchor(SubVoxelAnchor& anchor, PropId id, const vec3& pos, const quat& q) {
-    const auto& d = prop_def(id);
-    const float half[3] = {static_cast<float>(d.sizeXMm) * 0.0005f,
-                           static_cast<float>(d.sizeYMm) * 0.0005f,
-                           static_cast<float>(d.sizeZMm) * 0.0005f};
-    vec3 axis[3];
-    std::uint8_t face[3];
-    for (int k = 0; k < 3; ++k) {
-        vec3 unit{};
-        vec_axis(unit, k) = 1.0f;
-        axis[k] = quat_rotate(q, unit);
-        int lead = 0;
-        for (int i = 1; i < 3; ++i)
-            if (std::fabs(vec_axis(axis[k], i)) > std::fabs(vec_axis(axis[k], lead))) lead = i;
-        face[k] = anchor_face_pack(lead, vec_axis(axis[k], lead) < 0.0f ? -1 : 1);
-    }
+// Вплотную к грани якоря, вдоль грани — где показано; вещь тоньше кубика стоит посреди него
+bool seat_on_anchor(SubVoxelAnchor& anchor, const vec3& half, const vec3& pos,
+                    std::uint8_t turn) {
     const vec3 centre = anchor_cube_centre(anchor);
     int step[3];
     for (int i = 0; i < 3; ++i) {
-        step[i] = static_cast<int>(std::lround(
-            wrap_delta_f(vec_axis(centre, i), vec_axis(pos, i), kWorldExtent) / kSeatStepM));
-        float reach = 0.0f;
-        for (int k = 0; k < 3; ++k) reach += std::fabs(vec_axis(axis[k], i)) * half[k];
-        if (2.0f * reach <= kVoxelSize) {
-            const int cube = static_cast<int>(
-                std::floor(static_cast<float>(step[i] + (step[i] > 0 ? 7 : 8)) / 16.0f));
-            const int room = 8 - static_cast<int>(std::ceil(reach / kSeatStepM));
-            step[i] = std::clamp(step[i], cube * 16 - room, cube * 16 + room);
-        }
+        const int reach = static_cast<int>(std::ceil(vec_axis(half, i) / kSeatStepM));
+        step[i] = i == anchor_face_axis(anchor.face) ? anchor_face_dir(anchor.face) * (8 + reach)
+                  : reach > 8 ? static_cast<int>(std::lround(
+                                    wrap_delta_f(vec_axis(centre, i), vec_axis(pos, i),
+                                                 kWorldExtent) / kSeatStepM))
+                              : 0;
         if (step[i] < -127 || step[i] > 127) return false;
     }
     anchor.seat = AnchorSeat{static_cast<std::int8_t>(step[0]), static_cast<std::int8_t>(step[1]),
-                             static_cast<std::int8_t>(step[2]), turn_of(face[2], face[1])};
-    return anchor.seat.turn < kTurnCount;
+                             static_cast<std::int8_t>(step[2]), turn};
+    return turn < kTurnCount;
 }
 
 // опору ищет спуск на одну клетку: до пола глубже вещь долетит сама
-Laid lay_under(const PutCall& c, const vec3& spot, const vec3& half, const quat& q) {
-    Laid l{.pos = spot, .q = q};
+Laid lay_under(const PutCall& c, const vec3& spot, const vec3& half, std::uint8_t turn) {
+    Laid l{.pos = spot, .half = half, .turn = turn};
     const int axis = c.gf.axis;
     const float up = static_cast<float>(c.gf.upSign);
     vec3 foot = spot;
@@ -316,15 +283,17 @@ template <class Born>
 std::uint32_t lay_things(const PutCall& c, PropId id, std::uint32_t want, Born&& born) {
     const GravityFrame& gf = c.gf;
     const std::uint8_t face = anchor_face_pack(gf.axis, gf.upSign);
+    const std::uint8_t turns[2] = {turn_of(face, anchor_face_pack(gf.tanB, 1)),
+                                   turn_of(face, anchor_face_pack(gf.tanA, -1))};
     const vec3 own = prop_half(prop_def(id));
     const bool asIs = c.where == Where::Cell;
     std::uint32_t done = 0;
-    const auto lay = [&](const vec3& spot, const quat& q, float lift, bool needsHold) {
-        const vec3 half = turned_half(own, q);
+    const auto lay = [&](const vec3& spot, std::uint8_t turn, float lift, bool needsHold) {
+        const vec3 half = turned_half(own, turn_quat(turn));
         const vec3 rise = c.me.up * lift;
         SubRayHit wall;
         if (!asIs && sub_march(c.world.grid(), c.at, spot + rise, wall)) return;
-        Laid l = lay_under(c, spot, half, q);
+        Laid l = lay_under(c, spot, half, turn);
         if (needsHold && !l.held) return;
         l.held = l.held && lift == 0.0f;
         l.pos = wrap_pos(l.pos + rise, kWorldExtent);
@@ -340,8 +309,7 @@ std::uint32_t lay_things(const PutCall& c, PropId id, std::uint32_t want, Born&&
         ++done;
     };
     const auto rows = [&](const vec3& mid, float room) {
-        const quat q = orient_on_face(face, 0.0f);
-        const vec3 step = turned_half(own, q) * 2.0f + vec3{kPlaceGapM, kPlaceGapM, kPlaceGapM};
+        const vec3 step = turned_half(own, turn_quat(turns[0])) * 2.0f + vec3{kPlaceGapM, kPlaceGapM, kPlaceGapM};
         const auto slots = [&](int axis) {
             return 1 + 2 * std::max(0, static_cast<int>(room / vec_axis(step, axis) - 0.5f));
         };
@@ -354,7 +322,7 @@ std::uint32_t lay_things(const PutCall& c, PropId id, std::uint32_t want, Born&&
                         static_cast<float>(from_middle(a)) * vec_axis(step, gf.tanA);
                     vec_axis(spot, gf.tanB) +=
                         static_cast<float>(from_middle(b)) * vec_axis(step, gf.tanB);
-                    lay(spot, q, static_cast<float>(h) * vec_axis(step, gf.axis), false);
+                    lay(spot, turns[0], static_cast<float>(h) * vec_axis(step, gf.axis), false);
                 }
     };
     if (c.where == Where::Ahead) {
@@ -364,11 +332,10 @@ std::uint32_t lay_things(const PutCall& c, PropId id, std::uint32_t want, Born&&
         constexpr float kSideStepM = 2.0f * kVoxelSize;
         for (const float d : kAheadM)
             for (int k = 0; k < kSideSteps; ++k)
-                for (int turn = 0; turn < 2 && done < want; ++turn)
+                for (int t = 0; t < 2 && done < want; ++t)
                     lay(c.at + c.me.fwd * d -
                             c.me.left * (static_cast<float>(from_middle(k)) * kSideStepM),
-                        orient_on_face(face, static_cast<float>(turn) * kQuarterTurn), 0.0f,
-                        true);
+                        turns[t], 0.0f, true);
         rows(c.at + c.me.fwd * kCellSize, kCellSize);
         return done;
     }
@@ -390,10 +357,11 @@ bool put_props_of(const PutCall& c, PropId id, Dress&& dress) {
     vec3 first{};
     const std::uint32_t done = lay_things(c, id, c.count, [&](const Laid& l) {
         SubVoxelAnchor at = l.anchor;
-        const bool stands = l.held && seat_on_anchor(at, id, l.pos, l.q);
+        const bool stands = l.held && seat_on_anchor(at, l.half, l.pos, l.turn);
         const Entity e =
             stands ? put_prop(reg, c.layer, id, at)
-                   : spawn_prop_body(reg, c.layer, BodyState{.pos = l.pos, .q = l.q}, id, 0.0f);
+                   : spawn_prop_body(reg, c.layer,
+                                     BodyState{.pos = l.pos, .q = turn_quat(l.turn)}, id, 0.0f);
         dress(e);
         if (!stands) ++loose;
         if (born++ == 0) first = l.pos;
@@ -613,7 +581,7 @@ bool put_items(const PutCall& c) {
         vec3 at{};
         const std::uint32_t laid =
             lay_things(c, prop_of(item), 1, [&](const Laid& l) {
-                (void)spawn_pickup(*c.ctx.ecs, c.layer, BodyState{.pos = l.pos, .q = l.q}, item,
+                (void)spawn_pickup(*c.ctx.ecs, c.layer, BodyState{.pos = l.pos, .q = turn_quat(l.turn)}, item,
                                    count, c.charge);
                 at = l.pos;
             });

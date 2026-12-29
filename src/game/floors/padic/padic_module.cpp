@@ -166,150 +166,73 @@ int pick_clear_spots(const MacroGrid& grid, PadicStandSpot* spots, int n) {
     return clear;
 }
 
-// Место вещи от якоря считает модуль: сдвиг в шагах 1/16 кубика и поворот — куда смотрят верх и спина.
-// Вещь тоньше кубика ставится в один кубик целиком: иначе её половина заняла бы чужой.
-Entity padic_seat(Registry& reg, LayerId layer, PropId id, SubVoxelAnchor anchor, const vec3& pos,
-                const quat& q) {
+// Половина размера вещи в шагах 1/16 кубика (15,625 мм), вверх: иначе вещь войдёт в опору
+int padic_half(int mm) { return (mm * 32 + 999) / 1000; }
+
+// Сдвиг от кубика sub до шага at внутри клетки; вещь тоньше кубика стоит посреди одного кубика
+int padic_shift(int sub, int half, int at) {
+    return half > 8 ? at - 16 * sub - 8 : 16 * (((at - (sub < 4 ? 1 : 0)) >> 4) - sub);
+}
+
+Entity padic_flush(Registry& reg, const World& world, LayerId layer, PropId id, const SurfaceFace& sf,
+        std::uint8_t upFace, std::uint8_t backFace, const int (&at)[3]) {
+    SubVoxelAnchor anchor = anchor_from_surface(sf);
+    if (sf.columns == 0 || !anchor_alive(world, anchor)) return entt::null;
     const auto& d = prop_def(id);
-    const float half[3] = {static_cast<float>(d.sizeXMm) * 0.0005f,
-                           static_cast<float>(d.sizeYMm) * 0.0005f,
-                           static_cast<float>(d.sizeZMm) * 0.0005f};
-    vec3 axis[3];
-    std::uint8_t face[3];
-    for (int k = 0; k < 3; ++k) {
-        vec3 unit{};
-        vec_axis(unit, k) = 1.0f;
-        axis[k] = quat_rotate(q, unit);
-        int lead = 0;
-        for (int i = 1; i < 3; ++i)
-            if (std::fabs(vec_axis(axis[k], i)) > std::fabs(vec_axis(axis[k], lead))) lead = i;
-        face[k] = anchor_face_pack(lead, vec_axis(axis[k], lead) < 0.0f ? -1 : 1);
-    }
-    const vec3 centre = anchor_cube_centre(anchor);
+    const int sub[3] = {anchor.subX, anchor.subY, anchor.subZ};
     int step[3];
     for (int i = 0; i < 3; ++i) {
-        step[i] = static_cast<int>(std::lround(
-            wrap_delta_f(vec_axis(centre, i), vec_axis(pos, i), kWorldExtent) / kSeatStepM));
-        float reach = 0.0f;
-        for (int k = 0; k < 3; ++k) reach += std::fabs(vec_axis(axis[k], i)) * half[k];
-        if (2.0f * reach <= kVoxelSize) {
-            // кубик — 16 шагов, его центр от центра кубика якоря кратен 16
-            const int cube = static_cast<int>(
-                std::floor(static_cast<float>(step[i] + (step[i] > 0 ? 7 : 8)) / 16.0f));
-            const int room = 8 - static_cast<int>(std::ceil(reach / kSeatStepM));
-            step[i] = std::clamp(step[i], cube * 16 - room, cube * 16 + room);
-        }
+        const int half = padic_half(i == anchor_face_axis(upFace)     ? d.sizeZMm
+                                : i == anchor_face_axis(backFace) ? d.sizeYMm
+                                                                  : d.sizeXMm);
+        step[i] = i == anchor_face_axis(sf.face) ? anchor_face_dir(sf.face) * (8 + half)
+                                                 : padic_shift(sub[i], half, at[i]);
         if (step[i] < -127 || step[i] > 127) return entt::null;
     }
     anchor.seat = AnchorSeat{static_cast<std::int8_t>(step[0]), static_cast<std::int8_t>(step[1]),
-                             static_cast<std::int8_t>(step[2]), turn_of(face[2], face[1])};
+                             static_cast<std::int8_t>(step[2]), turn_of(upFace, backFace)};
     return put_prop(reg, layer, id, anchor);
 }
 
-Entity padic_put(Registry& reg, const World& world, LayerId layer, const vec3& pos,
-                 const SubVoxelAnchor& anchor, PropId id, float yaw) {
-    return anchor_alive(world, anchor)
-               ? padic_seat(reg, layer, id, anchor, wrap_pos(pos, kWorldExtent),
-                          quat_about_z(yaw))
-               : entt::null;
-}
-
-Entity padic_stand(Registry& reg, const World& world, LayerId layer, int floorCx,
-                   int floorCy, int floorCz, std::uint8_t floorFace,
-                   std::uint8_t backFace, PropId id) {
+Entity padic_stand(Registry& reg, const World& world, LayerId layer, int floorCx, int floorCy,
+        int floorCz, std::uint8_t floorFace, std::uint8_t backFace, PropId id) {
     if (floorFace >= 6 || backFace >= 6) return entt::null;
-    floorCx = wrap_macro(floorCx);
-    floorCy = wrap_macro(floorCy);
-    floorCz = wrap_macro(floorCz);
     const int upAxis = anchor_face_axis(floorFace);
-    const int upSign = anchor_face_dir(floorFace);
     const int backAxis = anchor_face_axis(backFace);
     const int backDir = anchor_face_dir(backFace);
     if (upAxis == backAxis) return entt::null;
     const MacroGrid& grid = world.grid();
-    const SurfaceFace sff = surface_face_at(grid, floorCx, floorCy, floorCz, floorFace);
-    if (sff.columns == 0) return entt::null;
-    const int floorAt[3] = {floorCx, floorCy, floorCz};
-    int at[3] = {floorCx, floorCy, floorCz};
-    at[upAxis] = wrap_macro(at[upAxis] + upSign);
-    int wc[3] = {at[0], at[1], at[2]};
-    wc[backAxis] = wrap_macro(wc[backAxis] - backDir);
-    const SurfaceFace sfw = surface_face_at(grid, wc[0], wc[1], wc[2], backFace);
-    if (sfw.columns == 0) return entt::null;
-    const auto& d = prop_def(id);
-    const float depth = static_cast<float>(d.sizeYMm) * 0.001f;
-    const float slide = 0.5f * kCellSize - (0.5f * depth + 0.02f);
-    const int floorEdge = upSign > 0 ? sff.layer + 1 : sff.layer;
-    const float standM = static_cast<float>(floorAt[upAxis]) * kCellSize +
-                         static_cast<float>(floorEdge) * kVoxelSize;
-    const float wallRecess =
-        static_cast<float>(backDir > 0 ? kSubDim - 1 - sfw.layer : sfw.layer) * kVoxelSize;
-    vec3 pos{(static_cast<float>(at[0]) + 0.5f) * kCellSize,
-             (static_cast<float>(at[1]) + 0.5f) * kCellSize,
-             (static_cast<float>(at[2]) + 0.5f) * kCellSize};
-    vec_axis(pos, backAxis) += static_cast<float>(-backDir) * (slide + wallRecess);
-    vec_axis(pos, upAxis) =
-        standM + static_cast<float>(upSign) *
-                     (0.5f * static_cast<float>(d.sizeZMm) * 0.001f + 0.01f);
+    int wc[3] = {floorCx, floorCy, floorCz};
+    wc[upAxis] += anchor_face_dir(floorFace);
+    wc[backAxis] -= backDir;
+    const SurfaceFace wall = surface_face_at(grid, wc[0], wc[1], wc[2], backFace);
+    if (wall.columns == 0) return entt::null;
+    int at[3] = {64, 64, 64};
+    at[backAxis] = 16 * wall.layer + (backDir > 0 ? 16 - 128 : 128) +
+                   backDir * padic_half(prop_def(id).sizeYMm);
     int sub[3];
-    for (int i = 0; i < 3; ++i)
-        sub[i] = std::clamp(
-            static_cast<int>(std::floor(
-                (vec_axis(pos, i) - static_cast<float>(floorAt[i]) * kCellSize) / kVoxelSize)),
-            0, kSubDim - 1);
+    for (int i = 0; i < 3; ++i) sub[i] = std::clamp(at[i] >> 4, 0, kSubDim - 1);
     const AnchorUV uv = anchor_face_uv(floorFace, sub[0], sub[1], sub[2]);
-    const SurfaceFace under =
-        surface_column_at(grid, floorCx, floorCy, floorCz, floorFace, uv.u, uv.v);
-    if (under.columns == 0) return entt::null;
-    const SubVoxelAnchor anchor = anchor_from_surface(under);
-    if (!anchor_alive(world, anchor)) return entt::null;
-    vec3 up{};
-    vec_axis(up, upAxis) = static_cast<float>(upSign);
-    vec3 back{};
-    vec_axis(back, backAxis) = static_cast<float>(-backDir);
-    return padic_seat(reg, layer, id, anchor, wrap_pos(pos, kWorldExtent),
-                    quat_from_basis(cross(back, up), back, up));
-}
-
-quat padic_orient_on_face(std::uint8_t face, float spin) {
-    if (face >= 6 || !std::isfinite(spin)) return quat{};
-    const int axis = anchor_face_axis(face);
-    const float dir = static_cast<float>(anchor_face_dir(face));
-    quat tilt{};
-    constexpr float kHalfPi = 1.5707963267948966f;
-    if (axis == 2) {
-        if (dir < 0.0f) tilt = quat{1.0f, 0.0f, 0.0f, 0.0f};
-    } else {
-        const float a = (axis == 0 ? dir : -dir) * kHalfPi * 0.5f;
-        tilt = axis == 0 ? quat{0.0f, std::sin(a), 0.0f, std::cos(a)}
-                         : quat{std::sin(a), 0.0f, 0.0f, std::cos(a)};
-    }
-    return quat_mul(tilt, quat_about_z(spin));
+    return padic_flush(reg, world, layer, id,
+        surface_column_at(grid, floorCx, floorCy, floorCz, floorFace, uv.u, uv.v),
+        floorFace, anchor_face_pack(backAxis, -backDir), at);
 }
 
 Entity padic_hang(Registry& reg, const World& world, LayerId layer, int supCx, int supCy,
-                  int supCz, std::uint8_t hangFace, PropId id, float dropM,
-                  float yaw = 0.0f) {
-    if (hangFace >= 6 || !std::isfinite(dropM) || !std::isfinite(yaw)) return entt::null;
-    supCx = wrap_macro(supCx);
-    supCy = wrap_macro(supCy);
-    supCz = wrap_macro(supCz);
-    const SurfaceFace sf = surface_face_at(world.grid(), supCx, supCy, supCz, hangFace);
-    if (sf.columns == 0) return entt::null;
+        int supCz, std::uint8_t hangFace, PropId id) {
     const int axis = anchor_face_axis(hangFace);
-    const int dir = anchor_face_dir(hangFace);
-    const int sup[3] = {supCx, supCy, supCz};
-    const int edge = dir > 0 ? sf.layer + 1 : sf.layer;
-    const float faceM = static_cast<float>(sup[axis]) * kCellSize +
-                        static_cast<float>(edge) * kVoxelSize;
-    vec3 pos{(static_cast<float>(supCx) + 0.5f) * kCellSize,
-             (static_cast<float>(supCy) + 0.5f) * kCellSize,
-             (static_cast<float>(supCz) + 0.5f) * kCellSize};
-    vec_axis(pos, axis) = faceM + static_cast<float>(dir) * dropM;
-    const SubVoxelAnchor anchor = anchor_from_surface(sf);
-    if (!anchor_alive(world, anchor)) return entt::null;
-    return padic_seat(reg, layer, id, anchor, wrap_pos(pos, kWorldExtent),
-                    padic_orient_on_face(anchor_face_pack(axis, -dir), yaw));
+    return padic_flush(reg, world, layer, id,
+        surface_face_at(world.grid(), supCx, supCy, supCz, hangFace),
+        anchor_face_pack(axis, -anchor_face_dir(hangFace)),
+        anchor_face_pack(axis == 2 ? 1 : 2, +1), {64, 64, 64});
+}
+
+// rise — на сколько шагов середина вещи выше середины клетки
+Entity padic_wall(Registry& reg, const World& world, LayerId layer, const SurfaceFace& sf, PropId id,
+        int rise) {
+    return padic_flush(reg, world, layer, id, sf, anchor_face_pack(2, +1),
+        anchor_face_pack(anchor_face_axis(sf.face), -anchor_face_dir(sf.face)),
+        {64, 64, 64 + rise});
 }
 
 bool pd_door_touches_hermetic(const World& world, const Doorway& dw, int upAxis) {
@@ -331,7 +254,6 @@ bool pd_put_door_switch(Registry& reg, const World& world, LayerId layer,
     // 1.125 м над полом: середина субвокселя 4 — высота руки
     constexpr int kHandAtom = 4;
     constexpr PropId kSwitch = PropId::LiftButton;
-    const float thick = static_cast<float>(prop_def(kSwitch).sizeYMm) * 0.001f;
     const MacroGrid& grid = world.grid();
     const std::uint8_t face = anchor_face_pack(dw.axis, side);
     for (int along : {+1, -1}) {
@@ -342,28 +264,12 @@ bool pd_put_door_switch(Registry& reg, const World& world, LayerId layer,
             const SurfaceFace sf =
                 surface_column_at(grid, wall[0], wall[1], wall[2], face, u, kHandAtom);
             if (sf.columns == 0u) continue;
-            const SubVoxelAnchor anchor = anchor_from_surface(sf);
-            if (!anchor_alive(world, anchor)) continue;
-            const int edge = side > 0 ? static_cast<int>(sf.layer) + 1
-                                      : static_cast<int>(sf.layer);
-            vec3 pos{};
-            vec_axis(pos, dw.axis) =
-                static_cast<float>(wall[dw.axis]) * kCellSize +
-                static_cast<float>(edge) * kVoxelSize +
-                static_cast<float>(side) * (0.5f * thick + 0.02f);
-            vec_axis(pos, tanAxis) =
-                static_cast<float>(wall[tanAxis]) * kCellSize +
-                (static_cast<float>(u) + 0.5f) * kVoxelSize;
-            vec_axis(pos, gf.axis) =
-                static_cast<float>(wall[gf.axis]) * kCellSize +
-                (static_cast<float>(kHandAtom) + 0.5f) * kVoxelSize;
-            vec3 up{};
-            vec_axis(up, gf.axis) = static_cast<float>(gf.upSign);
-            vec3 back{};
-            vec_axis(back, dw.axis) = static_cast<float>(-side);
-            const Entity e = padic_seat(
-                reg, layer, kSwitch, anchor, wrap_pos(pos, kWorldExtent),
-                quat_from_basis(cross(back, up), back, up));
+            int at[3] = {64, 64, 64};
+            at[tanAxis] = 16 * u + 8;
+            at[gf.axis] = 16 * kHandAtom + 8;
+            const Entity e = padic_flush(reg, world, layer, kSwitch, sf,
+                                         anchor_face_pack(gf.axis, gf.upSign),
+                                         anchor_face_pack(dw.axis, -side), at);
             if (e == entt::null) continue;
             attach_prop_interact(reg, e, interact_row("door_switch"), group);
             int air[3] = {wall[0], wall[1], wall[2]};
@@ -425,19 +331,18 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
             surface_face_at(grid, wx, wy, ceilZ, downFace).columns > 0 ? ceilZ
                                                                        : wz;
         const Entity b = padic_hang(reg, world, layer, wx, wy, supZ,
-                                    downFace, PropId::PadicStairBulb,
-                                    0.45f);
+                                    downFace, PropId::PadicStairBulb);
         if (b == entt::null) return false;
         attach_prop_light(reg, b, lid);
         return true;
     };
 
-    auto hang_lamp = [&](int cx, int cy, int supZ, PropId prop, float dropM,
+    auto hang_lamp = [&](int cx, int cy, int supZ, PropId prop,
                          auto light) -> bool {
         const int wx = wrap_macro(cx), wy = wrap_macro(cy), wz = wrap_macro(supZ);
         if (surface_face_at(grid, wx, wy, wz, downFace).columns == 0) return false;
         const Entity e =
-            padic_hang(reg, world, layer, wx, wy, wz, downFace, prop, dropM);
+            padic_hang(reg, world, layer, wx, wy, wz, downFace, prop);
         if (e == entt::null) return false;
         attach_prop_light(reg, e, light);
         return true;
@@ -460,16 +365,16 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
         fast_hub_cell(hub, hx, hy);
         const int cx = static_cast<int>(hx);
         const int cy = static_cast<int>(hy);
-        if (hang_lamp(cx + 2, cy, 5, PropId::BareBulb, 0.25f,
+        if (hang_lamp(cx + 2, cy, 5, PropId::BareBulb,
                       hubPrimary[hub & 3]))
             ++count;
-        if (hang_lamp(cx - 2, cy, 5, PropId::BareBulb, 0.25f,
+        if (hang_lamp(cx - 2, cy, 5, PropId::BareBulb,
                       light_row("duty_lantern")))
             ++count;
-        if (hang_lamp(cx, cy + 2, 5, PropId::BareBulb, 0.25f,
+        if (hang_lamp(cx, cy + 2, 5, PropId::BareBulb,
                       hubSecondary[hub & 3]))
             ++count;
-        if (hang_lamp(cx, cy - 2, 5, PropId::BareBulb, 0.25f,
+        if (hang_lamp(cx, cy - 2, 5, PropId::BareBulb,
                       light_row("duty_lantern")))
             ++count;
         for (int b = 0; b <= kLastBase; b += kStorey) {
@@ -485,11 +390,11 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
                        ? light_row("bunker_cage_lamp")
                        : ((storeyIdx & 3) == 1 ? light_row("padic_stair_bulb")
                                                : light_row("duty_lantern")));
-            if (hang_lamp(cx + ox, cy, ceilZ, PropId::PadicStairBulb, 0.25f,
+            if (hang_lamp(cx + ox, cy, ceilZ, PropId::PadicStairBulb,
                           lobbyLid))
                 ++count;
             if (b == 6 &&
-                hang_lamp(cx - ox, cy, ceilZ, PropId::BareBulb, 0.25f,
+                hang_lamp(cx - ox, cy, ceilZ, PropId::BareBulb,
                           (hub & 1) == 0 ? light_row("duty_lantern")
                                          : light_row("drl_fluorescent")))
                 ++count;
@@ -502,17 +407,7 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
                 const SurfaceFace sfw = surface_face_at(
                     grid, wx, wy, b, anchor_face_pack(1, -1));
                 if (sfw.columns >= 32) {
-                    const float rec = static_cast<float>(sfw.layer) * kVoxelSize;
-                    const float slide = 0.5f * kCellSize - (0.02f + 0.02f);
-                    const vec3 spos{
-                        (static_cast<float>(wx) + 0.5f) * kCellSize,
-                        (static_cast<float>(ay) + 0.5f) * kCellSize + (slide + rec),
-                        (static_cast<float>(b) + 0.5f) * kCellSize + 0.28f,
-                    };
-                    if (padic_put(reg, world, layer, spos,
-                                  anchor_from_surface(sfw),
-                                  PropId::SignLiftShaft,
-                                  0.0f) != entt::null)
+                    if (padic_wall(reg, world, layer, sfw, PropId::SignLiftShaft, 18) != entt::null)
                         ++count;
                 }
             }
@@ -533,21 +428,7 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
                     const SurfaceFace snf = surface_face_at(
                         grid, nx, nwy, b, anchor_face_pack(1, +1));
                     if (snf.columns >= 32) {
-                        const float rec =
-                            static_cast<float>(kSubDim - 1 - snf.layer) *
-                            kVoxelSize;
-                        const float slide =
-                            0.5f * kCellSize - (0.5f * 0.080f + 0.02f);
-                        const vec3 npos{
-                            (static_cast<float>(nx) + 0.5f) * kCellSize,
-                            (static_cast<float>(ny2) + 0.5f) * kCellSize -
-                                (slide + rec),
-                            (static_cast<float>(b) + 0.5f) * kCellSize + 0.24f,
-                        };
-                        if (padic_put(reg, world, layer, npos,
-                                      anchor_from_surface(snf),
-                                      PropId::NoticeBoard,
-                                      3.1415926535897932f) != entt::null)
+                        if (padic_wall(reg, world, layer, snf, PropId::NoticeBoard, 15) != entt::null)
                             ++count;
                     }
                 }
@@ -617,23 +498,7 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
                             const bool board = ((bi + bj + storeyIdx) & 1) == 0;
                             const PropId wpid = board ? PropId::NoticeBoard
                                                       : PropId::ElectricalShield;
-                            const float depthM =
-                                static_cast<float>(prop_def(wpid).sizeYMm) * 0.001f;
-                            const float shiftZ = board ? 0.24f : 0.20f;
-                            const float recess =
-                                static_cast<float>(kSubDim - 1 - sfw.layer) *
-                                kVoxelSize;
-                            const float slide =
-                                0.5f * kCellSize - (0.5f * depthM + 0.02f);
-                            const vec3 pos{
-                                (static_cast<float>(cx) + 0.5f) * kCellSize,
-                                (static_cast<float>(cy) + 0.5f) * kCellSize -
-                                    (slide + recess),
-                                (static_cast<float>(b) + 0.5f) * kCellSize + shiftZ,
-                            };
-                            if (padic_put(reg, world, layer, pos,
-                                          anchor_from_surface(sfw), wpid,
-                                          3.1415926535897932f) != entt::null) {
+                            if (padic_wall(reg, world, layer, sfw, wpid, board ? 15 : 13) != entt::null) {
                                 ++count;
                             }
                         }
@@ -646,17 +511,7 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
                             surface_face_at(grid, scx, wrap_macro(by), b,
                                             anchor_face_pack(1, -1));
                         if (sfs.columns >= 32) {
-                            const float rec = static_cast<float>(sfs.layer) * kVoxelSize;
-                            const float slide = 0.5f * kCellSize - (0.02f + 0.02f);
-                            const vec3 spos{
-                                (static_cast<float>(scx) + 0.5f) * kCellSize,
-                                (static_cast<float>(scy) + 0.5f) * kCellSize + (slide + rec),
-                                (static_cast<float>(b) + 0.5f) * kCellSize + 0.28f,
-                            };
-                            if (padic_put(reg, world, layer, spos,
-                                          anchor_from_surface(sfs),
-                                          PropId::SignLiftShaft,
-                                          0.0f) != entt::null)
+                            if (padic_wall(reg, world, layer, sfs, PropId::SignLiftShaft, 18) != entt::null)
                                 ++count;
                         }
                     }
@@ -766,7 +621,7 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
                 ++count;
             }
         }
-        if (hang_lamp(px, wrap_macro(py + 1), liqB + 2, PropId::FloodLamp, 0.2f,
+        if (hang_lamp(px, wrap_macro(py + 1), liqB + 2, PropId::FloodLamp,
                       light_row("bunker_cage_lamp")))
             ++count;
         const int bx2 = wrap_macro(px + 1);
@@ -820,7 +675,7 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
                 ++count;
             }
         }
-        if (hang_lamp(tpx, tpy, attB + 2, PropId::FloodLamp, 0.2f,
+        if (hang_lamp(tpx, tpy, attB + 2, PropId::FloodLamp,
                       light_row("drl_fluorescent")))
             ++count;
     }
@@ -842,9 +697,9 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
             for (int t = 8; t < kMacroDim; t += stepT) {
                 const int row = band + ((t >> 4) & 1);
                 const LightId tLid = ((t >> 4) & 1) == 0 ? cLidA : cLidB;
-                if (hang_lamp(row, t, b + 2, PropId::FloodLamp, 0.2f, tLid))
+                if (hang_lamp(row, t, b + 2, PropId::FloodLamp, tLid))
                     ++corridorLamps;
-                if (hang_lamp(t, row, b + 2, PropId::FloodLamp, 0.2f, tLid))
+                if (hang_lamp(t, row, b + 2, PropId::FloodLamp, tLid))
                     ++corridorLamps;
             }
         }
@@ -880,7 +735,7 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
         const int lx = wrap_macro(static_cast<int>(bx.x) + bx.sx / 2);
         const int ly = wrap_macro(static_cast<int>(bx.y) + bx.sy / 2);
         const int lz = wrap_macro(static_cast<int>(bx.z) + kStorey - 1);
-        if (hang_lamp(lx, ly, lz, PropId::BareBulb, 0.3f, rLid))
+        if (hang_lamp(lx, ly, lz, PropId::BareBulb, rLid))
             ++roomLamps;
     }
     count += roomLamps;
@@ -948,7 +803,6 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
             }
         }
         if (hang_lamp(ss.x, ss.y, static_cast<int>(ss.z) + 2, PropId::BareBulb,
-                      0.25f,
                       ss.kind == 1u ? light_row("duty_lantern")
                                     : light_row("emergency_red_plafon")))
             ++count;
@@ -1046,7 +900,7 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
                                 hazProp) != entt::null)
                     ++count;
             }
-            if (hang_lamp(bx, by, bb + 2, PropId::BareBulb, 0.25f,
+            if (hang_lamp(bx, by, bb + 2, PropId::BareBulb,
                           (k & 1) == 0 ? light_row("emergency_red_plafon")
                                        : light_row("duty_lantern")))
                 ++count;
@@ -1090,7 +944,7 @@ std::uint32_t padic_place(const FloorPlaceCtx& ctx) {
                                 upFace, anchor_face_pack(1, -1),
                                 PropId::CableDrum) != entt::null)
                     ++count;
-                if (hang_lamp(hx, hy, sb + 2, PropId::BareBulb, 0.25f,
+                if (hang_lamp(hx, hy, sb + 2, PropId::BareBulb,
                               ((li + si) & 1) == 0
                                   ? light_row("emergency_red_plafon")
                                   : light_row("padic_stair_bulb")))

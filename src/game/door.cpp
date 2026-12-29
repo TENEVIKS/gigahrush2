@@ -288,60 +288,42 @@ DeedRefusal switch_use(World& w, const Registry& reg, const Doors& doors, LayerI
     return group_switch(w, doors, ia->group, on, reg, layer, dirty, noise, actor);
 }
 
-// Место обвеса от якоря в шагах 1/16 кубика; вещь тоньше кубика стоит в одном кубике целиком
-static bool lift_seat(SubVoxelAnchor& anchor, const vec3& pos, PropId id, std::uint8_t upFace,
-                      std::uint8_t backFace) {
+// Шаг места — 1/16 кубика, 15,625 мм; половину берут вверх: иначе вещь войдёт в опору
+static int lift_half(int mm) { return (mm * 32 + 999) / 1000; }
+
+static Entity lift_flush(Registry& reg, const World& world, LayerId layer, PropId id,
+                         const SurfaceFace& sf, std::uint8_t upFace, std::uint8_t backFace,
+                         const int (&at)[3]) {
+    SubVoxelAnchor anchor = anchor_from_surface(sf);
+    if (sf.columns == 0 || !anchor_alive(world, anchor)) return entt::null;
     const auto& d = prop_def(id);
-    const int upAxis = anchor_face_axis(upFace);
-    const int backAxis = anchor_face_axis(backFace);
-    if (upAxis == backAxis) return false;
-    float reach[3];
-    reach[upAxis] = static_cast<float>(d.sizeZMm) * 0.0005f;
-    reach[backAxis] = static_cast<float>(d.sizeYMm) * 0.0005f;
-    reach[3 - upAxis - backAxis] = static_cast<float>(d.sizeXMm) * 0.0005f;
-    const vec3 centre = anchor_cube_centre(anchor);
+    const int sub[3] = {anchor.subX, anchor.subY, anchor.subZ};
     int step[3];
     for (int i = 0; i < 3; ++i) {
-        step[i] = static_cast<int>(std::lround(
-            wrap_delta_f(vec_axis(centre, i), vec_axis(pos, i), kWorldExtent) / kSeatStepM));
-        if (2.0f * reach[i] <= kVoxelSize) {
-            const int cube = static_cast<int>(
-                std::floor(static_cast<float>(step[i] + (step[i] > 0 ? 7 : 8)) / 16.0f));
-            const int room = 8 - static_cast<int>(std::ceil(reach[i] / kSeatStepM));
-            step[i] = std::clamp(step[i], cube * 16 - room, cube * 16 + room);
-        }
-        if (step[i] < -127 || step[i] > 127) return false;
+        const int half = lift_half(i == anchor_face_axis(upFace)     ? d.sizeZMm
+                                   : i == anchor_face_axis(backFace) ? d.sizeYMm
+                                                                     : d.sizeXMm);
+        step[i] = i == anchor_face_axis(sf.face) ? anchor_face_dir(sf.face) * (8 + half)
+                  : half > 8                     ? at[i] - 16 * sub[i] - 8
+                                                 : 0;
+        if (step[i] < -127 || step[i] > 127) return entt::null;
     }
     anchor.seat = AnchorSeat{static_cast<std::int8_t>(step[0]), static_cast<std::int8_t>(step[1]),
                              static_cast<std::int8_t>(step[2]), turn_of(upFace, backFace)};
-    return true;
+    return put_prop(reg, layer, id, anchor);
 }
 
 static Entity lift_put_on_wall(Registry& reg, const World& world, LayerId layer,
                                int wallCx, int wallCy, int wallCz,
                                std::uint8_t wallFace, PropId id) {
     if (!prop_valid(id) || wallFace >= 6) return entt::null;
-    const SurfaceFace sf = surface_face_at(world.grid(), wallCx, wallCy, wallCz, wallFace);
-    if (sf.columns == 0) return entt::null;
-    SubVoxelAnchor anchor = anchor_from_surface(sf);
-    if (!anchor_alive(world, anchor)) return entt::null;
     const int axis = anchor_face_axis(wallFace);
-    const int dir = anchor_face_dir(wallFace);
-    int at[3] = {wallCx, wallCy, wallCz};
-    at[axis] += dir;
-    const float thick = static_cast<float>(prop_def(id).sizeYMm) * 0.001f;
-    const float slide = 0.5f * kCellSize - (0.5f * thick + 0.02f);
-    const float recess =
-        static_cast<float>(dir > 0 ? kSubDim - 1 - sf.layer : sf.layer) * kVoxelSize;
-    vec3 pos{(static_cast<float>(at[0]) + 0.5f) * kCellSize,
-             (static_cast<float>(at[1]) + 0.5f) * kCellSize,
-             (static_cast<float>(at[2]) + 0.5f) * kCellSize};
-    vec_axis(pos, axis) += static_cast<float>(-dir) * (slide + recess);
     const GravityFrame gf = steer_frame_of(&world.gravity());
     const std::uint8_t upFace = gf.axis != axis ? anchor_face_pack(gf.axis, gf.upSign)
                                                 : anchor_face_pack(axis == 2 ? 1 : 2, 1);
-    if (!lift_seat(anchor, pos, id, upFace, anchor_face_pack(axis, -dir))) return entt::null;
-    return put_prop(reg, layer, id, anchor);
+    return lift_flush(reg, world, layer, id,
+                      surface_face_at(world.grid(), wallCx, wallCy, wallCz, wallFace), upFace,
+                      anchor_face_pack(axis, -anchor_face_dir(wallFace)), {64, 64, 64});
 }
 
 static Entity lift_put_under_ceiling(Registry& reg, const World& world, LayerId layer,
@@ -351,36 +333,17 @@ static Entity lift_put_under_ceiling(Registry& reg, const World& world, LayerId 
     const int backAxis = anchor_face_axis(backWallFace);
     if (backAxis == gf.axis) return entt::null;
     const CabinCell cab = lift_cabin_cell(gf, hub, kFloorArrivalCoord);
-    const int at[3] = {cab.cx, cab.cy, cab.cz};
-    int sup[3] = {at[0], at[1], at[2]};
+    int sup[3] = {cab.cx, cab.cy, cab.cz};
     sup[gf.axis] += gf.upSign;
-    vec3 pos{(static_cast<float>(at[0]) + 0.5f) * kCellSize,
-             (static_cast<float>(at[1]) + 0.5f) * kCellSize,
-             (static_cast<float>(at[2]) + 0.5f) * kCellSize};
     // Кубик у задней стены: посреди кабины вещь под потолком упирает в себя ездока выше её низа,
-    // и он не может отойти от проёма. От центра клетки до центра крайнего кубика — полклетки без полкубика
-    vec_axis(pos, backAxis) -= static_cast<float>(anchor_face_dir(backWallFace)) * 0.5f *
-                               (kCellSize - kVoxelSize);
-    int col[3];
-    for (int i = 0; i < 3; ++i)
-        col[i] = std::clamp(static_cast<int>(std::floor(vec_axis(pos, i) / kVoxelSize)) -
-                                at[i] * kSubDim,
-                            0, kSubDim - 1);
-    const std::uint8_t face = anchor_face_pack(gf.axis, -gf.upSign);
-    const SurfaceFace sf = surface_column_at(world.grid(), sup[0], sup[1], sup[2], face,
-                                             col[gf.tanA], col[gf.tanB]);
-    if (sf.columns == 0) return entt::null;
-    SubVoxelAnchor anchor = anchor_from_surface(sf);
-    if (!anchor_alive(world, anchor)) return entt::null;
-    const int edge = gf.upSign < 0 ? sf.layer + 1 : sf.layer;
-    const float half = static_cast<float>(prop_def(id).sizeZMm) * 0.0005f;
-    vec_axis(pos, gf.axis) = static_cast<float>(sup[gf.axis]) * kCellSize +
-                             static_cast<float>(edge) * kVoxelSize -
-                             static_cast<float>(gf.upSign) * half;
-    if (!lift_seat(anchor, pos, id, anchor_face_pack(gf.axis, gf.upSign),
-                   anchor_face_pack(gf.tanB, 1)))
-        return entt::null;
-    return put_prop(reg, layer, id, anchor);
+    // и он не может отойти от проёма. 56 шагов — от середины клетки до середины крайнего кубика
+    int at[3] = {64, 64, 64};
+    at[backAxis] -= 56 * anchor_face_dir(backWallFace);
+    return lift_flush(reg, world, layer, id,
+                      surface_column_at(world.grid(), sup[0], sup[1], sup[2],
+                                        anchor_face_pack(gf.axis, -gf.upSign), at[gf.tanA] >> 4,
+                                        at[gf.tanB] >> 4),
+                      anchor_face_pack(gf.axis, gf.upSign), anchor_face_pack(gf.tanB, 1), at);
 }
 
 void dress_lift_portals(Registry& reg, World& w, const Doors& doors, LayerId layer,
