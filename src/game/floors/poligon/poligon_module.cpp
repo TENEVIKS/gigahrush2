@@ -34,6 +34,15 @@ constexpr bool on_way(int x, int y) {
 
 constexpr int bay_x(int i) { return kHallX0 + 1 + i * kBayStep; }
 
+constexpr int kLightX0 = kHallX0 - 4 * kBayStep;
+constexpr int kSouthY = kHallY0 + 1;
+constexpr int kNorthY = kLaneY1 + 2;
+constexpr int kMidY = 2;
+constexpr int kAirZ = (kFloorZ + 1) * kSubDim;
+constexpr int kAirTall = (kCeilZ - kFloorZ - 1) * kSubDim;
+
+constexpr int light_bay_x(int i) { return kLightX0 + 1 + i * kBayStep; }
+
 void fill_box(World& w, const int (&lo)[3], const int (&size)[3], CellType mat) {
     for (int z = 0; z < size[2]; ++z)
         for (int y = 0; y < size[1]; ++y)
@@ -42,6 +51,11 @@ void fill_box(World& w, const int (&lo)[3], const int (&size)[3], CellType mat) 
                 put_atom(w, a[0] / kSubDim, a[1] / kSubDim, a[2] / kSubDim, a[0] % kSubDim,
                          a[1] % kSubDim, a[2] % kSubDim, mat);
             }
+}
+
+void bay_sheet(World& w, int bay, int cy, CellType mat) {
+    fill_box(w, {light_bay_x(bay) * kSubDim, cy * kSubDim, kAirZ},
+             {(kBayStep - 1) * kSubDim, 1, kAirTall}, mat);
 }
 
 void glass_tank(World& w, int cx, int cy, CellType fill) {
@@ -77,6 +91,20 @@ void poligon_apply_rules(World& world, int, std::uint32_t) {
     fill_box(world, {(bay_x(2) + 3) * kSubDim, 56 * kSubDim, ground}, {4, 4, 4}, neon);
     fill_box(world, {bay_x(3) * kSubDim, (kHallY0 + 1) * kSubDim, ground + 8},
              {(kBayStep - 1) * kSubDim, 1, 1}, neon);
+
+    const CellType solid = material_row("concrete");
+    const int grateZ = kAirZ + kAirTall - 4;
+    for (int ay = kSouthY * kSubDim; ay < (kLaneY0 - 1) * kSubDim; ay += 2)
+        fill_box(world, {light_bay_x(1) * kSubDim, ay, grateZ}, {(kBayStep - 1) * kSubDim, 1, 1},
+                 solid);
+    fill_box(world, {(light_bay_x(2) + 2) * kSubDim + 4, (kSouthY + kMidY) * kSubDim, kAirZ},
+             {1, kSubDim, kAirTall}, kCellAir);
+    bay_sheet(world, 0, kNorthY + kMidY, solid);
+    const int hood[3] = {(light_bay_x(1) + 2) * kSubDim + 2, (kNorthY + kMidY) * kSubDim + 2,
+                         kAirZ + kAirTall - 5};
+    fill_box(world, hood, {5, 5, 5}, solid);
+    fill_box(world, {hood[0] + 1, hood[1] + 1, hood[2] + 1}, {3, 3, 4}, kCellAir);
+    bay_sheet(world, 3, kNorthY + kMidY, material_row("glass"));
 }
 
 void generate_poligon_floor(World& world, int, std::uint32_t) {
@@ -103,6 +131,23 @@ void generate_poligon_floor(World& world, int, std::uint32_t) {
         for (int y = kLaneY0; y <= kWayY1; ++y)
             for (int x = kWayX0; x <= kWayX1; ++x)
                 if (!on_way(x, y)) put_cell(g, sm, x, y, z, wall);
+    for (int z = kFloorZ + 1; z < kCeilZ; ++z)
+        for (int y = kHallY0; y <= kHallY1; ++y)
+            for (int x = kLightX0; x < kHallX0; ++x) {
+                const bool lane = y >= kLaneY0 && y <= kLaneY1;
+                const int col = (x - kLightX0) % kBayStep;
+                const int bay = (x - kLightX0) / kBayStep;
+                const bool south = y < kLaneY0;
+                const bool front = y == kLaneY0 - 1 || y == kLaneY1 + 1;
+                const bool door = z == kFloorZ + 1 && col == (south ? 1 : kBayStep - 1);
+                const bool mid = y == (south ? kSouthY : kNorthY) + kMidY;
+                const bool gap = z == kFloorZ + 1 && col == 3;
+                const bool part = south && mid && (bay == 2 || (bay == 3 && !gap));
+                const bool post = mid && col == 4 && (south ? bay == 0 : bay == 2);
+                const bool shell = x == kLightX0 || y == kHallY0 || y == kHallY1 ||
+                                   (!lane && col == 0) || (front && !door);
+                if (shell || part || post) put_cell(g, sm, x, y, z, wall);
+            }
 }
 
 std::uint32_t poligon_doorways(int, std::uint32_t, std::vector<Doorway>&) { return 0; }
@@ -129,6 +174,16 @@ std::uint32_t poligon_place(const FloorPlaceCtx& ctx) {
     hang(kHallX1 - 1, mid, light_row("duty_lantern"));
     hang(kWayX0 + 1, mid, light_row("bare_bulb"));
     for (int y = kLaneY1 + 1; y <= kWayY1 + 1; y += 4) hang(kLiftX, y, light_row("bare_bulb"));
+    const LightId bulb = light_row("bare_bulb");
+    hang(light_bay_x(0) + 1, kSouthY + 1, bulb);
+    hang(light_bay_x(1) + 2, kSouthY + kMidY, bulb);
+    hang(light_bay_x(2) + 2, kSouthY, bulb);
+    hang(light_bay_x(3) + 2, kSouthY, bulb);
+    hang(light_bay_x(0) + 2, kNorthY + kMidY + 1, bulb);
+    hang(light_bay_x(1) + 2, kNorthY + kMidY, bulb);
+    hang(light_bay_x(2), kNorthY, light_row("lift_beacon_cyan"));
+    hang(light_bay_x(2) + 4, kNorthY + 4, bulb);
+    hang(light_bay_x(3) + 2, kNorthY + kMidY + 1, bulb);
     return n;
 }
 
