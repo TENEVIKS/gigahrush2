@@ -248,8 +248,7 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
             const auto ctSw = std::chrono::steady_clock::now();
             ctx.lightGrid.upload_baked_grid(
                 ctx.core.floor.nav.light_vis().cells.data(),
-                ctx.core.floor.nav.light_vis().cells.size(),
-                static_cast<std::uint32_t>(ctx.core.floor.nav.light_gen()));
+                ctx.core.floor.nav.light_vis().cells.size());
             std::fprintf(stderr,
                          "[carve] light_swap upload %.2f ms (gen %llu)\n",
                          static_cast<double>(carve_ms_since(ctSw)),
@@ -263,8 +262,7 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
                 ctx.lightGrid.upload_baked_cells(
                     ctx.core.floor.nav.light_vis().cells.data(),
                     ctx.core.floor.nav.light_vis().cells.size(), patchCells->data(),
-                    patchCells->size(),
-                    static_cast<std::uint32_t>(ctx.core.floor.nav.light_gen()));
+                    patchCells->size());
                 std::fprintf(stderr,
                              "[carve] light_patch upload %zu cells %.2f ms "
                              "(gen %llu)\n",

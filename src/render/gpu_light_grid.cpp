@@ -397,8 +397,7 @@ void GpuLightGrid::add_light(const vec3& pos, float radius, const vec3& color, f
     pt.dirCone = vec4{dir.x, dir.y, dir.z, cosHalf};
 }
 
-void GpuLightGrid::upload_baked_grid(const uint32_t* cells, std::size_t words,
-                                     uint32_t bakedGen) noexcept {
+void GpuLightGrid::upload_baked_grid(const uint32_t* cells, std::size_t words) noexcept {
     if (!dev_ || !ready() || cells == nullptr) return;
     constexpr std::size_t kExpect =
         static_cast<std::size_t>(kTotalGridCells) * (kGridCellSlots + 1);
@@ -428,7 +427,6 @@ void GpuLightGrid::upload_baked_grid(const uint32_t* cells, std::size_t words,
     }
     if (bakedFullStaging_.mapped == nullptr) return;
     std::memcpy(bakedFullStaging_.mapped, cells, words * sizeof(uint32_t));
-    bakedGen_ = bakedGen;
     bakedUploadPending_ = true;
     bakedFullRetireIn_ = 0u;
     // полная копия кроет любые частичные диапазоны
@@ -438,8 +436,7 @@ void GpuLightGrid::upload_baked_grid(const uint32_t* cells, std::size_t words,
 
 void GpuLightGrid::upload_baked_cells(const uint32_t* cells, std::size_t words,
                                       const uint32_t* changed,
-                                      std::size_t nChanged,
-                                      uint32_t bakedGen) noexcept {
+                                      std::size_t nChanged) noexcept {
     if (!dev_ || !ready() || cells == nullptr) return;
     constexpr std::size_t kExpect =
         static_cast<std::size_t>(kTotalGridCells) * (kGridCellSlots + 1);
@@ -450,13 +447,12 @@ void GpuLightGrid::upload_baked_cells(const uint32_t* cells, std::size_t words,
                      words, kExpect);
         return;
     }
-    bakedGen_ = bakedGen;
     // полная заливка того же кадра главнее
     if (bakedUploadPending_) return;
     if (changed == nullptr || nChanged == 0) return;
     if (static_cast<std::size_t>(patchWriteCells_) + nChanged > kPatchMaxCells ||
         bakedPatchMapped_[patchSlot_] == nullptr) {
-        upload_baked_grid(cells, words, bakedGen);
+        upload_baked_grid(cells, words);
         return;
     }
     constexpr VkDeviceSize kCellBytes = sizeof(GpuGridCell);
@@ -859,7 +855,6 @@ void GpuLightGrid::destroy() noexcept {
     cellOverflow_ = 0;
     cellOverflowPeak_ = 0;
     overflowFrames_ = 0;
-    bakedGen_ = 0;
     dynBucketOverflowFrames_ = 0;
     staticTableDirty_ = true;
     gridEverDispatched_ = false;

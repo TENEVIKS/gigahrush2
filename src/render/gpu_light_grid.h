@@ -141,11 +141,9 @@ public:
     void set_static_table(const GpuPointLight* base, uint32_t n) noexcept;
     void set_static_intensity(uint32_t slot, float intensity) noexcept;
 
-    void upload_baked_grid(const uint32_t* cells, std::size_t words,
-                           uint32_t bakedGen) noexcept;
+    void upload_baked_grid(const uint32_t* cells, std::size_t words) noexcept;
     void upload_baked_cells(const uint32_t* cells, std::size_t words,
-                            const uint32_t* changed, std::size_t nChanged,
-                            uint32_t bakedGen) noexcept;
+                            const uint32_t* changed, std::size_t nChanged) noexcept;
 
     void add_light(const vec3& pos, float radius, const vec3& color, float intensity,
                    const vec3& dir, float cosHalf) noexcept;
@@ -212,7 +210,6 @@ private:
     uint32_t cellOverflow_ = 0;
     uint32_t cellOverflowPeak_ = 0;
     uint32_t overflowFrames_ = 0;
-    uint32_t bakedGen_ = 0;
     bool bakedUploadPending_ = false;
     bool staticTableDirty_ = true;
     bool gridEverDispatched_ = false;

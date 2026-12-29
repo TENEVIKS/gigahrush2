@@ -391,7 +391,7 @@ set_property(SOURCE ${GIGA_FLOOR_SEAM_SOURCES} APPEND PROPERTY COMPILE_DEFINITIO
 # world's shape. Before 2026-08-18 the numbers were retyped as literals in the
 # shaders and drifted exactly the way retyped numbers do: prop.frag divided by
 # a hand-computed 76.8 where the C++ side passes 64 (markoaudit-systems.md
-# §1.8), and shadow_march.glsl carried its own "lockstep" copy that nothing
+# §1.8), and a shadow shader carried its own "lockstep" copy that nothing
 # enforced. Rule 9 of tools/check_source_rules.cmake bans the literals from
 # shaders/, so this block is the ONLY source. Parsing failures are FATAL on
 # purpose: a silent default here would be a fifth copy of the number.
@@ -521,7 +521,7 @@ set(_giga_spv_files "")
 set(_giga_glsl_includes ${CMAKE_SOURCE_DIR}/shaders/material_surface.glsl ${CMAKE_SOURCE_DIR}/shaders/material_look.glsl ${CMAKE_SOURCE_DIR}/shaders/surface_lib.glsl ${CMAKE_SOURCE_DIR}/shaders/volumetric_fog.glsl ${CMAKE_SOURCE_DIR}/shaders/ray.glsl ${CMAKE_SOURCE_DIR}/shaders/eye_medium.glsl ${CMAKE_SOURCE_DIR}/shaders/body_look.glsl ${CMAKE_SOURCE_DIR}/shaders/look_palette.glsl ${CMAKE_SOURCE_DIR}/shaders/light_glow.glsl ${CMAKE_SOURCE_DIR}/shaders/light_source.glsl)
 foreach(_sh prop.vert prop.frag raymarch.vert raymarch.frag wire.vert wire.frag particle.vert particle.frag shard.vert shard.frag post_pass.vert post_pass.frag)
     # raymarch.frag — потребитель полурезного света (сэмплит полупасс вместо
-    # собственного surface_light); производитель — raymarch_light ниже.
+    # счёта ламп после четвёртой); производитель — raymarch_light ниже.
     set(_giga_sh_extra "")
     if(_sh STREQUAL "raymarch.frag")
         set(_giga_sh_extra -DGIGA_LIGHT_SAMPLED)
@@ -537,7 +537,7 @@ foreach(_sh prop.vert prop.frag raymarch.vert raymarch.frag wire.vert wire.frag 
 endforeach()
 
 # ПОЛУРЕЗНЫЙ СВЕТОВОЙ ПОЛУПАСС: третий модуль raymarch.frag — производитель
-# света на полразрешения (свой первичный DDA + surface_light со всеми
+# света на полразрешения (свой первичный DDA + light_of со всеми
 # теневыми лучами), фрагментов вчетверо меньше при любом разрешении рендера.
 add_custom_command(
     OUTPUT ${_giga_spv_dir}/raymarch_light.frag.spv
