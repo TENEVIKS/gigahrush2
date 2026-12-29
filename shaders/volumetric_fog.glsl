@@ -82,22 +82,24 @@ float spot_flux_fraction(vec4 dirCone) {
     return 0.5 * (1.0 - dirCone.w);
 }
 
-void surface_light(vec3 P, vec3 N, vec3 nGeom, vec3 viewDir, float specPow,
+void surface_light(vec3 P, vec3 N, vec3 viewDir, float specPow,
                    float specIntensity, float wrapPeriod,
-                   float camDist, float fogStart,
-                   out vec3 outDiffuse, out vec3 outSpecular,
-                   out vec3 outBounce) {
+                   out vec3 outDiffuse, out vec3 outSpecular) {
     outDiffuse = vec3(0.0);
     outSpecular = vec3(0.0);
-    outBounce = vec3(0.0);
 
-    bool faced = dot(nGeom, nGeom) > 0.25;
-    vec3 pAir = faced ? (P + nGeom * 0.05) : P;
-    uint cellIdx = light_cell_index(pAir);
+    uint cellIdx = light_cell_index(P);
     uint cellCount = min(uGridCells[cellIdx].count, kLightCellSlots);
 #if defined(GIGA_LIGHT_HALF)
     uint kBegin = min(uint(GIGA_LIGHT_FULLRES_K), cellCount);
     uint kEnd = cellCount;
+#elif defined(GIGA_LIGHT_SAMPLED)
+    uint kBegin = 0u;
+    uint kEnd = min(uint(GIGA_LIGHT_FULLRES_K), cellCount);
+#else
+    uint kBegin = 0u;
+    uint kEnd = cellCount;
+#endif
     for (uint k = kBegin; k < kEnd; ++k) {
         uint lightIdx = uGridCells[cellIdx].lightIndices[k];
         if (lightIdx >= uPointLightCount) continue;
@@ -118,11 +120,10 @@ void surface_light(vec3 P, vec3 N, vec3 nGeom, vec3 viewDir, float specPow,
         float ndotl = min(ndotlRaw * invD, 1.0);
 
         float a = max(1.0 - d / radius, 0.0);
-        float cone = spot_factor(lt.dirCone, -L);
-        float power = lt.colorIntensity.w * a * a * cone;
+        float power = lt.colorIntensity.w * a * a * spot_factor(lt.dirCone, -L);
         if (power <= 0.0) continue;
 
-        float vis = lamp_shadow(pAir, P, toL);
+        float vis = lamp_shadow(P + N * 0.06, P, toL);
         if (vis <= 0.0) continue;
 
         vec3 lightNdotL = lt.colorIntensity.rgb * (power * vis * ndotl);
@@ -137,93 +138,43 @@ void surface_light(vec3 P, vec3 N, vec3 nGeom, vec3 viewDir, float specPow,
                 outSpecular += lightNdotL * (pow(ndoth, specPow) * specIntensity);
         }
     }
-#else
-#if defined(GIGA_LIGHT_SAMPLED)
-    uint kDirectEnd = min(uint(GIGA_LIGHT_FULLRES_K), cellCount);
-    uint kEnd = min(cellCount, min(kLightCellSlots, 16u));
-#else
-    uint kDirectEnd = cellCount;
-    uint kEnd = cellCount;
-#endif
-    uint kBounceEnd = min(cellCount, min(kLightCellSlots, 16u));
-    uint bounceOccBudget = 3u;
-    for (uint k = 0u; k < kEnd; ++k) {
-        bool wantDirect = (k < kDirectEnd);
-        bool wantBounce = (k < kBounceEnd);
-        if (!wantDirect && !wantBounce) break;
+}
 
+vec3 bounce_light(vec3 P, vec3 N, float wrapPeriod) {
+    bool faced = dot(N, N) > 0.25;
+    vec3 pSample = faced ? (P + N * 0.35) : P;
+    uint cellIdx = light_cell_index(pSample);
+    uint n = min(uGridCells[cellIdx].count, min(kLightCellSlots, 16u));
+    vec3 sum = vec3(0.0);
+    uint occBudget = 3u;
+    for (uint k = 0u; k < n; ++k) {
         uint lightIdx = uGridCells[cellIdx].lightIndices[k];
         if (lightIdx >= uPointLightCount) continue;
         PointLight lt = uPointLights[lightIdx];
         if (lt.colorIntensity.w <= 0.0) continue;
-
         vec3 toL = wrap_nearest(lt.posRadius.xyz - P, wrapPeriod);
         float dSq = dot(toL, toL);
-        float radius = lt.posRadius.w;
+        float radius = min(lt.posRadius.w, 22.0);
         if (radius <= 0.0 || dSq >= radius * radius) continue;
-
-        float ndotlGeom = faced ? dot(nGeom, toL) : 1.0;
-        float ndotlRaw = dot(N, toL);
-        bool canDirect = wantDirect && (ndotlGeom > 0.0) && (ndotlRaw > 0.0);
-
         float invD = inversesqrt(max(dSq, 1e-6));
         float d = dSq * invD;
         vec3 L = toL * invD;
-
-        float bAtt = 0.0;
-        bool canBounce = false;
-        if (wantBounce) {
-            float bRadius = min(radius, 22.0);
-            if (d < bRadius) {
-                float ndotlB = faced ? dot(N, L) : 0.72;
-                if (!faced || ndotlB > -0.55) {
-                    float ba = max(1.0 - d / bRadius, 0.0);
-                    float wrapB = faced ? clamp((ndotlB + 0.55) * (1.0 / 1.55), 0.0, 1.0) : 0.80;
-                    float angB = faced ? (wrapB * (0.48 + 0.44 * wrapB)) : 0.72;
-                    float coneB = mix(spot_flux_fraction(lt.dirCone),
-                                      spot_factor(lt.dirCone, -L), 0.20);
-                    bAtt = ba * ba * coneB * angB;
-                    canBounce = (bAtt * lt.colorIntensity.w > 1e-4);
-                }
-            }
+        float ndotl = faced ? dot(N, L) : 0.72;
+        if (faced && ndotl <= -0.35) continue;
+        float a = max(1.0 - d / radius, 0.0);
+        float ang = faced
+                        ? (ndotl >= 0.0 ? (0.18 + 0.82 * ndotl)
+                                        : (0.18 * clamp(1.0 + ndotl * 2.85, 0.0, 1.0)))
+                        : 0.72;
+        float coneB = mix(spot_flux_fraction(lt.dirCone), spot_factor(lt.dirCone, -L), 0.20);
+        float att = a * a * coneB * ang;
+        if (occBudget > 0u && att * lt.colorIntensity.w > 1e-3) {
+            occBudget--;
+            if (lamp_shadow(pSample, P, toL) <= 0.0) continue;
         }
-        if (!canDirect && !canBounce) continue;
-
-        float power = 0.0;
-        if (canDirect) {
-            float a = max(1.0 - d / radius, 0.0);
-            float cone = spot_factor(lt.dirCone, -L);
-            power = lt.colorIntensity.w * a * a * cone;
-            if (power <= 0.0) canDirect = false;
-        }
-        if (!canDirect && !canBounce) continue;
-
-        if (canDirect) {
-            float vis = lamp_shadow(pAir, P, toL);
-            if (vis <= 0.0) continue;
-
-            float gFade = faced ? smoothstep(0.0, 0.08, ndotlGeom * invD) : 1.0;
-            float ndotl = min(ndotlRaw * invD, 1.0) * gFade;
-            vec3 lightNdotL = lt.colorIntensity.rgb * (power * vis * ndotl);
-            outDiffuse += lightNdotL;
-
-            vec3 hv = L + viewDir;
-            float hvLenSq = dot(hv, hv);
-            if (hvLenSq > 1e-8) {
-                vec3 H = hv * inversesqrt(hvLenSq);
-                float ndoth = max(dot(N, H), 0.0);
-                if (ndoth > 0.0)
-                    outSpecular += lightNdotL * (pow(ndoth, specPow) * specIntensity);
-            }
-            if (canBounce)
-                outBounce += lt.colorIntensity.rgb * (lt.colorIntensity.w * bAtt);
-        } else if (canBounce && bounceOccBudget > 0u) {
-            bounceOccBudget--;
-            if (lamp_shadow(pAir, P, toL) <= 0.0) continue;
-            outBounce += lt.colorIntensity.rgb * (lt.colorIntensity.w * bAtt);
-        }
+        sum += lt.colorIntensity.rgb * (lt.colorIntensity.w * att);
     }
-#endif
+    return sum;
 }
 
 void dressing_light_with_bounce(vec3 P, vec3 N, float nWeight, vec3 albedo,
