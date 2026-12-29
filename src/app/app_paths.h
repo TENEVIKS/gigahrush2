@@ -26,8 +26,6 @@ struct AppPaths {
     std::string run_draft(int slot) const;
     std::string fresh_mark(int slot) const;
     std::string floor_draft(int slot, int floor) const;
-    std::string light_vis_dir() const;
-    std::string light_vis_file(std::uint64_t key) const;
     std::string logs_dir() const;
     std::string keybinds_file() const;
     std::string ui_config_file() const;

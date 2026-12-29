@@ -156,10 +156,6 @@ bool probe_dir_writable(const std::string& dir) {
 }
 
 void ensure_aux_dirs(const AppPaths& out) {
-    if (!ensure_directory(out.light_vis_dir())) {
-        std::fprintf(stderr, "[paths] failed to create lightvis dir (%s)\n",
-                     out.light_vis_dir().c_str());
-    }
     if (!ensure_directory(out.logs_dir())) {
         std::fprintf(stderr, "[paths] failed to create logs dir (%s)\n",
                      out.logs_dir().c_str());
@@ -268,17 +264,6 @@ std::string AppPaths::floor_draft(int slot, int floor) const {
     char buf[48];
     std::snprintf(buf, sizeof buf, "floor_%d.sav", floor);
     return join_path(draft_dir(slot), buf);
-}
-
-std::string AppPaths::light_vis_dir() const {
-    return join_path(saveDir, "lightvis");
-}
-
-std::string AppPaths::light_vis_file(std::uint64_t key) const {
-    char buf[32];
-    std::snprintf(buf, sizeof buf, "%016llx.lvc",
-                  static_cast<unsigned long long>(key));
-    return join_path(light_vis_dir(), buf);
 }
 
 std::string AppPaths::logs_dir() const {

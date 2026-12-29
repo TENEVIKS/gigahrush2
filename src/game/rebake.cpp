@@ -152,54 +152,20 @@ struct RebakeSection {
                                         threads, &s.cancel_);
             return;
         }
-        const bool fresh = s.mode_ == Self::Mode::Fresh;
-        std::uint64_t cacheKey = 0;
-        double keyMs = 0.0;
-        bool cached = false;
-        if (fresh && (s.lightCacheLoad_ || s.lightCacheStore_)) {
-            const auto tKey = Clock::now();
-            cacheKey = light_vis_cache_key(*s.shadowGrid_, s.lightHold_, s.lampsSnap_.data(),
-                                           s.levelsSnap_.data(), s.lampsSnap_.size(),
-                                           kLightVisCellSlots);
-            keyMs = ms_between(tKey, Clock::now());
-        }
-        if (fresh && s.lightCacheLoad_ && !cancelled(s)) {
-            const auto tLoad = Clock::now();
-            cached = s.lightCacheLoad_(cacheKey, s.pendingLight_);
-            if (cached) {
-                s.pendingLight_.luxLamps = s.lampsSnap_;
-                s.pendingLight_.luxLevel = s.levelsSnap_;
-            }
-            if (cached && !cancelled(s))
-                std::fprintf(stderr,
-                             "[lightvis] floor %d CACHED: %u lamps -> %u lit cells, "
-                             "R_max %.1f m, key %.1f + load %.1f ms (bake skipped)\n",
-                             s.floorNumber_, s.pendingLight_.lampCount,
-                             s.pendingLight_.litCells, s.pendingLight_.rMaxM, keyMs,
-                             ms_between(tLoad, Clock::now()));
-        }
-        if (!cached && !cancelled(s)) {
-            bake_light_visibility(*s.shadowGrid_, s.lightHold_, s.lampsSnap_.data(),
-                                  s.levelsSnap_.data(), s.lampsSnap_.size(),
-                                  kLightVisCellSlots, s.pendingLight_, threads, &s.cancel_);
-            if (!cancelled(s)) {
-                if (fresh && s.lightCacheStore_)
-                    s.lightCacheStore_(cacheKey, s.pendingLight_);
-                std::fprintf(stderr,
-                             "[lightvis] floor %d gen %llu %s: %u lamps -> %u lit "
-                             "cells (mean %.1f packed %.1f max %u/cell, overflow %u), "
-                             "R_max %.1f m, %.0f ms @ %d threads\n",
-                             s.floorNumber_,
-                             static_cast<unsigned long long>(s.snapGen_),
-                             fresh ? "FRESH" : "rebaked FULL",
-                             s.pendingLight_.lampCount, s.pendingLight_.litCells,
-                             s.pendingLight_.meanPerCell,
-                             s.pendingLight_.packedMeanPerCell,
-                             s.pendingLight_.maxPerCell,
-                             s.pendingLight_.overflowCells, s.pendingLight_.rMaxM,
-                             s.pendingLight_.bakeMs, threads);
-            }
-        }
+        bake_light_visibility(*s.shadowGrid_, s.lightHold_, s.lampsSnap_.data(),
+                              s.levelsSnap_.data(), s.lampsSnap_.size(),
+                              kLightVisCellSlots, s.pendingLight_, threads, &s.cancel_);
+        if (cancelled(s)) return;
+        std::fprintf(stderr,
+                     "[lightvis] floor %d gen %llu %s: %u lamps -> %u lit "
+                     "cells (mean %.1f packed %.1f max %u/cell, overflow %u), "
+                     "R_max %.1f m, %.0f ms @ %d threads\n",
+                     s.floorNumber_, static_cast<unsigned long long>(s.snapGen_),
+                     s.mode_ == Self::Mode::Fresh ? "FRESH" : "rebaked FULL",
+                     s.pendingLight_.lampCount, s.pendingLight_.litCells,
+                     s.pendingLight_.meanPerCell, s.pendingLight_.packedMeanPerCell,
+                     s.pendingLight_.maxPerCell, s.pendingLight_.overflowCells,
+                     s.pendingLight_.rMaxM, s.pendingLight_.bakeMs, threads);
     }
 
     static void swap_light(Self& s) {

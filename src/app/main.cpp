@@ -102,9 +102,6 @@ using giga::app::carve_ms_since;
 static giga::app::AppProfState g_prof;
 static CarveTiming& g_carveT = g_prof.carveT;
 
-using giga::app::read_bytes_file;
-using giga::app::slot_occupied;
-
 static std::string resolve_shader_dir() {
     return giga::app::resolve_resource_dir(
         "GIGA_SHADER_DIR", "shaders", SDL_GetBasePath(),
@@ -377,19 +374,6 @@ int main(int argc, char** argv) {
                             .mirrorVerify = mirrorVerify,
                             .buildKind = kBuildKind};
     app.script.rest = cli.execScript;
-    nav.set_light_cache(
-        [](std::uint64_t key, game::LightVisBake& out) -> bool {
-            char path[1024];
-            giga::app::FloorIoState::light_vis_cache_path(key, path, sizeof path);
-            std::vector<std::uint8_t> bytes;
-            if (!read_bytes_file(bytes, path)) return false;
-            return game::light_vis_cache_decode(bytes.data(), bytes.size(),
-                                                key, out);
-        },
-        [&floorIo](std::uint64_t key, const game::LightVisBake& b) {
-            floorIo.store_light_vis_async(key, b, 16);
-        });
-
     int& currentFloor = core.floor.number;
 
     Entity& player = core.floor.player;
@@ -897,7 +881,6 @@ int main(int argc, char** argv) {
     }
     giga::app::land_armed_autosave(app, app.lift);
     streamer.fold_wait();
-    floorIo.flush_light_vis_store();
 
     hud.destroy();
 

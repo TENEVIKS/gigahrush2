@@ -297,7 +297,6 @@ void reset_to_new_run(AppState& ctx, LiftRideState& lift, bool wipeSlot,
     draw_loading_frame(ctx.renderer, ctx.hud, ctx.window, ctx.autoStand);
     lift.rideAutosaveArmed = false;
     ctx.core.streamer.fold_wait();
-    ctx.floorIo.flush_light_vis_store();
     if (wipeSlot) {
         char dir[1024];
         ctx.floorIo.slot_dir_path(dir, sizeof dir, ctx.floorIo.saveSlot);
@@ -342,7 +341,6 @@ void reset_to_new_run(AppState& ctx, LiftRideState& lift, bool wipeSlot,
 
 void perform_load_run(AppState& ctx, LiftRideState& lift) {
     ctx.core.streamer.fold_wait();
-    ctx.floorIo.flush_light_vis_store();
     ctx.loadWanted = false;
     if ((ctx.shell.screen == AppScreen::Playing ||
          ctx.shell.screen == AppScreen::Pause ||

@@ -6,7 +6,6 @@
 #include <functional>
 #include <memory>
 #include <thread>
-#include <utility>
 
 #include "game/zone_nav.h"
 #include "game/light_vis_bake.h"
@@ -46,13 +45,6 @@ public:
 
     void set_light_table(const LightVisLamp* lamps, const float* levels, std::size_t n,
                          std::uint32_t tableGen);
-
-    void set_light_cache(
-        std::function<bool(std::uint64_t, LightVisBake&)> load,
-        std::function<void(std::uint64_t, const LightVisBake&)> store) {
-        lightCacheLoad_ = std::move(load);
-        lightCacheStore_ = std::move(store);
-    }
 
     std::uint32_t light_table_baked_tag() const { return lightTableBakedTag_; }
 
@@ -139,8 +131,6 @@ private:
     std::vector<LightVisLamp> lampsLive_;
     std::vector<float> levelsLive_;
     std::vector<float> levelsSnap_;
-    std::function<bool(std::uint64_t, LightVisBake&)> lightCacheLoad_;
-    std::function<void(std::uint64_t, const LightVisBake&)> lightCacheStore_;
     std::uint64_t lightGen_ = 0;
     bool lightSwapPending_ = false;
     bool lightPatchPending_ = false;

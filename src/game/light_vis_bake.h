@@ -123,14 +123,6 @@ void bake_light_visibility(const MacroGrid& grid, const LightHold& hold,
                            std::uint32_t slots, LightVisBake& out, int threads = 0,
                            const std::atomic<bool>* cancel = nullptr);
 
-std::uint64_t light_vis_cache_key(const MacroGrid& grid, const LightHold& hold,
-                                  const LightVisLamp* lamps, const float* levels,
-                                  std::size_t lampCount, std::uint32_t slots);
-void light_vis_cache_encode(const LightVisBake& b, std::uint64_t key,
-                            std::vector<std::uint8_t>& out);
-bool light_vis_cache_decode(const std::uint8_t* bytes, std::size_t len,
-                            std::uint64_t key, LightVisBake& out);
-
 struct LightVisPatch {
     struct Hit {
         std::uint32_t cell;
