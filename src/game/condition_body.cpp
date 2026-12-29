@@ -169,9 +169,11 @@ bool body_answer(const BodyView& v, const CondAtom& a, const CondWho& subject, I
             const Transform& tr = v.reg->get<const Transform>(who);
             // сотые: лампочка Ильича (яркость 1,8, R 12 м, тёплый цвет) в 3 м от тела — 81
             constexpr float kLightHundredths = 100.0f;
-            out = static_cast<std::int32_t>(std::lround(
-                light_at(*v.lightVis, *v.lamps, v.stack->layer(tr.layer).grid(), tr.pos) *
-                kLightHundredths));
+            const World& w = v.stack->layer(tr.layer);
+            out = static_cast<std::int32_t>(
+                std::lround(light_at(*v.lightVis, *v.lamps, w.grid(),
+                                     w.subfields().find<CellType>(kSubMaterialName), tr.pos) *
+                            kLightHundredths));
             return true;
         }
         case CondAtomKind::None:

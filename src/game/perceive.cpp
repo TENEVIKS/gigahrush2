@@ -24,7 +24,7 @@
 namespace giga::game {
 
 bool sight_blocked(const MacroGrid& grid, const vec3& eye, const vec3& at) {
-    return sight_transmittance(grid, nullptr, eye, at) <= 0.0f;
+    return ray_transmittance(grid, nullptr, eye, at, RayFor::Sight) <= 0.0f;
 }
 
 namespace {
@@ -120,7 +120,7 @@ SightCut eye_law(const MacroGrid& grid, const SubField<std::uint16_t>* subMat,
     }
     const vec3 at = eye.pos + delta;
     if (!finite3(at)) return SightCut::Occluded;
-    const float trMed = sight_transmittance(grid, subMat, eye.pos, at);
+    const float trMed = ray_transmittance(grid, subMat, eye.pos, at, RayFor::Sight);
     if (!(trMed > 0.0f)) return SightCut::Occluded;
     if (trMed < 1.0f && d2 > (effSight * trMed) * (effSight * trMed)) return SightCut::Occluded;
     return SightCut::Seen;
@@ -137,15 +137,15 @@ SightCut sight_law(const MacroGrid& grid, const SubField<std::uint16_t>* subMat,
 }
 
 float body_light(const LightVisBake* vis, const LampTable* lamps, const MacroGrid& grid,
-                 const vec3& pos, const vec3& eye) {
+                 const SubField<std::uint16_t>* subMat, const vec3& pos, const vec3& eye) {
     if (!vis->valid()) return -1.0f;
-    return std::max(light_at(*vis, *lamps, grid, pos), light_at(*vis, *lamps, grid, eye));
+    return std::max(light_at(*vis, *lamps, grid, subMat, pos), light_at(*vis, *lamps, grid, subMat, eye));
 }
 
 bool watcher_sees(const PerceiveWorld& s, const Watcher& w, Body& other) {
     return sight_law(*s.grid, s.subMat, w, other.pos, other.eye, other.vis, [&] {
                if (other.light < 0.0f)
-                   other.light = body_light(s.lightVis, s.lamps, *s.grid, other.pos, other.eye);
+                   other.light = body_light(s.lightVis, s.lamps, *s.grid, s.subMat, other.pos, other.eye);
                return other.light;
            }) == SightCut::Seen;
 }
@@ -231,7 +231,7 @@ void perceive_step(Registry& reg, const MacroGrid& grid, const PairBook& pairs,
                 const SightCut cut =
                     sight_law(grid, subMat, w, other.pos, other.eye, other.vis, [&] {
                         if (other.light < 0.0f)
-                            other.light = body_light(lightVis, lamps, grid, other.pos, other.eye);
+                            other.light = body_light(lightVis, lamps, grid, subMat, other.pos, other.eye);
                         return other.light;
                     });
                 if (cut != SightCut::Seen) return;
@@ -265,7 +265,7 @@ void perceive_step(Registry& reg, const MacroGrid& grid, const PairBook& pairs,
                                if (at.layer != layer) return;
                                Body other = census_body(std::as_const(reg), pool, tick, t, at.pos);
                                if (sight_law(grid, subMat, w, other.pos, other.eye, other.vis, [&] {
-                                       return body_light(lightVis, lamps, grid, other.pos, other.eye);
+                                       return body_light(lightVis, lamps, grid, subMat, other.pos, other.eye);
                                    }) != SightCut::Seen)
                                    return;
                                const float d2 = wrap_dist2(pos, other.pos, kWorldExtent);

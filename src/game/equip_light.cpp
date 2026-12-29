@@ -19,7 +19,7 @@
 namespace giga::game {
 
 void equip_lamps_step(const Registry& reg, NpcPool& pool, LayerId layer, const GravityFrame& gf,
-                      std::uint64_t tick, std::vector<HandLamp>& out) {
+                      std::uint64_t tick, std::vector<LightVisLamp>& out) {
     out.clear();
     const int upAxis = (gf.axis >= 0 && gf.axis <= 2) ? gf.axis : 2;
     const int tanA = (gf.tanA >= 0 && gf.tanA <= 2 && gf.tanA != upAxis)
@@ -67,47 +67,39 @@ void equip_lamps_step(const Registry& reg, NpcPool& pool, LayerId layer, const G
             const LightDef& ld = light_def(lid);
             Frame at;
             if (!body_slot_frame(reg, e, gf, slot, at) || !finite_v3(at.pos)) continue;
-            HandLamp h;
+            LightVisLamp h;
             h.pos = at.pos;
             h.dir = safe_unit(frame_fwd(at), tanAxis);
             h.color = light_color(ld);
             h.radiusM = static_cast<float>(ld.radiusMm) * 0.001f;
             h.level = static_cast<float>(ld.intensityE3) * 0.001f;
             h.cosHalf = cone_cos_half(ld.coneDeg);
-            h.flicker = ld.flicker;
-            h.seed = static_cast<std::uint32_t>(entt::to_integral(e)) *
-                         static_cast<std::uint32_t>(kEquipSlotCount) +
-                     static_cast<std::uint32_t>(r);
             out.push_back(h);
         }
     }
     for (auto [e, tr, pl] : reg.view<const Transform, const PropLight>().each()) {
         if (tr.layer != layer || !finite_v3(tr.pos)) continue;
         if (reg.all_of<StaticPropTag>(e) && pl.slot != kNoLightSlot) continue;
-        HandLamp h;
+        LightVisLamp h;
         h.pos = lamp_point(reg, e, tr.pos, pl);
         h.dir = safe_unit(frame_fwd(Frame{tr.pos, tr.q}), tanAxis);
         h.cosHalf = pl.cosHalf;
         h.color = pl.color;
         h.radiusM = pl.radiusM;
         h.level = pl.intensity;
-        h.flicker = pl.flicker;
-        h.seed = static_cast<std::uint32_t>(entt::to_integral(e));
         out.push_back(h);
     }
     for (auto [e, tr, shot] : reg.view<const Transform, const Projectile>().each()) {
         if (tr.layer != layer || shot.ttlMs == 0 || !light_valid(shot.light) || !finite_v3(tr.pos))
             continue;
         const LightDef& ld = light_def(shot.light);
-        HandLamp h;
+        LightVisLamp h;
         h.pos = tr.pos;
         h.dir = safe_unit(frame_fwd(Frame{tr.pos, tr.q}), tanAxis);
         h.cosHalf = cone_cos_half(ld.coneDeg);
         h.color = light_color(ld);
         h.radiusM = static_cast<float>(ld.radiusMm) * 0.001f;
         h.level = static_cast<float>(ld.intensityE3) * 0.001f;
-        h.flicker = ld.flicker;
-        h.seed = static_cast<std::uint32_t>(entt::to_integral(e));
         out.push_back(h);
     }
 }

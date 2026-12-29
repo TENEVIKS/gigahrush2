@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/math.h"
+#include "game/light_vis_bake.h"
 #include "world/macro_grid.h"
 
 namespace giga {
@@ -13,11 +14,7 @@ class World;
 
 namespace giga::game {
 
-struct BakedLight {
-    vec3  pos{0.0f, 0.0f, 0.0f};
-    float radiusM = 0.0f;
-    vec3  color{1.0f, 1.0f, 1.0f};
-    float intensity = 0.0f;
+struct BakedLight : LightVisLamp {
     std::uint32_t id = 0;
 };
 
@@ -54,6 +51,8 @@ struct MobileEmitterField {
     std::vector<CellType> mat;
     std::vector<std::uint32_t> slotOf;
     std::vector<MobileEmitterCell> cells;
+    // блок 8 м → первая куча в нём; между вызовами чисто
+    std::vector<std::uint16_t> heapOf;
 };
 
 struct FloorLightFields {
@@ -77,9 +76,6 @@ void rebuild_mobile_emitter_field(const World& world, MobileEmitterField& f);
 void patch_mobile_emitter_field(const World& world, MobileEmitterField& f,
                                 const std::uint32_t* dirty, std::size_t n);
 
-void collect_mobile_emitter_lights(
-    const MobileEmitterField& f, const vec3& cullCenter, float cullRadiusM,
-    std::vector<BakedLight>& out,
-    std::size_t maxLights = kMaxMobileLightClusters);
+void collect_mobile_emitter_lights(MobileEmitterField& f, std::vector<LightVisLamp>& out);
 
 }

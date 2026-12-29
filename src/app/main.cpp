@@ -47,7 +47,6 @@
 #include "game/condition.h"
 #include "game/combat.h"
 #include "game/save.h"
-#include "game/light_bake.h"
 #include "game/prop_system.h"
 #include "game/geom_writer.h"
 #include "game/item_table.h"
@@ -503,12 +502,7 @@ int main(int argc, char** argv) {
                 if (!e.live) continue;
                 World& w = stack.layer(e.layer);
                 const std::uint16_t debt = game::geom_debt(e.who);
-                auto ct0 = std::chrono::steady_clock::now();
-                if (game::kMatMobileEmitterAny && game::geom_writes_matter(e.who))
-                    game::patch_mobile_emitter_field(
-                        w, core.floor.lights.mobile, cells, e.count);
-                if (t != nullptr) t->lightMatMs += carve_ms_since(ct0);
-                ct0 = std::chrono::steady_clock::now();
+                const auto ct0 = std::chrono::steady_clock::now();
                 if ((debt & game::kDebtMirror) != 0)
                     voxelMirror.mark_dirty(cells, e.count);
                 if (t != nullptr) t->mirrorMarkMs += carve_ms_since(ct0);

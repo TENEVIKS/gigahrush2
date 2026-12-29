@@ -18,6 +18,7 @@
 #include "game/effect.h"
 #include "game/embody.h"
 #include "game/encumbrance.h"
+#include "game/light_vis_bake.h"
 #include "game/npc_pool.h"
 #include "game/rpg.h"
 #include "game/save.h"
@@ -642,17 +643,24 @@ bool cmd_pos(ConsoleContext& ctx, int, const char* const*, char* out, std::size_
     }
     const Motor* motor = reg.try_get<const Motor>(ctx.player);
     const GravityAffected* ga = reg.try_get<const GravityAffected>(ctx.player);
+    float light = 0.0f;
+    if (const BodyView* v = ctx.cond != nullptr ? &ctx.cond->body : nullptr;
+        validLayer && v != nullptr && v->lightVis != nullptr && v->lamps != nullptr) {
+        const World& w = ctx.stack->layer(tr.layer);
+        light = light_at(*v->lightVis, *v->lamps, w.grid(),
+                         w.subfields().find<CellType>(kSubMaterialName), tr.pos);
+    }
     if (!out || cap == 0) return true;
     std::snprintf(out, cap,
                   "pos: этаж %d слой %u | %.2f %.2f %.2f м | клетка %u %u %u | v %.2f м/с "
-                  "(замысел %.2f) | %s",
+                  "(замысел %.2f) | %s | свет %.2f",
                   ctx.currentFloor, static_cast<std::uint32_t>(tr.layer),
                   static_cast<double>(tr.pos.x), static_cast<double>(tr.pos.y),
                   static_cast<double>(tr.pos.z), static_cast<std::uint32_t>(cx),
                   static_cast<std::uint32_t>(cy), static_cast<std::uint32_t>(cz),
                   static_cast<double>(vt),
                   static_cast<double>(motor != nullptr ? length(motor->want) : 0.0f),
-                  ga != nullptr && ga->grounded ? "на опоре" : "в воздухе");
+                  ga != nullptr && ga->grounded ? "на опоре" : "в воздухе", static_cast<double>(light));
     const GravityFrame gf = validLayer
                                 ? steer_frame_of(&ctx.stack->layer(tr.layer).gravity())
                                 : GravityFrame{};

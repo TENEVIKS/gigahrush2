@@ -6,8 +6,8 @@
 #include <thread>
 
 #include "core/jobs.h"
-#include "core/rng.h"
 #include "world/grid_ray.h"
+#include "world/los.h"
 
 namespace giga::game {
 
@@ -291,109 +291,39 @@ float light_cell_score(const vec3& lampPos, float radiusM, int cx, int cy,
     return d2 / (radiusM * radiusM);
 }
 
-float point_light_at(const vec3& pos, float R, const vec3& color, float level,
-                     const vec3& p, vec3& toL, float& d) {
-    // Rec.709 — та же яркость цвета, что в post_pass.frag
-    constexpr float kLumaR = 0.2126f, kLumaG = 0.7152f, kLumaB = 0.0722f;
-    if (!std::isfinite(R) || !(R > 0.0f) ||
-        !std::isfinite(level) || !(level > 0.0f) ||
-        !vec3_finite(pos) || !vec3_finite(p) || !vec3_finite(color))
-        return 0.0f;
-    const float luma = kLumaR * color.x + kLumaG * color.y + kLumaB * color.z;
-    if (!(luma > 0.0f)) return 0.0f;
-    toL = vec3{shader_wrap_delta(p.x, pos.x, kWorldExtent),
-               shader_wrap_delta(p.y, pos.y, kWorldExtent),
-               shader_wrap_delta(p.z, pos.z, kWorldExtent)};
-    const float dSq = toL.x * toL.x + toL.y * toL.y + toL.z * toL.z;
-    if (dSq >= R * R) return 0.0f;
-    d = std::sqrt(dSq);
-    const float a = 1.0f - d / R;
-    return level * a * a * luma;
-}
-
-float lamp_light_at(const LightVisLamp& l, float level, const vec3& p) {
-    vec3 toL;
-    float d = 0.0f;
-    const float part = point_light_at(l.pos, l.radiusM, l.color, level, p, toL, d);
-    if (!(part > 0.0f) || !(d > 1e-3f)) return part;
-    const float cosA = -(l.dir.x * toL.x + l.dir.y * toL.y + l.dir.z * toL.z) / d;
-    return std::clamp(cosA, -1.0f, 1.0f) >= l.cosHalf ? part : 0.0f;
-}
-
-vec3 light_cell_centre(std::size_t ci) {
-    const std::size_t d = static_cast<std::size_t>(kLightVisDim);
-    return vec3{(static_cast<float>(ci % d) + 0.5f) * kLightVisCellM,
-                (static_cast<float>((ci / d) % d) + 0.5f) * kLightVisCellM,
-                (static_cast<float>(ci / (d * d)) + 0.5f) * kLightVisCellM};
-}
-
-float field_cell(const LightVisBake& b, std::size_t ci) {
-    const std::size_t stride = static_cast<std::size_t>(1u) + b.slots;
-    const std::uint32_t* c = b.cells.data() + ci * stride;
-    const std::uint32_t n = std::min(c[0], b.slots);
-    const vec3 at = light_cell_centre(ci);
-    float sum = 0.0f;
-    for (std::uint32_t k = 0; k < n; ++k) {
-        if ((c[1 + k] & kLampDilatedBit) != 0u) continue;
-        const std::uint32_t id = c[1 + k] & kLampIdMask;
-        if (id >= b.luxLamps.size()) continue;
-        sum += lamp_light_at(b.luxLamps[id], b.luxLevel[id], at);
-    }
-    return sum;
-}
-
-void field_fill(LightVisBake& b, const LightVisLamp* lamps, const float* levels,
-                std::size_t n) {
-    b.luxLamps.assign(lamps, lamps + n);
-    b.luxLevel.assign(n, 0.0f);
-    if (levels != nullptr) b.luxLevel.assign(levels, levels + n);
-    b.lux.assign(kLightVisCells, 0.0f);
-    const std::size_t stride = static_cast<std::size_t>(1u) + b.slots;
-    if (b.slots == 0u || b.cells.size() < kLightVisCells * stride) return;
-    for (std::size_t ci = 0; ci < kLightVisCells; ++ci)
-        if (b.cells[ci * stride] != 0u) b.lux[ci] = field_cell(b, ci);
-}
-
 }
 
 float light_at(const LightVisBake& vis, const LampTable& t, const MacroGrid& grid,
-               const vec3& p) {
+               const SubField<CellType>* subMat, const vec3& p) {
     if (!vec3_finite(p)) return 0.0f;
+    // Rec.709 — та же яркость цвета, что в post_pass.frag
+    constexpr vec3 kLuma{0.2126f, 0.7152f, 0.0722f};
     float sum = 0.0f;
-    for (const HandLamp& h : t.hands) {
-        const float part = lamp_light_at(h, h.level, p);
-        if (part > 0.0f && light_ray_passes(grid, vis.hold, h.pos,
-                                            h.pos + wrap_delta3(h.pos, p, kWorldExtent)))
-            sum += part;
-    }
-    const std::size_t stride = static_cast<std::size_t>(1u) + vis.slots;
-    if (!vis.valid() || vis.slots == 0u || vis.lux.size() != kLightVisCells ||
-        vis.cells.size() < kLightVisCells * stride)
-        return sum;
+    const auto add = [&](const LightVisLamp& l) {
+        const float part = l.level * dot(l.color, kLuma);
+        if (!(part > 0.0f) || !(l.radiusM > 0.0f)) return;
+        const vec3 toL = wrap_delta3(p, l.pos, kWorldExtent);
+        const float d2 = dot(toL, toL);
+        if (!(d2 < l.radiusM * l.radiusM)) return;
+        const float d = std::sqrt(d2);
+        if (d > 1e-3f && std::max(-dot(l.dir, toL) / d, -1.0f) < l.cosHalf) return;
+        const float a = 1.0f - d / l.radiusM;
+        sum += part * a * a * ray_transmittance(grid, subMat, p, p + toL, RayFor::Light);
+    };
+    for (const LightVisLamp& l : t.moving) add(l);
+    if (!vis.valid()) return sum;
     const vec3 wp = wrap_pos(p, kWorldExtent);
-    const std::size_t ci =
-        light_vis_index(static_cast<int>(std::floor(wp.x / kLightVisCellM)),
-                        static_cast<int>(std::floor(wp.y / kLightVisCellM)),
-                        static_cast<int>(std::floor(wp.z / kLightVisCellM)));
-    sum += vis.lux[ci];
-    const std::uint32_t* c = vis.cells.data() + ci * stride;
-    const std::uint32_t n = std::min(c[0], vis.slots);
-    const std::size_t known = std::min(vis.luxLamps.size(), t.level.size());
-    const vec3 at = light_cell_centre(ci);
-    for (std::uint32_t k = 0; k < n; ++k) {
-        if ((c[1 + k] & kLampDilatedBit) != 0u) continue;
-        const std::uint32_t id = c[1 + k] & kLampIdMask;
-        if (id >= known) continue;
-        const float dl = t.level[id] - vis.luxLevel[id];
-        if (dl != 0.0f && std::isfinite(dl))
-            sum += dl * lamp_light_at(vis.luxLamps[id], 1.0f, at);
-    }
-    return sum > 0.0f ? sum : 0.0f;
+    const std::uint32_t* c =
+        vis.cells.data() + light_vis_index(static_cast<int>(wp.x / kLightVisCellM), static_cast<int>(wp.y / kLightVisCellM),
+                                           static_cast<int>(wp.z / kLightVisCellM)) *
+                               (std::size_t{1} + vis.slots);
+    for (std::uint32_t k = 1; k <= c[0]; ++k)
+        if (const std::uint32_t id = c[k] & kLampIdMask; id < t.lamps.size()) add(t.lamps[id]);
+    return sum;
 }
 
 void bake_light_visibility(const MacroGrid& grid, const LightHold& hold,
-                           const LightVisLamp* lamps,
-                           const float* levels, std::size_t lampCount,
+                           const LightVisLamp* lamps, std::size_t lampCount,
                            std::uint32_t slots, LightVisBake& out, int threads,
                            const std::atomic<bool>* cancel) {
     const auto t0 = std::chrono::steady_clock::now();
@@ -544,7 +474,6 @@ void bake_light_visibility(const MacroGrid& grid, const LightHold& hold,
                           ? static_cast<float>(totalHits) /
                                 static_cast<float>(out.litCells)
                           : 0.0f;
-    field_fill(out, lamps, levels, lampCount);
     out.bakeMs = std::chrono::duration<float, std::milli>(
                      std::chrono::steady_clock::now() - t0)
                      .count();
@@ -725,7 +654,6 @@ std::size_t light_vis_apply_patch(LightVisBake& live,
             live.maxPerCell = std::max(live.maxPerCell, count);
             ++changed;
             if (changedCells) changedCells->push_back(cell);
-            if (live.lux.size() == kLightVisCells) live.lux[cell] = field_cell(live, cell);
         }
     }
     return changed;

@@ -10,9 +10,9 @@
 namespace giga::game {
 
 class NpcPool;
-struct HandLamp;
+struct LightVisLamp;
 
 void equip_lamps_step(const Registry& reg, NpcPool& pool, LayerId layer, const GravityFrame& gf,
-                      std::uint64_t tick, std::vector<HandLamp>& out);
+                      std::uint64_t tick, std::vector<LightVisLamp>& out);
 
 }

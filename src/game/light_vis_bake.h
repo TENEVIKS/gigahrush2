@@ -10,6 +10,7 @@
 #include "core/math.h"
 #include "world/macro_grid.h"
 #include "world/material_props.h"
+#include "world/subfield.h"
 #include "world/types.h"
 
 namespace giga::game {
@@ -39,6 +40,7 @@ struct LightVisLamp {
     vec3 color{1.0f, 1.0f, 1.0f};
     vec3 dir{1.0f, 0.0f, 0.0f};
     float cosHalf = -1.0f;
+    float level = 0.0f;
 };
 
 // cos(угол / 2): у шара (360°) это −1, меньше косинус не бывает — шар идёт той же формулой, что луч
@@ -46,23 +48,10 @@ inline float cone_cos_half(std::uint16_t fullDeg) {
     return std::cos(static_cast<float>(fullDeg) * (3.14159265f / 360.0f));
 }
 
-struct HandLamp : LightVisLamp {
-    float level = 0.0f;
-    std::uint8_t flicker = 0;
-    std::uint32_t seed = 0;
-};
-
 struct LampTable {
     std::vector<LightVisLamp> lamps;
-    std::vector<float> base;
-    // мерцание сюда не входит: оно функция времени рендера, тело судится без него
-    std::vector<float> level;
-    std::vector<HandLamp> hands;
+    std::vector<LightVisLamp> moving;
 };
-
-inline const float* lamp_levels_of(const LampTable& t) {
-    return t.level.size() == t.lamps.size() ? t.level.data() : nullptr;
-}
 
 // CMake вычитывает эту строку в GIGA_LAMP_DILATED_BIT шейдера — имя и форму не менять
 inline constexpr std::uint32_t kLampDilatedBit = 0x80000000u;
@@ -100,25 +89,19 @@ struct LightVisBake {
     // реально платит пиксель; сравнивать с meanPerCell (достижимых).
     float packedMeanPerCell = 0.0f;
     float bakeMs = 0.0f;
-    std::vector<float> lux;
-    std::vector<float> luxLevel;
-    std::vector<LightVisLamp> luxLamps;
-    const LightHold* hold = nullptr;
 
     bool valid() const { return !cells.empty(); }
     std::size_t resident_bytes() const {
-        return cells.capacity() * sizeof(std::uint32_t) +
-               (lux.capacity() + luxLevel.capacity()) * sizeof(float) +
-               luxLamps.capacity() * sizeof(LightVisLamp);
+        return cells.capacity() * sizeof(std::uint32_t);
     }
 };
 
+// отсвета здесь нет: его поле живёт на видеокарте
 float light_at(const LightVisBake& vis, const LampTable& t, const MacroGrid& grid,
-               const vec3& p);
+               const SubField<CellType>* subMat, const vec3& p);
 
 void bake_light_visibility(const MacroGrid& grid, const LightHold& hold,
-                           const LightVisLamp* lamps,
-                           const float* levels, std::size_t lampCount,
+                           const LightVisLamp* lamps, std::size_t lampCount,
                            std::uint32_t slots, LightVisBake& out, int threads = 0,
                            const std::atomic<bool>* cancel = nullptr);
 

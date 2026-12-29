@@ -273,7 +273,7 @@ void step_triggers(Core& c) {
 void step_bus_clear(Core& c) { c.floor.bus.clear(); }
 
 void step_lamp_levels(Core& c) {
-    lamp_levels_step(c.floor.reg, c.floor.layer, c.floor.lights.table);
+    lamp_levels_step(c.floor.reg, c.floor.layer, c.floor.lights);
 }
 
 bool anomaly_runs_here(const Fact& r, int floor, std::uint64_t now) {
@@ -826,7 +826,8 @@ void step_hit_layer(Core& c) {
 void step_equip_lamps(Core& c) {
     equip_lamps_step(c.floor.reg, c.tower.pool, c.floor.layer,
                      steer_frame_of(&world_of(c).gravity()), tick_of(c),
-                     c.floor.lights.table.hands);
+                     c.floor.lights.table.moving);
+    collect_mobile_emitter_lights(c.floor.lights.mobile, c.floor.lights.table.moving);
 }
 
 // соль потока населения: другое значение перебрасывает номера записей, облик и лист всех жителей
@@ -999,7 +1000,7 @@ void floor_up_doors_nav(Core& c, LayerId layer, int floor, bool restored, bool l
     f.objectsLayer = kInvalidLayer;
     if (!restored) f.doorDirtyBuiltLayer = layer;
     dress_lift_portals(f.reg, w, f.doors, layer, f.doorDirtyBuilt, !restored);
-    f.nav.set_light_table(f.lights.table.lamps.data(), lamp_levels_of(f.lights.table),
+    f.nav.set_light_table(f.lights.table.lamps.data(),
                           f.lights.table.lamps.size(), f.lights.tableGen);
     f.nav.start_fresh(w, floor, w.gravity().regime);
     f.navWaitFresh = !lightAsync;
@@ -1030,9 +1031,11 @@ std::uint32_t core_geometry_changed(Core& c, GeomWriter who, LayerId layer,
             bake_material_lights(w, f.lights.emitterField, f.lights.emitterClusters);
         lamp_table_rebuild(f.lights, f.reg, layer, false,
                            f.nav.light_table_baked_tag());
-        f.nav.set_light_table(f.lights.table.lamps.data(), lamp_levels_of(f.lights.table),
+        f.nav.set_light_table(f.lights.table.lamps.data(),
                               f.lights.table.lamps.size(), f.lights.tableGen);
     }
+    if (live && geom_writes_matter(who))
+        patch_mobile_emitter_field(w, f.lights.mobile, cells.data(), cells.size());
     lap(&GeomDebtMs::light);
     if ((debt & kDebtRebake) != 0)
         f.nav.patch_carved_cells(w.grid(), cells.data(), cells.size());

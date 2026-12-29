@@ -139,7 +139,6 @@ struct RebakeSection {
 
     static void snap_light(Self& s) {
         s.lampsSnap_ = s.lampsLive_;
-        s.levelsSnap_ = s.levelsLive_;
         s.lightTableTagSnap_ = s.lightTableTag_;
     }
 
@@ -153,7 +152,7 @@ struct RebakeSection {
             return;
         }
         bake_light_visibility(*s.shadowGrid_, s.lightHold_, s.lampsSnap_.data(),
-                              s.levelsSnap_.data(), s.lampsSnap_.size(),
+                              s.lampsSnap_.size(),
                               kLightVisCellSlots, s.pendingLight_, threads, &s.cancel_);
         if (cancelled(s)) return;
         std::fprintf(stderr,
@@ -171,7 +170,6 @@ struct RebakeSection {
     static void swap_light(Self& s) {
         if (s.cycleLightFull_) {
             s.lightVis_ = std::move(s.pendingLight_);
-            s.lightVis_.hold = &s.lightHold_;
             s.pendingLight_ = LightVisBake{};
             s.lightSwapPending_ = true;
             s.lightTableBakedTag_ = s.lightTableTagSnap_;
@@ -277,11 +275,9 @@ void RebakeScheduler::join_worker() {
     running_ = false;
 }
 
-void RebakeScheduler::set_light_table(const LightVisLamp* lamps, const float* levels,
-                                      std::size_t n, std::uint32_t tableGen) {
+void RebakeScheduler::set_light_table(const LightVisLamp* lamps, std::size_t n,
+                                      std::uint32_t tableGen) {
     lampsLive_.assign(lamps, lamps + n);
-    levelsLive_.assign(n, 0.0f);
-    if (levels != nullptr) levelsLive_.assign(levels, levels + n);
     lightTableTag_ = tableGen;
     // таблица ламп — вход печи, как клетки: без подъёма поколения полная печь света не случится
     ++worldGen_;

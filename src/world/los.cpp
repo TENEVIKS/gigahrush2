@@ -69,9 +69,12 @@ bool sub_march(const MacroGrid& grid, const vec3& a, const vec3& b,
     return false;
 }
 
-float sight_transmittance(const MacroGrid& grid,
-                          const SubField<std::uint16_t>* subMat,
-                          const vec3& a, const vec3& b) {
+float ray_transmittance(const MacroGrid& grid, const SubField<std::uint16_t>* subMat,
+                        const vec3& a, const vec3& b, RayFor what) {
+    const bool light = what == RayFor::Light;
+    const auto att_of = [light](CellType t) {
+        return light && kMatEmissiveE3[t < kMatCount ? t : 0] != 0u ? std::uint16_t{0} : material_att_e3(t);
+    };
     if (!std::isfinite(a.x) || !std::isfinite(a.y) || !std::isfinite(a.z) ||
         !std::isfinite(b.x) || !std::isfinite(b.y) || !std::isfinite(b.z))
         return 0.0f;
@@ -96,7 +99,7 @@ float sight_transmittance(const MacroGrid& grid,
             lastCi = ci;
             lastMask = &masks[ci];
             lastType = types[ci];
-            lastPinned = grid.pinned(ci);
+            lastPinned = light ? nullptr : grid.pinned(ci);
             lastPage = subMat != nullptr ? subMat->page(ci) : nullptr;
             if (lastPage == nullptr && lastPinned == nullptr) {
                 if (lastMask->empty()) {
@@ -105,13 +108,13 @@ float sight_transmittance(const MacroGrid& grid,
                         lastMode = MacroMode::Uniform;
                         lastUniformAtt = 0u;
                     } else {
-                        const std::uint16_t att = material_att_e3(lastType);
+                        const std::uint16_t att = att_of(lastType);
                         lastMode = att == kAttOpaque ? MacroMode::Opaque
                                                           : MacroMode::Uniform;
                         lastUniformAtt = att;
                     }
                 } else if (lastType != kCellAir) {
-                    const std::uint16_t att = material_att_e3(lastType);
+                    const std::uint16_t att = att_of(lastType);
                     if (att == 0u) {
                         lastMode = MacroMode::Uniform;
                         lastUniformAtt = 0u;
@@ -139,7 +142,7 @@ float sight_transmittance(const MacroGrid& grid,
         const CellType mat = lastPage != nullptr ? lastPage[bit] : lastType;
         if (solid || pinned) {
             if (mat == kCellAir) return false;
-            const std::uint16_t att = material_att_e3(mat);
+            const std::uint16_t att = att_of(mat);
             if (att == kAttOpaque) return false;
             if (att > 0u && segM > 0.0f) {
                 tau += static_cast<float>(att) * 0.001f * segM;
@@ -148,7 +151,7 @@ float sight_transmittance(const MacroGrid& grid,
             return true;
         }
         if (mat != kCellAir && material_phase(mat) != MatPhase::Solid) {
-            const std::uint16_t att = material_att_e3(mat);
+            const std::uint16_t att = att_of(mat);
             if (att == kAttOpaque) return false;
             if (att > 0u && segM > 0.0f) {
                 tau += static_cast<float>(att) * 0.001f * segM;

@@ -9,39 +9,17 @@ CANON S32 (П4а): единственная таблица точечных/ко
 """
 import csv
 import os
-import re
 import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV_PATH = os.path.join(REPO, "data", "lights.csv")
 OUT_H = os.path.join(REPO, "src", "game", "light_table.h")
 OUT_GLSL = os.path.join(REPO, "shaders", "light_glow.glsl")
-FLICKER_H = os.path.join(REPO, "src", "app", "flicker.h")
 
 
 def die(msg):
     sys.stderr.write("gen_light_table: %s\n" % msg)
     sys.exit(1)
-
-
-def flicker_profiles():
-    with open(FLICKER_H, encoding="utf-8") as fh:
-        text = re.sub(r"//[^\n]*", "", fh.read())
-    m = re.search(r"enum\s+class\s+FlickerProfile\s*:\s*std::uint8_t\s*\{([^}]*)\}", text)
-    if not m:
-        die("enum class FlickerProfile not found in %s" % FLICKER_H)
-    out = {}
-    for i, t in enumerate(x.strip() for x in m.group(1).split(",") if x.strip()):
-        name, _, init = t.partition("=")
-        if init.strip() and int(init.strip(), 0) != i:
-            die("FlickerProfile::%s = %s breaks the 0..N order" % (name.strip(), init.strip()))
-        out[name.strip().lower()] = i
-    if not out or max(out.values()) > 255:
-        die("FlickerProfile must have 1..256 members (the column is one byte)")
-    return out
-
-
-FLICKER = flicker_profiles()
 
 
 def num(row, col, i, lo, hi):
@@ -79,15 +57,11 @@ def main():
         rad = num(r, "radius_mm", i, 1, 65535)
         inten = num(r, "intensity_e3", i, 1, 65535)
         cone = num(r, "cone_deg", i, 1, 360)
-        fl = (r.get("flicker") or "").strip()
-        if fl not in FLICKER:
-            die("row %d (%s): unknown flicker %r (want %s)"
-                % (i, sid, fl, ", ".join(sorted(FLICKER))))
         _note = (r.get("note") or "").strip()
         defs.append(
             "    // [%d] %s\n"
-            "    LightDef{ %d, %d, %d, %d, %d, %d, %d },"
-            % (i, sid, rad, inten, cr, cg, cb, cone, FLICKER[fl]))
+            "    LightDef{ %d, %d, %d, %d, %d, %d },"
+            % (i, sid, rad, inten, cr, cg, cb, cone))
         id_strs.append('    "%s",' % sid)
         glow.append("    vec4(%.3f, %.3f, %.3f, %.3f)" % (cr * 0.001, cg * 0.001, cb * 0.001, inten * 0.001))
 
@@ -97,8 +71,7 @@ def main():
 // ctest fails on drift.
 //
 // Строки источников света ([CANON.md] S32, П4а): проп, предмет и полоса
-// этажа берут параметры освещения отсюда (цвет/радиус/интенсивность/конус/
-// мерцание), не храня свет на модели.
+// этажа берут параметры освещения отсюда (цвет/радиус/интенсивность/конус), не храня свет на модели.
 #pragma once
 
 #include <array>
@@ -124,11 +97,10 @@ struct LightDef {
     std::uint16_t colorGE3;    // 6
     std::uint16_t colorBE3;    // 8
     std::uint16_t coneDeg;     // 10 полный угол, градусы: 360 — шар; в байт 360 не влезает
-    std::uint8_t  flicker;     // 12 номер кривой мерцания: смысл числу даёт вид
 };
-static_assert(sizeof(LightDef) == 14 && alignof(LightDef) == 2 &&
+static_assert(sizeof(LightDef) == 12 && alignof(LightDef) == 2 &&
               std::is_trivially_copyable_v<LightDef>,
-              "LightDef must stay a tight 14-byte POD row");
+              "LightDef must stay a tight 12-byte POD row");
 
 inline constexpr std::array<LightDef, kLightCount> kLightTable = {{
 """ % len(rows))

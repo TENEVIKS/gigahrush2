@@ -31,8 +31,10 @@ struct SubRayHit {
 bool sub_march(const MacroGrid& grid, const vec3& a, const vec3& b,
                SubRayHit& out, RaySees sees = RaySees::Solid);
 
-float sight_transmittance(const MacroGrid& grid,
-                          const SubField<std::uint16_t>* subMat,
-                          const vec3& a, const vec3& b);
+// Взгляд держат и закреплённые вещи; светящее вещество свету не преграда — источник стоит внутри своего куска
+enum class RayFor : std::uint8_t { Sight, Light };
+
+float ray_transmittance(const MacroGrid& grid, const SubField<std::uint16_t>* subMat,
+                        const vec3& a, const vec3& b, RayFor what);
 
 }

@@ -17,7 +17,6 @@ Entity attach_prop_light(Registry& reg, Entity prop, LightId id) {
     pl.radiusM   = static_cast<float>(ld.radiusMm) * 0.001f;
     pl.intensity = static_cast<float>(ld.intensityE3) * 0.001f;
     pl.cosHalf   = cone_cos_half(ld.coneDeg);
-    pl.flicker   = ld.flicker;
     pl.lightId   = static_cast<std::uint16_t>(id);
     if (const auto* pm = reg.try_get<const PropMesh>(prop)) pl.dropM = pm->scale.z * 0.5f;
     reg.emplace_or_replace<PropLight>(prop, pl);
@@ -29,15 +28,17 @@ vec3 lamp_point(const Registry& reg, Entity e, const vec3& pos, const PropLight&
     return pos + quat_rotate(tr != nullptr ? tr->q : quat{}, vec3{0.0f, 0.0f, -pl.dropM});
 }
 
-void lamp_levels_step(const Registry& reg, LayerId layer, LampTable& t) {
-    t.level.assign(t.base.begin(), t.base.end());
-    t.level.resize(t.lamps.size(), 0.0f);
+void lamp_levels_step(const Registry& reg, LayerId layer, FloorLights& fl) {
+    std::vector<LightVisLamp>& lamps = fl.table.lamps;
+    for (LightVisLamp& l : lamps) l.level = 0.0f;
+    for (std::size_t i = 0; i < fl.bakedSlots.size(); ++i)
+        lamps[fl.bakedSlots[i]].level = fl.baked[i].level;
     auto view = reg.view<const Transform, const PropLight, const StaticPropTag>();
     for (auto e : view) {
         const Transform& tr = view.get<const Transform>(e);
         const PropLight& pl = view.get<const PropLight>(e);
-        if (tr.layer != layer || pl.slot >= t.level.size()) continue;
-        t.level[pl.slot] = pl.intensity;
+        if (tr.layer != layer || pl.slot >= lamps.size()) continue;
+        lamps[pl.slot].level = pl.intensity;
     }
 }
 
@@ -47,8 +48,7 @@ void lamp_table_rebuild(FloorLights& fl, Registry& reg, LayerId layer, bool rese
     LampTable& t = fl.table;
     if (reset) {
         t.lamps.clear();
-        t.base.clear();
-        t.hands.clear();
+        t.moving.clear();
         fl.bakedSlotById.clear();
         fl.slotDeadGen.clear();
     }
@@ -67,18 +67,15 @@ void lamp_table_rebuild(FloorLights& fl, Registry& reg, LayerId layer, bool rese
         }
         return kNoLightSlot;
     };
-    const auto put_lamp = [&](std::uint32_t slot, const LightVisLamp& lamp,
-                              float baseLevel) -> std::uint32_t {
+    const auto put_lamp = [&](std::uint32_t slot, const LightVisLamp& lamp) -> std::uint32_t {
         if (slot >= t.lamps.size()) slot = take_dead_slot();
         if (slot >= t.lamps.size()) {
             slot = static_cast<std::uint32_t>(t.lamps.size());
             t.lamps.emplace_back();
-            t.base.push_back(0.0f);
             fl.slotDeadGen.push_back(kSlotAlive);
             fl.confirmed.push_back(0u);
         }
         t.lamps[slot] = lamp;
-        t.base[slot] = baseLevel;
         fl.confirmed[slot] = 1u;
         fl.slotDeadGen[slot] = kSlotAlive;
         return slot;
@@ -93,8 +90,7 @@ void lamp_table_rebuild(FloorLights& fl, Registry& reg, LayerId layer, bool rese
         }
         pl.slot = put_lamp(pl.slot,
                            LightVisLamp{lamp_point(reg, e, tr.pos, pl), pl.radiusM, pl.color,
-                                        frame_fwd(Frame{tr.pos, tr.q}), pl.cosHalf},
-                           0.0f);
+                                        frame_fwd(Frame{tr.pos, tr.q}), pl.cosHalf});
     }
     fl.byId.clear();
     fl.byId.swap(fl.bakedSlotById);
@@ -106,7 +102,7 @@ void lamp_table_rebuild(FloorLights& fl, Registry& reg, LayerId layer, bool rese
             fl.byId.begin(), fl.byId.end(),
             std::pair<std::uint32_t, std::uint32_t>{bl.id, 0u});
         if (it != fl.byId.end() && it->first == bl.id) slot = it->second;
-        slot = put_lamp(slot, LightVisLamp{bl.pos, bl.radiusM, bl.color}, bl.intensity);
+        slot = put_lamp(slot, LightVisLamp{bl.pos, bl.radiusM, bl.color});
         fl.bakedSlots.push_back(slot);
         if (slot != kNoLightSlot) fl.bakedSlotById.emplace_back(bl.id, slot);
     }
@@ -115,7 +111,6 @@ void lamp_table_rebuild(FloorLights& fl, Registry& reg, LayerId layer, bool rese
         if (fl.confirmed[i]) continue;
         if (t.lamps[i].radiusM == 0.0f) continue;
         t.lamps[i].radiusM = 0.0f;
-        t.base[i] = 0.0f;
         fl.slotDeadGen[i] = fl.tableGen;
         ++tombstoned;
     }
@@ -125,7 +120,7 @@ void lamp_table_rebuild(FloorLights& fl, Registry& reg, LayerId layer, bool rese
                      "видимости, номера остальных не сдвигаются; слотов %zu\n",
                      tombstoned, t.lamps.size());
     ++fl.tableGen;
-    lamp_levels_step(reg, layer, t);
+    lamp_levels_step(reg, layer, fl);
 }
 
 std::uint32_t collect_static_prop_mesh_instances(const Registry& reg, LayerId layer,

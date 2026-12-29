@@ -23,7 +23,6 @@ struct PropLight {
     float dropM     = 0.0f;
     float cosHalf   = -1.0f;
     std::uint32_t slot = kNoLightSlot;
-    std::uint8_t flicker = 0;
     std::uint16_t lightId = kNoLightId;
 };
 
@@ -42,8 +41,6 @@ Entity attach_prop_light(Registry& reg, Entity prop, LightId id);
 
 vec3 lamp_point(const Registry& reg, Entity e, const vec3& pos, const PropLight& pl);
 
-void lamp_levels_step(const Registry& reg, LayerId layer, LampTable& t);
-
 struct FloorLights {
     EmitterField emitterField;
     MobileEmitterField mobile;
@@ -57,6 +54,8 @@ struct FloorLights {
     std::vector<std::uint8_t> confirmed;
     std::vector<std::pair<std::uint32_t, std::uint32_t>> byId;
 };
+
+void lamp_levels_step(const Registry& reg, LayerId layer, FloorLights& fl);
 
 // bakedTag — поколение таблицы, по которой лёг бейк видимости: мёртвый слот отдаётся новой лампе только после него
 void lamp_table_rebuild(FloorLights& fl, Registry& reg, LayerId layer, bool reset,

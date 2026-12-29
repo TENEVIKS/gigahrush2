@@ -458,7 +458,6 @@ set(GIGA_CSV_COLUMNS
     "lights.csv:radius_mm:LIVE:.radiusMm"
     "lights.csv:intensity_e3:LIVE:.intensityE3"
     "lights.csv:cone_deg:LIVE:.coneDeg"
-    "lights.csv:flicker:LIVE:.flicker"
     "lights.csv:note:GEN:комментарий у строки таблицы lights.csv"
     # --- data/interactables.csv: 10 столбцов (CANON S32 П4б, S34 Б10, Б20, Б6/Р5) ----
     "interactables.csv:id:GEN:ключ строки смысла interactables.csv"

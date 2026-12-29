@@ -184,7 +184,7 @@ BakedLight make_cluster_light(CellType mat, std::uint32_t atomCount,
     l.radiusM = halfDiag + glow_reach_m(mat, static_cast<float>(atomCount) /
                                                  static_cast<float>(kSubVoxels));
     l.color = display_to_linear(vec3{kMatAlbedoR[mat], kMatAlbedoG[mat], kMatAlbedoB[mat]});
-    l.intensity = glow_of(mat);
+    l.level = glow_of(mat);
     l.id = id;
     return l;
 }
@@ -506,120 +506,56 @@ void patch_mobile_emitter_field(const World& world, MobileEmitterField& f,
     }
 }
 
-void collect_mobile_emitter_lights(const MobileEmitterField& f,
-                                   const vec3& cullCenter, float cullRadiusM,
-                                   std::vector<BakedLight>& out,
-                                   std::size_t maxLights) {
-    out.clear();
-    if (f.cells.empty() || maxLights == 0) return;
-    if (cullRadiusM > 0.0f &&
-        (!std::isfinite(cullCenter.x) || !std::isfinite(cullCenter.y) ||
-         !std::isfinite(cullCenter.z) || !std::isfinite(cullRadiusM)))
-        return;
-
-    constexpr int kBlockCells = 1 << kGlowBlockShift;
-    constexpr std::size_t kCap = kMaxMobileLightClusters;
-    constexpr std::size_t kHashSize = 1024;
-    static_assert((kHashSize & (kHashSize - 1)) == 0);
-    const std::size_t cap = std::min(maxLights, kCap);
-
-    struct BlockAcc {
-        std::uint64_t key = 0;
-        CellType mat = 0;
-        std::uint32_t atoms = 0;
-        std::int64_t sumX = 0;
-        std::int64_t sumY = 0;
-        std::int64_t sumZ = 0;
-        std::uint16_t loX = 0, loY = 0, loZ = 0;
-        std::uint16_t hiX = 0, hiY = 0, hiZ = 0;
+void collect_mobile_emitter_lights(MobileEmitterField& f, std::vector<LightVisLamp>& out) {
+    if (f.cells.empty()) return;
+    constexpr int kBlockDim = kMacroDim >> kGlowBlockShift;
+    constexpr std::uint16_t kNone = 0xFFFFu;
+    struct Heap {
+        CellType mat;
+        std::uint16_t next;
+        std::uint32_t block, atoms;
+        std::int64_t sum[3];
+        int lo[3], hi[3];
     };
-
-    std::uint64_t keys[kHashSize]{};
-    std::uint16_t slotAt[kHashSize]{};
-    BlockAcc accs[kCap]{};
-    std::size_t accCount = 0;
-
+    std::vector<Heap> heaps;
+    f.heapOf.resize(static_cast<std::size_t>(kBlockDim) * kBlockDim * kBlockDim, kNone);
     for (const MobileEmitterCell& e : f.cells) {
-        if (e.atoms == 0 || !material_emits_light(e.mat) ||
-            e.cell >= kMacroCells)
-            continue;
-        const int cx = static_cast<int>(e.cell & (kMacroDim - 1));
-        const int cy = static_cast<int>((e.cell >> 7) & (kMacroDim - 1));
-        const int cz = static_cast<int>(e.cell >> 14);
-        if (cullRadiusM > 0.0f) {
-            const float cxM = (static_cast<float>(cx) + 0.5f) * kCellSize;
-            const float cyM = (static_cast<float>(cy) + 0.5f) * kCellSize;
-            const float czM = (static_cast<float>(cz) + 0.5f) * kCellSize;
-            const float dx = wrap_delta_f(cullCenter.x, cxM, kWorldExtent);
-            const float dy = wrap_delta_f(cullCenter.y, cyM, kWorldExtent);
-            const float dz = wrap_delta_f(cullCenter.z, czM, kWorldExtent);
-            const float reach =
-                cullRadiusM +
-                glow_reach_m(e.mat, kBlockCells * kBlockCells * kBlockCells) +
-                kBlockCells * kCellSize;
-            if (dx * dx + dy * dy + dz * dz > reach * reach) continue;
+        const int c[3] = {static_cast<int>(e.cell & (kMacroDim - 1)), static_cast<int>((e.cell >> 7) & (kMacroDim - 1)),
+                          static_cast<int>(e.cell >> 14)};
+        const std::uint32_t block =
+            static_cast<std::uint32_t>((c[0] >> kGlowBlockShift) +
+                                       kBlockDim * ((c[1] >> kGlowBlockShift) + kBlockDim * (c[2] >> kGlowBlockShift)));
+        std::uint16_t h = f.heapOf[block];
+        while (h != kNone && heaps[h].mat != e.mat) h = heaps[h].next;
+        if (h == kNone) {
+            if (heaps.size() >= kNone) break;
+            h = static_cast<std::uint16_t>(heaps.size());
+            heaps.push_back(Heap{e.mat, f.heapOf[block], block, 0u, {}, {kSubGridDim, kSubGridDim, kSubGridDim}, {}});
+            f.heapOf[block] = h;
         }
-
-        static_assert(kMacroDim == 128, "blockIdx packs 6 bits per axis");
-        const std::uint32_t bx = static_cast<std::uint32_t>(cx >> kGlowBlockShift);
-        const std::uint32_t by = static_cast<std::uint32_t>(cy >> kGlowBlockShift);
-        const std::uint32_t bz = static_cast<std::uint32_t>(cz >> kGlowBlockShift);
-        const std::uint32_t blockIdx = bx | (by << 6) | (bz << 12);
-        const std::uint64_t key =
-            (static_cast<std::uint64_t>(blockIdx) << 16) | e.mat;
-
-        std::size_t h =
-            static_cast<std::size_t>((key * 0x9E3779B97F4A7C15ull) >> 54) &
-            (kHashSize - 1);
-        while (keys[h] != 0 && keys[h] != key) h = (h + 1) & (kHashSize - 1);
-
-        const int ox = cx * kSubDim;
-        const int oy = cy * kSubDim;
-        const int oz = cz * kSubDim;
-        if (keys[h] == 0) {
-            if (accCount >= cap) continue;
-            keys[h] = key;
-            slotAt[h] = static_cast<std::uint16_t>(accCount);
-            BlockAcc& a = accs[accCount++];
-            a.key = key;
-            a.mat = e.mat;
-            a.atoms = e.atoms;
-            a.sumX = ox * e.atoms + e.sumX;
-            a.sumY = oy * e.atoms + e.sumY;
-            a.sumZ = oz * e.atoms + e.sumZ;
-            a.loX = static_cast<std::uint16_t>(ox + e.loX);
-            a.loY = static_cast<std::uint16_t>(oy + e.loY);
-            a.loZ = static_cast<std::uint16_t>(oz + e.loZ);
-            a.hiX = static_cast<std::uint16_t>(ox + e.hiX);
-            a.hiY = static_cast<std::uint16_t>(oy + e.hiY);
-            a.hiZ = static_cast<std::uint16_t>(oz + e.hiZ);
-        } else {
-            BlockAcc& a = accs[slotAt[h]];
-            a.atoms += e.atoms;
-            a.sumX += ox * e.atoms + e.sumX;
-            a.sumY += oy * e.atoms + e.sumY;
-            a.sumZ += oz * e.atoms + e.sumZ;
-            a.loX = std::min<std::uint16_t>(
-                a.loX, static_cast<std::uint16_t>(ox + e.loX));
-            a.loY = std::min<std::uint16_t>(
-                a.loY, static_cast<std::uint16_t>(oy + e.loY));
-            a.loZ = std::min<std::uint16_t>(
-                a.loZ, static_cast<std::uint16_t>(oz + e.loZ));
-            a.hiX = std::max<std::uint16_t>(
-                a.hiX, static_cast<std::uint16_t>(ox + e.hiX));
-            a.hiY = std::max<std::uint16_t>(
-                a.hiY, static_cast<std::uint16_t>(oy + e.hiY));
-            a.hiZ = std::max<std::uint16_t>(
-                a.hiZ, static_cast<std::uint16_t>(oz + e.hiZ));
+        Heap& a = heaps[h];
+        a.atoms += e.atoms;
+        const std::uint16_t sum[3] = {e.sumX, e.sumY, e.sumZ};
+        const std::uint8_t lo[3] = {e.loX, e.loY, e.loZ}, hi[3] = {e.hiX, e.hiY, e.hiZ};
+        for (int k = 0; k < 3; ++k) {
+            const int o = c[k] * kSubDim;
+            a.sum[k] += static_cast<std::int64_t>(o) * e.atoms + sum[k];
+            a.lo[k] = std::min(a.lo[k], o + lo[k]);
+            a.hi[k] = std::max(a.hi[k], o + hi[k]);
         }
     }
-
-    for (std::size_t i = 0; i < accCount; ++i) {
-        const BlockAcc& a = accs[i];
-        out.push_back(make_cluster_light(
-            a.mat, a.atoms, a.sumX, a.sumY, a.sumZ, a.loX, a.loY, a.loZ,
-            a.hiX, a.hiY, a.hiZ, static_cast<std::uint32_t>(a.key >> 16)));
+    for (const Heap& a : heaps) f.heapOf[a.block] = kNone;
+    if (heaps.size() > kMaxMobileLightClusters) {
+        std::nth_element(heaps.begin(), heaps.begin() + kMaxMobileLightClusters, heaps.end(),
+                         [](const Heap& a, const Heap& b) {
+                             return a.atoms != b.atoms ? a.atoms > b.atoms
+                                                       : a.block * kMatCount + a.mat < b.block * kMatCount + b.mat;
+                         });
+        heaps.resize(kMaxMobileLightClusters);
     }
+    for (const Heap& a : heaps)
+        out.push_back(make_cluster_light(a.mat, a.atoms, a.sum[0], a.sum[1], a.sum[2], a.lo[0], a.lo[1], a.lo[2],
+                                         a.hi[0], a.hi[1], a.hi[2], 0u));
 }
 
 }
