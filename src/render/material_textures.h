@@ -20,7 +20,7 @@ struct CubePush {
     vec4 camPos;
     // x = fog start, y = fog end, z свободна, w = без мерцания
     vec4 fog;
-    // x = wrap period (kWorldExtent), y = AO strength 0..1
+    // x = период тора, y и z свободны, w = время, с
     vec4 torus;
 };
 static_assert(sizeof(CubePush) == 112,

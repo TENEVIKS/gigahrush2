@@ -4,7 +4,6 @@
 layout(location = 0) in vec3  vObjNormal;
 layout(location = 1) in vec3  vColor;
 layout(location = 2) in vec3  vWorldPos;
-layout(location = 3) in float vAo;
 layout(location = 4) flat in uint vMat;
 layout(location = 5) flat in uint  vLightSlot;
 layout(location = 7) in vec3  vObjPos;
@@ -163,13 +162,7 @@ void main() {
         amb = reflect_light(vWorldPos, n_shading);
     }
 
-    float ao = kAoFloor + (1.0 - kAoFloor) * vAo;
-    float aoDirect = mix(1.0, ao, pc.torus.y);
-    vec3 irr = amb * ao + directDiffuse * aoDirect;
-    float irrLum = dot(irr, vec3(0.2126, 0.7152, 0.0722));
-    float irrRef = max(irrLum, max(irr.r, max(irr.g, irr.b)) * 0.72);
-    irr *= 1.0 / (1.0 + max(irrRef - 1.8, 0.0) * 0.30);
-    vec3 lit = albedo * irr + directSpec * aoDirect;
+    vec3 lit = albedo * (directDiffuse + amb) + directSpec;
 
     lit += lamp_glow();
 

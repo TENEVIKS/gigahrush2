@@ -54,8 +54,6 @@ namespace giga::app {
 namespace {
 
 constexpr int kMaxCaptureRetries = 8;
-// Доля AO на прямом свете (ambient затеняется весь); 0.65 — контактная тень, но не пещера
-constexpr float kAoDirect = 0.65f;
 
 void ensure_shot_parent_dir(const char* shotPath) {
     if (!shotPath || !*shotPath) return;
@@ -556,7 +554,7 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
     ctx.renderer.safeNoFlicker = noFlicker;
     const std::uint32_t fogFlags = noFlicker ? 1u : 0u;
     push.fog = vec4{kWorldExtent * kFogStartFrac, kWorldExtent * kFogEndFrac, 0.0f, static_cast<float>(fogFlags)};
-    push.torus = vec4{kWorldExtent, kAoDirect, 0.0f, currentTimeSec};
+    push.torus = vec4{kWorldExtent, 0.0f, 0.0f, currentTimeSec};
 
     const VkExtent2D frameExtent = ctx.renderer.scene_extent();
 

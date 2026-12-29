@@ -37,8 +37,6 @@ vec3 wrap_nearest(vec3 d, float period) {
     return d - period * floor(d * (1.0 / period) + 0.5);
 }
 
-const float kAoFloor = 0.24;
-
 #ifdef GIGA_VOLUMETRIC_GRID_BINDINGS
 uint light_cell_index(vec3 p) {
     ivec3 c = ivec3(floor(p / kLightGridCell)) & (kLightGridDim - 1);

@@ -24,7 +24,7 @@ layout(push_constant) uniform Push {
     vec4 camPos;
     // x = fog start, y = fog end, z = marchMode (0 play, 1 opaque), w = ambient
     vec4 fog;
-    // x = wrap period, y = AO direct share, w = uTime
+    // x = период тора, w = время, с
     vec4 torus;
 } pc;
 
@@ -86,29 +86,6 @@ void sample_half_light(float d, out vec3 outDiff, out vec3 outSpec) {
 const uint kSkipRmMat     = 1u << 3u;
 const uint kSkipRmLit     = 1u << 4u;
 const uint kSkipHalfLight = 1u << 13u;
-
-float solid_at(ivec3 g) {
-    ivec3 wc = (g >> 3) & (kMacroDim - 1);
-    return cell_occupied(wc, brick_index(wc)) && sub_solid(cell_index(wc), g & 7) ? 1.0 : 0.0;
-}
-
-float voxel_ao(vec3 hitP, vec3 n) {
-    ivec3 ni = ivec3(round(n));
-    vec3 pVox = hitP * kInvVoxel;
-    ivec3 a = ivec3(floor(pVox - 0.5 * vec3(ni))) + ni;
-    ivec3 u = abs(ni.x) == 1 ? ivec3(0, 1, 0) : ivec3(1, 0, 0);
-    ivec3 v = abs(ni.z) == 1 ? ivec3(0, 1, 0) : ivec3(0, 0, 1);
-    vec3 f = fract(pVox);
-    float fu = dot(f, vec3(u));
-    float fv = dot(f, vec3(v));
-    ivec3 du = u * (fu > 0.5 ? 1 : -1);
-    ivec3 dv = v * (fv > 0.5 ? 1 : -1);
-    float wu = abs(fu - 0.5) * 2.0;
-    float wv = abs(fv - 0.5) * 2.0;
-    float s1 = solid_at(a + du), s2 = solid_at(a + dv), s3 = solid_at(a + du + dv);
-    float occ = (s1 > 0.5 && s2 > 0.5) ? max(wu, wv) : (s1 * wu + s2 * wv + s3 * min(wu, wv)) / 3.0;
-    return 1.0 - clamp(occ, 0.0, 1.0);
-}
 
 // Стекло — та же поверхность, что стена, только сквозь неё видно: доля прошедшего — по толщине и цвету
 vec3 shade_glass(vec3 back, Ray r, vec3 ro, vec3 rd) {
@@ -188,7 +165,6 @@ void main() {
     vec3 nGeom = ray_normal(h.axis, rd);
     uint mid = min(h.mat, kMatSurfaceCount - 1u);
     vec3 baseColor = h.mat < kMatSurfaceCount ? kMatAlbedo[mid] : vec3(1.0, 0.0, 1.0);
-    float vAo = voxel_ao(vWorldPos, nGeom);
 
     vec4 clip = pc.viewProj * vec4(vWorldPos, 1.0);
     gl_FragDepth = abs(clip.w) > 1e-6 ? clamp(clip.z / clip.w, 0.0, 1.0) : 1.0;
@@ -228,13 +204,7 @@ void main() {
 #endif
     }
 
-    float ao = kAoFloor + (1.0 - kAoFloor) * vAo;
-    float aoDirect = mix(1.0, ao, pc.torus.y);
-    vec3 irr = amb * ao + directDiffuse * aoDirect;
-    float irrLum = dot(irr, vec3(0.2126, 0.7152, 0.0722));
-    float irrRef = max(irrLum, max(irr.r, max(irr.g, irr.b)) * 0.72);
-    irr *= 1.0 / (1.0 + max(irrRef - 1.8, 0.0) * 0.30);
-    vec3 lit = albedo * irr + directSpec * aoDirect;
+    vec3 lit = albedo * (directDiffuse + amb) + directSpec;
 
     lit += albedo * kMatEmissive[mid];
 

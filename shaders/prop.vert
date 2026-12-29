@@ -39,7 +39,6 @@ layout(push_constant) uniform Push {
 layout(location = 0) out vec3  vObjNormal;
 layout(location = 1) out vec3  vColor;
 layout(location = 2) out vec3  vWorldPos;
-layout(location = 3) out float vAo;
 layout(location = 4) flat out uint  vMat;
 layout(location = 5) flat out uint  vLightSlot;
 layout(location = 7) out vec3  vObjPos;
@@ -71,7 +70,6 @@ void main() {
     vRot       = inRot;
     vColor     = inColor;
     vWorldPos  = world;
-    vAo        = 1.0;
     vMat       = inMat;
     vLightSlot = inLightSlot;
     vUv        = inUv;
