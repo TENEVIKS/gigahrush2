@@ -277,7 +277,7 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
         const auto ctLg = std::chrono::steady_clock::now();
         ctx.lightBridge.collect_scene_lights(ctx.lightGrid, ctx.lastCamMat.eye,
                                              currentTimeSec, ctx.core.floor.reg,
-                                             ctx.core.floor.layer, ctx.core.tower.passport.tick);
+                                             ctx.core.floor.layer);
         if (!ctx.shotPath && !ctx.simFrozen && ctx.core.floor.player != entt::null &&
             ctx.core.floor.reg.valid(ctx.core.floor.player)) {
             const bool safeMode = ui_runtime_config().safeNoFlicker;

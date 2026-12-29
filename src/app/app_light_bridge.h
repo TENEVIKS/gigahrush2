@@ -21,7 +21,7 @@ public:
 
     void collect_scene_lights(gpu::GpuLightGrid& grid, const vec3& camPos,
                               float timeSec, const Registry& reg,
-                              LayerId activeLayer, std::uint64_t simTick = 0u);
+                              LayerId activeLayer);
 
     void floor_entered();
 
