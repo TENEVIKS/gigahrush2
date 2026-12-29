@@ -100,7 +100,7 @@ void poligon_apply_rules(World& world, int, std::uint32_t) {
     fill_box(world, {(light_bay_x(2) + 2) * kSubDim + 4, (kSouthY + kMidY) * kSubDim, kAirZ},
              {1, kSubDim, kAirTall}, kCellAir);
     bay_sheet(world, 0, kNorthY + kMidY, solid);
-    const int hood[3] = {(light_bay_x(1) + 2) * kSubDim + 2, (kNorthY + kMidY) * kSubDim + 2,
+    const int hood[3] = {(light_bay_x(1) + 2) * kSubDim + 2, (kNorthY + kMidY) * kSubDim - 2,
                          kAirZ + kAirTall - 5};
     fill_box(world, hood, {5, 5, 5}, solid);
     fill_box(world, {hood[0] + 1, hood[1] + 1, hood[2] + 1}, {3, 3, 4}, kCellAir);
