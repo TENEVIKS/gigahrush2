@@ -66,7 +66,9 @@ inline const float* lamp_levels_of(const LampTable& t) {
 
 // CMake вычитывает эту строку в GIGA_LAMP_DILATED_BIT шейдера — имя и форму не менять
 inline constexpr std::uint32_t kLampDilatedBit = 0x80000000u;
-inline constexpr std::uint32_t kLampIdMask = kLampDilatedBit - 1u;
+// 4 бита под битом «сосед»: доля воздуха клетки, до которого доходит луч лампы, в 1/15 — вес её отсвета
+inline constexpr std::uint32_t kLampShareShift = 27u;
+inline constexpr std::uint32_t kLampIdMask = (1u << kLampShareShift) - 1u;
 
 // Клетки с прозрачной твердью: свет держит только остальное твёрдое клетки
 struct LightHold {

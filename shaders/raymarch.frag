@@ -810,7 +810,7 @@ void main() {
     if ((skip & kSkipRmLit) == 0u) {
         surface_light(vWorldPos, n, V, specPow, specIntensity, pc.torus.x, directDiffuse,
                       directSpec);
-        amb = bounce_light(vWorldPos, n, pc.torus.x);
+        amb = bounce_light(vWorldPos, n);
 #ifdef GIGA_LIGHT_SAMPLED
         if ((skip & kSkipHalfLight) == 0u) {
             vec3 tailD, tailS;
@@ -824,7 +824,7 @@ void main() {
 
     float ao = kAoFloor + (1.0 - kAoFloor) * vAo;
     float aoDirect = mix(1.0, ao, pc.torus.y);
-    vec3 irr = amb * ao + directDiffuse * aoDirect;
+    vec3 irr = amb * albedo * ao + directDiffuse * aoDirect;
     float irrLum = dot(irr, vec3(0.2126, 0.7152, 0.0722));
     float irrRef = max(irrLum, max(irr.r, max(irr.g, irr.b)) * 0.72);
     irr *= 1.0 / (1.0 + max(irrRef - 1.8, 0.0) * 0.30);

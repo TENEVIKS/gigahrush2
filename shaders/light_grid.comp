@@ -11,8 +11,12 @@ struct PointLight {
     vec4 dirCone;
 };
 
-// Байты клетки — из gpu_light_grid.h через -D: слоты = байты/4 минус слово счётчика
-const uint kCellSlots = uint(GIGA_LIGHT_CELL_BYTES) / 4u - 1u;
+// Запечённая клетка — счёт и номера во всю длину; у клетки кадра три последних слова — отсвет
+const uint kBakedSlots = uint(GIGA_LIGHT_CELL_BYTES) / 4u - 1u;
+const uint kCellSlots = kBakedSlots - 3u;
+// 4 бита под битом «сосед» — доля воздуха клетки, видящая лампу, в 1/15; номер лампы — всё, что ниже
+const uint kLampShareShift = 27u;
+const uint kLampIdMask = (1u << kLampShareShift) - 1u;
 
 const float kTombstone = 0.001;
 
@@ -21,6 +25,12 @@ struct LightGridCell {
     uint count;
     // indices into uPointLights array
     uint lightIndices[kCellSlots];
+    float bounce[3];
+};
+
+struct BakedGridCell {
+    uint count;
+    uint lightIndices[kBakedSlots];
 };
 
 layout(set = 0, binding = 0, std430) buffer PointLightBuffer {
@@ -34,7 +44,7 @@ layout(set = 0, binding = 1, std430) writeonly buffer LightGridBuffer {
 };
 
 layout(set = 0, binding = 2, std430) readonly buffer BakedGridBuffer {
-    LightGridCell uBakedCells[];
+    BakedGridCell uBakedCells[];
 };
 
 layout(set = 0, binding = 3, std430) readonly buffer DynBucketBuffer {
@@ -89,7 +99,28 @@ void main() {
 
     uint activeCount = min(uPointLightCount, uint(pc.params.x));
     uint staticCount = min(pc.genStaticCount, activeCount);
-    uint bakedN = min(uBakedCells[flatCellIndex].count, kCellSlots);
+    uint bakedN = min(uBakedCells[flatCellIndex].count, kBakedSlots);
+
+    vec3 bounce = vec3(0.0);
+    for (uint k = 0u; k < bakedN; ++k) {
+        uint raw = uBakedCells[flatCellIndex].lightIndices[k];
+        uint share = (raw & uint(GIGA_LAMP_DILATED_BIT)) != 0u ? 0u : (raw >> kLampShareShift) & 15u;
+        if (share == 0u) continue;
+        uint id = raw & kLampIdMask;
+        if (id >= staticCount) continue;
+        vec4 ci = uPointLights[id].colorIntensity;
+        vec4 pr = uPointLights[id].posRadius;
+        if (ci.w <= kTombstone || !(pr.w > 0.0)) continue;
+        vec3 dlt = pr.xyz - cellCenter;
+        if (period > 0.0) dlt -= period * floor(dlt * invPeriod + 0.5);
+        float a = 1.0 - length(dlt) / pr.w;
+        if (a <= 0.0) continue;
+        bounce += ci.rgb * (ci.w * a * a * 0.5 * (1.0 - uPointLights[id].dirCone.w) *
+                            (float(share) / 15.0));
+    }
+    uGridCells[flatCellIndex].bounce[0] = bounce.r;
+    uGridCells[flatCellIndex].bounce[1] = bounce.g;
+    uGridCells[flatCellIndex].bounce[2] = bounce.b;
 
     uint dynPack[kDynCap];
     uint dynCount = 0u;
@@ -160,7 +191,7 @@ void main() {
     while (outCount < kCellSlots) {
         while (!hasStatic && sIdx < bakedN) {
             uint raw = uBakedCells[flatCellIndex].lightIndices[sIdx++];
-            uint id = raw & (uint(GIGA_LAMP_DILATED_BIT) - 1u);
+            uint id = raw & kLampIdMask;
             if (id >= staticCount) continue;
             if (uPointLights[id].colorIntensity.w <= kTombstone) continue;
             vec4 pr = uPointLights[id].posRadius;
@@ -187,7 +218,7 @@ void main() {
             candidates++;
         } else {
             while (sIdx < bakedN && candidates <= kCellSlots) {
-                uint id = uBakedCells[flatCellIndex].lightIndices[sIdx++] & (uint(GIGA_LAMP_DILATED_BIT) - 1u);
+                uint id = uBakedCells[flatCellIndex].lightIndices[sIdx++] & kLampIdMask;
                 if (id < staticCount && uPointLights[id].colorIntensity.w > kTombstone &&
                     uPointLights[id].posRadius.w > 0.0)
                     candidates++;

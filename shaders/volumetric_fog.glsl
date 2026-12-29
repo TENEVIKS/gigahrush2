@@ -12,14 +12,16 @@ struct PointLight {
     vec4 dirCone;
 };
 
-// Байты клетки — из gpu_light_grid.h через -D: слоты = байты/4 минус слово счётчика
-const uint kLightCellSlots = uint(GIGA_LIGHT_CELL_BYTES) / 4u - 1u;
+// Байты клетки — из gpu_light_grid.h через -D: слоты = байты/4 минус счётчик и три слова отсвета
+const uint kLightCellSlots = uint(GIGA_LIGHT_CELL_BYTES) / 4u - 4u;
 
 struct LightGridCell {
     // intersecting lights (max kLightCellSlots)
     uint count;
     // indices into uPointLights array
     uint lightIndices[kLightCellSlots];
+    // свет ламп, чей луч печи дошёл до клетки, в её центре: пишет light_grid.comp
+    float bounce[3];
 };
 
 // -D из CMakeLists <- gpu_light_grid.h
@@ -140,39 +142,22 @@ void surface_light(vec3 P, vec3 N, vec3 viewDir, float specPow,
     }
 }
 
-vec3 bounce_light(vec3 P, vec3 N, float wrapPeriod) {
-    bool faced = dot(N, N) > 0.25;
-    vec3 pSample = faced ? (P + N * 0.35) : P;
-    uint cellIdx = light_cell_index(pSample);
-    uint n = min(uGridCells[cellIdx].count, min(kLightCellSlots, 16u));
+vec3 cell_bounce(ivec3 c) {
+    ivec3 w = c & (kLightGridDim - 1);
+    uint idx = uint(w.x) | (uint(w.y) << 6) | (uint(w.z) << 12);
+    return vec3(uGridCells[idx].bounce[0], uGridCells[idx].bounce[1], uGridCells[idx].bounce[2]);
+}
+
+// полклетки в воздух от грани: по нормали в смесь идут клетки со стороны воздуха, а не за стеной
+vec3 bounce_light(vec3 P, vec3 N) {
+    vec3 g = (P + N * (0.5 * kLightGridCell)) / kLightGridCell - 0.5;
+    ivec3 c0 = ivec3(floor(g));
+    vec3 f = g - vec3(c0);
     vec3 sum = vec3(0.0);
-    uint occBudget = 3u;
-    for (uint k = 0u; k < n; ++k) {
-        uint lightIdx = uGridCells[cellIdx].lightIndices[k];
-        if (lightIdx >= uPointLightCount) continue;
-        PointLight lt = uPointLights[lightIdx];
-        if (lt.colorIntensity.w <= 0.0) continue;
-        vec3 toL = wrap_nearest(lt.posRadius.xyz - P, wrapPeriod);
-        float dSq = dot(toL, toL);
-        float radius = min(lt.posRadius.w, 22.0);
-        if (radius <= 0.0 || dSq >= radius * radius) continue;
-        float invD = inversesqrt(max(dSq, 1e-6));
-        float d = dSq * invD;
-        vec3 L = toL * invD;
-        float ndotl = faced ? dot(N, L) : 0.72;
-        if (faced && ndotl <= -0.35) continue;
-        float a = max(1.0 - d / radius, 0.0);
-        float ang = faced
-                        ? (ndotl >= 0.0 ? (0.18 + 0.82 * ndotl)
-                                        : (0.18 * clamp(1.0 + ndotl * 2.85, 0.0, 1.0)))
-                        : 0.72;
-        float coneB = mix(spot_flux_fraction(lt.dirCone), spot_factor(lt.dirCone, -L), 0.20);
-        float att = a * a * coneB * ang;
-        if (occBudget > 0u && att * lt.colorIntensity.w > 1e-3) {
-            occBudget--;
-            if (lamp_shadow(pSample, P, toL) <= 0.0) continue;
-        }
-        sum += lt.colorIntensity.rgb * (lt.colorIntensity.w * att);
+    for (int i = 0; i < 8; ++i) {
+        ivec3 o = ivec3(i & 1, (i >> 1) & 1, (i >> 2) & 1);
+        vec3 w = mix(1.0 - f, f, vec3(o));
+        sum += cell_bounce(c0 + o) * (w.x * w.y * w.z);
     }
     return sum;
 }
