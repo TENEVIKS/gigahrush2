@@ -87,15 +87,14 @@ const uint kSkipRmMat     = 1u << 3u;
 const uint kSkipRmLit     = 1u << 4u;
 const uint kSkipHalfLight = 1u << 13u;
 
-// Стекло — та же поверхность, что стена, только сквозь неё видно: доля прошедшего — по толщине и цвету
+// Стекло — та же поверхность, что стена, только сквозь неё видно: доля прошедшего — по гашению строки
 vec3 shade_glass(vec3 back, Ray r, vec3 ro, vec3 rd) {
     vec3 P = ro + rd * r.glassT;
     vec3 N = ray_normal(r.glassAxis, rd);
     MatLook look = material_look(r.glassMat, kMatAlbedo[r.glassMat], P, N);
     vec3 diffuse, spec;
     light_at(P, look.n, -rd, look.roughness, diffuse, spec);
-    vec3 trans = exp(-r.glassDepth * mix(vec3(kSigmaOpaque), vec3(kSigmaClear), look.albedo));
-    return back * trans + look.albedo * (diffuse + reflect_light(P, N)) * (vec3(1.0) - trans) + spec;
+    return mix(look.albedo * (diffuse + reflect_light(P, N)), back, exp(-r.glassDepth)) + spec;
 }
 
 // Блик на поверхности жидкости; рябь наклоняет нормаль
@@ -145,7 +144,7 @@ void main() {
 #else
     if (!h.hit) {
         vec3 miss = through_media(vec3(0.0), h, ro, rd);
-        bool opaqueMedium = h.medium.depth > kMediumOpaque;
+        bool opaqueMedium = h.medium.depth > kRayEnds;
         vec3 pSeen = ro + rd * h.t;
         gl_FragDepth = 1.0;
         if (opaqueMedium) {

@@ -88,8 +88,7 @@ def rubble_of(base):
     r["flow"] = "1.0"
     r["diffusion"] = "0"
     r["loss_e3"] = "1000"
-    r["light_transparent"] = "0"
-    r["sight_att_e3"] = "65535"
+    r["att_e3"] = "65535"
     r["step"] = "step_rubble"
     r["note"] = "осыпь строки %s — выведена, tools/mat_rows.py" % base["name"]
     return r

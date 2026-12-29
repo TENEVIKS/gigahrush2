@@ -91,8 +91,6 @@ float sight_transmittance(const MacroGrid& grid,
     std::uint16_t lastUniformAtt = 0u;
     float tau = 0.0f;
     constexpr float kCutoffTau = 3.0f;
-    const float invVoxelRay = rayLen / kVoxelSize;
-
     auto load_cell = [&](std::size_t ci) {
         if (ci != lastCi) {
             lastCi = ci;
@@ -107,19 +105,19 @@ float sight_transmittance(const MacroGrid& grid,
                         lastMode = MacroMode::Uniform;
                         lastUniformAtt = 0u;
                     } else {
-                        const std::uint16_t att = material_sight_att_e3(lastType);
-                        lastMode = att == kSightOpaqueAtt ? MacroMode::Opaque
+                        const std::uint16_t att = material_att_e3(lastType);
+                        lastMode = att == kAttOpaque ? MacroMode::Opaque
                                                           : MacroMode::Uniform;
                         lastUniformAtt = att;
                     }
                 } else if (lastType != kCellAir) {
-                    const std::uint16_t att = material_sight_att_e3(lastType);
+                    const std::uint16_t att = material_att_e3(lastType);
                     if (att == 0u) {
                         lastMode = MacroMode::Uniform;
                         lastUniformAtt = 0u;
-                    } else if (att == kSightOpaqueAtt && lastMask->full()) {
+                    } else if (att == kAttOpaque && lastMask->full()) {
                         lastMode = MacroMode::Opaque;
-                        lastUniformAtt = kSightOpaqueAtt;
+                        lastUniformAtt = kAttOpaque;
                     } else {
                         lastMode = MacroMode::Sub;
                         lastUniformAtt = 0u;
@@ -135,25 +133,25 @@ float sight_transmittance(const MacroGrid& grid,
         }
     };
 
-    auto eval_voxel = [&](int bit, float segSub) -> bool {
+    auto eval_voxel = [&](int bit, float segM) -> bool {
         const bool solid = lastMask->test(bit);
         const bool pinned = !solid && lastPinned != nullptr && lastPinned->test(bit);
         const CellType mat = lastPage != nullptr ? lastPage[bit] : lastType;
         if (solid || pinned) {
             if (mat == kCellAir) return false;
-            const std::uint16_t att = material_sight_att_e3(mat);
-            if (att == kSightOpaqueAtt) return false;
-            if (att > 0u && segSub > 0.0f) {
-                tau += static_cast<float>(att) * 0.001f * segSub;
+            const std::uint16_t att = material_att_e3(mat);
+            if (att == kAttOpaque) return false;
+            if (att > 0u && segM > 0.0f) {
+                tau += static_cast<float>(att) * 0.001f * segM;
                 if (tau >= kCutoffTau) return false;
             }
             return true;
         }
         if (mat != kCellAir && material_phase(mat) != MatPhase::Solid) {
-            const std::uint16_t att = material_sight_att_e3(mat);
-            if (att == kSightOpaqueAtt) return false;
-            if (att > 0u && segSub > 0.0f) {
-                tau += static_cast<float>(att) * 0.001f * segSub;
+            const std::uint16_t att = material_att_e3(mat);
+            if (att == kAttOpaque) return false;
+            if (att > 0u && segM > 0.0f) {
+                tau += static_cast<float>(att) * 0.001f * segM;
                 if (tau >= kCutoffTau) return false;
             }
         }
@@ -180,7 +178,7 @@ float sight_transmittance(const MacroGrid& grid,
             const float dt = tExit > tEnter ? (tExit - tEnter) : 0.0f;
             if (lastUniformAtt > 0u && dt > 0.0f) {
                 tau += static_cast<float>(lastUniformAtt) * 0.001f *
-                       (dt * invVoxelRay);
+                       (dt * rayLen);
                 if (tau >= kCutoffTau) return 0.0f;
             }
             if (m.axis < 0 || m.t > 1.0f) break;
@@ -191,7 +189,7 @@ float sight_transmittance(const MacroGrid& grid,
         const GridFace f = ray.exit();
         const float tExit = f.t < 1.0f ? f.t : 1.0f;
         const float dt = tExit > tEnter ? (tExit - tEnter) : 0.0f;
-        if (!eval_voxel(spot.bit(), dt * invVoxelRay)) return 0.0f;
+        if (!eval_voxel(spot.bit(), dt * rayLen)) return 0.0f;
         if (f.t > 1.0f) break;
         ray.cross(f.axis);
         if (f.t > tEnter) tEnter = f.t;

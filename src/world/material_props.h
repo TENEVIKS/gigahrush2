@@ -1289,17 +1289,12 @@ constexpr bool material_restless(CellType t) {
     return t < kMatCount && kMatRestless[t] != 0;
 }
 
-// ПРОЗРАЧНОСТЬ ДЛЯ СВЕТА (data/materials.csv light_transparent): теневой луч и бейк видимости прощают
-// субвоксель, если его материал ПРОЗРАЧЕН — а не если светится. Воздух и
-// эмиттеры прозрачны по построению (выведено кодогеном); стекло — строкой
-// CSV: свет проходит, материя стоит. Оба места одного закона читают эту
-// колонку: shaders/raymarch.frag shadow_cell_occluded (kMatLightPass) и
-// game/light_vis_bake.cpp light_ray_passes (material_passes_light).
+// Свет проходит вещество: гашение строки (att_e3) не глухое либо вещество светит само
 inline constexpr std::uint8_t kMatLightPass[kMatCount] = {
     1,  //  0 air
     0,  //  1 concrete
     0,  //  2 soil
-    0,  //  3 water
+    1,  //  3 water
     0,  //  4 slab_tan
     0,  //  5 door
     0,  //  6 hub_pad
@@ -1318,12 +1313,12 @@ inline constexpr std::uint8_t kMatLightPass[kMatCount] = {
     0,  // 19 asphalt
     0,  // 20 door_steel
     0,  // 21 door_hermetic
-    0,  // 22 urine
+    1,  // 22 urine
     1,  // 23 acid
     1,  // 24 smoke
-    0,  // 25 blood
+    1,  // 25 blood
     1,  // 26 fire
-    0,  // 27 fuel
+    1,  // 27 fuel
     0,  // 28 tnt
     0,  // 29 wood
     0,  // 30 fabric
@@ -1331,8 +1326,8 @@ inline constexpr std::uint8_t kMatLightPass[kMatCount] = {
     0,  // 32 plastic
     0,  // 33 tin
     1,  // 34 methane
-    0,  // 35 alcohol
-    0,  // 36 napalm
+    1,  // 35 alcohol
+    1,  // 36 napalm
     0,  // 37 flesh
     0,  // 38 rubber
     0,  // 39 skin
@@ -2096,13 +2091,14 @@ inline constexpr float kMatLossFactor[kMatCount] = {
     1.0000f   // 105 rubble_wallpaper_on_fire
 };
 
-inline constexpr std::uint16_t kSightOpaqueAtt = 65535u;
+// ГАШЕНИЕ на метр пути, 1/м × 1000 (`att_e3`): одно число на взгляд тел, луч света и вид на экране
+inline constexpr std::uint16_t kAttOpaque = 65535u;
 
-inline constexpr std::uint16_t kMatSightAttE3[kMatCount] = {
+inline constexpr std::uint16_t kMatAttE3[kMatCount] = {
     0    ,  //  0 air
     65535,  //  1 concrete
     65535,  //  2 soil
-    180  ,  //  3 water
+    720  ,  //  3 water
     65535,  //  4 slab_tan
     65535,  //  5 door
     65535,  //  6 hub_pad
@@ -2116,26 +2112,26 @@ inline constexpr std::uint16_t kMatSightAttE3[kMatCount] = {
     65535,  // 14 rubble
     65535,  // 15 pipe_metal
     65535,  // 16 neon_tube
-    0    ,  // 17 glass
-    160  ,  // 18 toxic_gas
+    600  ,  // 17 glass
+    640  ,  // 18 toxic_gas
     65535,  // 19 asphalt
     65535,  // 20 door_steel
     65535,  // 21 door_hermetic
-    180  ,  // 22 urine
-    180  ,  // 23 acid
-    320  ,  // 24 smoke
-    400  ,  // 25 blood
-    200  ,  // 26 fire
-    300  ,  // 27 fuel
+    720  ,  // 22 urine
+    720  ,  // 23 acid
+    1280 ,  // 24 smoke
+    1600 ,  // 25 blood
+    800  ,  // 26 fire
+    1200 ,  // 27 fuel
     65535,  // 28 tnt
     65535,  // 29 wood
     65535,  // 30 fabric
     65535,  // 31 ceramic
     65535,  // 32 plastic
     65535,  // 33 tin
-    30   ,  // 34 methane
-    120  ,  // 35 alcohol
-    450  ,  // 36 napalm
+    120  ,  // 34 methane
+    480  ,  // 35 alcohol
+    1800 ,  // 36 napalm
     65535,  // 37 flesh
     65535,  // 38 rubber
     65535,  // 39 skin
@@ -2150,8 +2146,8 @@ inline constexpr std::uint16_t kMatSightAttE3[kMatCount] = {
     65535,  // 48 asbestos_slate
     65535,  // 49 white_ceramic_tile
     65535,  // 50 wallpaper
-    240  ,  // 51 samosbor_fog
-    160  ,  // 52 steam
+    960  ,  // 51 samosbor_fog
+    640  ,  // 52 steam
     65535,  // 53 rubble_concrete
     65535,  // 54 rubble_soil
     65535,  // 55 rubble_slab_tan
@@ -2191,11 +2187,11 @@ inline constexpr std::uint16_t kMatSightAttE3[kMatCount] = {
     65535,  // 89 rubble_white_ceramic_tile
     65535,  // 90 rubble_wallpaper
     65535,  // 91 parquet_on_fire
-    300  ,  // 92 fuel_on_fire
+    1200 ,  // 92 fuel_on_fire
     65535,  // 93 wood_on_fire
     65535,  // 94 fabric_on_fire
-    120  ,  // 95 alcohol_on_fire
-    450  ,  // 96 napalm_on_fire
+    480  ,  // 95 alcohol_on_fire
+    1800 ,  // 96 napalm_on_fire
     65535,  // 97 burlap_on_fire
     65535,  // 98 painted_wood_on_fire
     65535,  // 99 wallpaper_on_fire
@@ -2207,8 +2203,8 @@ inline constexpr std::uint16_t kMatSightAttE3[kMatCount] = {
     65535   // 105 rubble_wallpaper_on_fire
 };
 
-inline std::uint16_t material_sight_att_e3(CellType t) {
-    return t < kMatCount ? kMatSightAttE3[t] : kSightOpaqueAtt;
+inline std::uint16_t material_att_e3(CellType t) {
+    return t < kMatCount ? kMatAttE3[t] : kAttOpaque;
 }
 
 } // namespace giga

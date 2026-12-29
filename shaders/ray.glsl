@@ -62,6 +62,9 @@ uint sub_mat(uint ci, uint page, ivec3 s) {
     return (bit & 1u) != 0u ? (w >> 16) & 0xFFFFu : w & 0xFFFFu;
 }
 
+// ln 255: прошло меньше одной ступени яркости
+const float kRayEnds = 5.54;
+
 // Луч и всё, что он встретил. Поверхности, сквозь которые видно, — первая на пути; t < 0 — не было
 struct Ray {
     bool hit;
@@ -104,17 +107,21 @@ bool ray_cell(inout Ray r, uint ci, vec3 ro, vec3 rd, vec3 rinv, ivec3 stp, vec3
         if (matter || (stops && clearSolid)) {
             uint m = min(sub_mat(ci, page, s), kMatSurfaceCount - 1u);
             float len = max(min(tNext, t1) - t, 0.0);
-            // осыпь в полёте маски не несёт, но глазу она твердь
-            stops = stops || (m != 0u && kMatPhase[m] == 0u);
-            if (stops) {
-                stops = eye ? !eye_medium_glass_mat(m) : kMatLightPass[m] == 0u;
-                if (eye && !stops) {
+            if (eye) {
+                // осыпь в полёте маски не несёт, но глазу она твердь
+                stops = stops || (m != 0u && kMatPhase[m] == 0u);
+                if (stops && kMatAtt[m] < kAttOpaque) {
+                    stops = false;
                     if (r.glassT < 0.0) { r.glassT = t; r.glassAxis = axis; r.glassMat = m; }
-                    r.glassDepth += kAbsorbGlass * len;
+                    r.glassDepth += kMatAtt[m] * len;
+                } else if (!stops && m != 0u) {
+                    if (kMatPhase[m] == 1u && r.liquidT < 0.0) { r.liquidT = t; r.liquidAxis = axis; r.liquidMat = m; }
+                    eye_medium_matter(r.medium, m, t, len);
                 }
-            } else if (m != 0u) {
-                if (kMatPhase[m] == 1u && r.liquidT < 0.0) { r.liquidT = t; r.liquidAxis = axis; r.liquidMat = m; }
-                eye_medium_matter(r.medium, m, t, len);
+            } else if (stops || kMatPhase[m] != 0u) {
+                stops = kMatLightPass[m] == 0u;
+                // светящее свету не преграда: источник вещества стоит внутри своего куска
+                if (kMatEmissive[m] == 0.0 && !stops) r.medium.depth += kMatAtt[m] * len;
             }
         }
         if (stops) {
@@ -134,7 +141,7 @@ bool ray_cell(inout Ray r, uint ci, vec3 ro, vec3 rd, vec3 rinv, ivec3 stp, vec3
     return false;
 }
 
-// Один луч по кубикам на всё: глаз, тень, отсвет. eye — копит среды и стекло; лучу света среда пока не преграда
+// Один луч по кубикам на всё: глаз, тень, отсвет. Гашение копят оба; eye — ещё цвет сред и первые поверхности
 Ray ray_march(vec3 ro, vec3 rd, float dist, bool eye) {
     Ray r = Ray(false, dist, -1, 0u, eye_medium_none(), -1.0, -1, 0u, 0.0, -1.0, -1, 0u);
     if (dist <= 0.0) return r;
@@ -185,9 +192,9 @@ Ray ray_march(vec3 ro, vec3 rd, float dist, bool eye) {
                 return r;
             }
             if (cls != 0u && ray_cell(r, ci, ro, rd, rinv, stp, vec3(c) * kCell, t, tExit, axis, eye,
-                                      eye && (cls & 3u) == 3u, (cls & 4u) != 0u))
+                                      (cls & 3u) == 3u, (cls & 4u) != 0u))
                 return r;
-            if (eye && r.medium.depth > kMediumOpaque) {
+            if (r.medium.depth > kRayEnds) {
                 r.t = tExit;
                 return r;
             }
@@ -203,6 +210,9 @@ Ray ray_march(vec3 ro, vec3 rd, float dist, bool eye) {
 }
 
 // Доля света, дошедшая до точки
-float light_reaches(vec3 ro, vec3 rd, float dist) { return ray_march(ro, rd, dist, false).hit ? 0.0 : 1.0; }
+float light_reaches(vec3 ro, vec3 rd, float dist) {
+    Ray r = ray_march(ro, rd, dist, false);
+    return r.hit ? 0.0 : exp(-r.medium.depth);
+}
 
 #endif

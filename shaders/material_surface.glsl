@@ -65,8 +65,8 @@
 //     неоновая трубка: светоматериал: лепи вывески/лампы вокселями, бейк
 //     кластеризует в эмиттеры
 //  17 glass                smooth   glass_wired_grimy        CV 0.1831
-//     стекло: первый потребитель колонки прозрачности: свет проходит
-//     (light_transparent), материя стоит; решение владельца 2026-08-24
+//     стекло: свет проходит, материя стоит; att_e3 600 — кубик толщиной
+//     0,25 м гасит 14 %
 //  18 toxic_gas            generic  authored                 CV 0.0000
 //     удушливый газ шахт: МАТЕРИЯ автомата (S16): плотность хлора ~3 кг/м³
 //     при воздухе 1.204: тонет и стелется по полу; diffusion 0.5 = тяжёлый
@@ -234,8 +234,8 @@
 //     между хлором 0.5 и воздухом 1.0; урон 6 HP/с при полной клетке —
 //     ниже хлора 8: жжёт лёгкие и оставляет время дойти до гермы;
 //     emissive_e3 140 — фиолетовая дымка читается в темноте ярче хлора
-//     105; sight_att_e3 240 — гуще хлора 160 и реже дыма 320; скорость
-//     звука 343*sqrt(1.204/1.6) = 297 м/с; рассеивается сам — строка
+//     105; att_e3 960 — гуще хлора 640 и реже дыма 1280; скорость звука
+//     343*sqrt(1.204/1.6) = 297 м/с; рассеивается сам — строка
 //     transitions.csv
 //  52 steam                generic  authored                 CV 0.0000
 //     пар: вода, принявшая жар; легче воздуха — поднимается и тает
@@ -1218,15 +1218,123 @@ const float kMatEmissive[106] = float[106](
     1.400   // 105 rubble_wallpaper_on_fire
 );
 
-// ПРОЗРАЧНОСТЬ ДЛЯ СВЕТА (light_transparent + выведенные
-// воздух/эмиттеры): теневой луч прощает субвоксель
-// прозрачного материала. Тот же закон на CPU —
-// material_passes_light ([world/material_props.h]).
+// Гашение на метр пути, 1/м; глухое — kAttOpaque. То же число у взгляда тел (kMatAttE3).
+const float kAttOpaque = 65.535;
+const float kMatAtt[106] = float[106](
+    0.000 ,  //  0 air
+    65.535,  //  1 concrete
+    65.535,  //  2 soil
+    0.720 ,  //  3 water
+    65.535,  //  4 slab_tan
+    65.535,  //  5 door
+    65.535,  //  6 hub_pad
+    65.535,  //  7 plaster
+    65.535,  //  8 parquet
+    65.535,  //  9 shop_shutter
+    65.535,  // 10 lino
+    65.535,  // 11 factory_wall
+    65.535,  // 12 tread
+    65.535,  // 13 rust
+    65.535,  // 14 rubble
+    65.535,  // 15 pipe_metal
+    65.535,  // 16 neon_tube
+    0.600 ,  // 17 glass
+    0.640 ,  // 18 toxic_gas
+    65.535,  // 19 asphalt
+    65.535,  // 20 door_steel
+    65.535,  // 21 door_hermetic
+    0.720 ,  // 22 urine
+    0.720 ,  // 23 acid
+    1.280 ,  // 24 smoke
+    1.600 ,  // 25 blood
+    0.800 ,  // 26 fire
+    1.200 ,  // 27 fuel
+    65.535,  // 28 tnt
+    65.535,  // 29 wood
+    65.535,  // 30 fabric
+    65.535,  // 31 ceramic
+    65.535,  // 32 plastic
+    65.535,  // 33 tin
+    0.120 ,  // 34 methane
+    0.480 ,  // 35 alcohol
+    1.800 ,  // 36 napalm
+    65.535,  // 37 flesh
+    65.535,  // 38 rubber
+    65.535,  // 39 skin
+    65.535,  // 40 brick
+    65.535,  // 41 terrazzo
+    65.535,  // 42 dirty_concrete
+    65.535,  // 43 ceramic_tile
+    65.535,  // 44 burlap
+    65.535,  // 45 painted_concrete
+    65.535,  // 46 painted_wood
+    65.535,  // 47 rubber_floor
+    65.535,  // 48 asbestos_slate
+    65.535,  // 49 white_ceramic_tile
+    65.535,  // 50 wallpaper
+    0.960 ,  // 51 samosbor_fog
+    0.640 ,  // 52 steam
+    65.535,  // 53 rubble_concrete
+    65.535,  // 54 rubble_soil
+    65.535,  // 55 rubble_slab_tan
+    65.535,  // 56 rubble_door
+    65.535,  // 57 rubble_hub_pad
+    65.535,  // 58 rubble_plaster
+    65.535,  // 59 rubble_parquet
+    65.535,  // 60 rubble_shop_shutter
+    65.535,  // 61 rubble_lino
+    65.535,  // 62 rubble_factory_wall
+    65.535,  // 63 rubble_tread
+    65.535,  // 64 rubble_rust
+    65.535,  // 65 rubble_pipe_metal
+    65.535,  // 66 rubble_neon_tube
+    65.535,  // 67 rubble_glass
+    65.535,  // 68 rubble_asphalt
+    65.535,  // 69 rubble_door_steel
+    65.535,  // 70 rubble_door_hermetic
+    65.535,  // 71 rubble_tnt
+    65.535,  // 72 rubble_wood
+    65.535,  // 73 rubble_fabric
+    65.535,  // 74 rubble_ceramic
+    65.535,  // 75 rubble_plastic
+    65.535,  // 76 rubble_tin
+    65.535,  // 77 rubble_flesh
+    65.535,  // 78 rubble_rubber
+    65.535,  // 79 rubble_skin
+    65.535,  // 80 rubble_brick
+    65.535,  // 81 rubble_terrazzo
+    65.535,  // 82 rubble_dirty_concrete
+    65.535,  // 83 rubble_ceramic_tile
+    65.535,  // 84 rubble_burlap
+    65.535,  // 85 rubble_painted_concrete
+    65.535,  // 86 rubble_painted_wood
+    65.535,  // 87 rubble_rubber_floor
+    65.535,  // 88 rubble_asbestos_slate
+    65.535,  // 89 rubble_white_ceramic_tile
+    65.535,  // 90 rubble_wallpaper
+    65.535,  // 91 parquet_on_fire
+    1.200 ,  // 92 fuel_on_fire
+    65.535,  // 93 wood_on_fire
+    65.535,  // 94 fabric_on_fire
+    0.480 ,  // 95 alcohol_on_fire
+    1.800 ,  // 96 napalm_on_fire
+    65.535,  // 97 burlap_on_fire
+    65.535,  // 98 painted_wood_on_fire
+    65.535,  // 99 wallpaper_on_fire
+    65.535,  // 100 rubble_parquet_on_fire
+    65.535,  // 101 rubble_wood_on_fire
+    65.535,  // 102 rubble_fabric_on_fire
+    65.535,  // 103 rubble_burlap_on_fire
+    65.535,  // 104 rubble_painted_wood_on_fire
+    65.535   // 105 rubble_wallpaper_on_fire
+);
+
+// Свет проходит вещество: гашение не глухое либо вещество светит само
 const uint kMatLightPass[106] = uint[106](
     1u,  //  0 air
     0u,  //  1 concrete
     0u,  //  2 soil
-    0u,  //  3 water
+    1u,  //  3 water
     0u,  //  4 slab_tan
     0u,  //  5 door
     0u,  //  6 hub_pad
@@ -1245,12 +1353,12 @@ const uint kMatLightPass[106] = uint[106](
     0u,  // 19 asphalt
     0u,  // 20 door_steel
     0u,  // 21 door_hermetic
-    0u,  // 22 urine
+    1u,  // 22 urine
     1u,  // 23 acid
     1u,  // 24 smoke
-    0u,  // 25 blood
+    1u,  // 25 blood
     1u,  // 26 fire
-    0u,  // 27 fuel
+    1u,  // 27 fuel
     0u,  // 28 tnt
     0u,  // 29 wood
     0u,  // 30 fabric
@@ -1258,8 +1366,8 @@ const uint kMatLightPass[106] = uint[106](
     0u,  // 32 plastic
     0u,  // 33 tin
     1u,  // 34 methane
-    0u,  // 35 alcohol
-    0u,  // 36 napalm
+    1u,  // 35 alcohol
+    1u,  // 36 napalm
     0u,  // 37 flesh
     0u,  // 38 rubber
     0u,  // 39 skin

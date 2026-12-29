@@ -216,10 +216,9 @@ def main():
             "phase": r["phase"],
             "flow": fnum(r, "flow", i, 0, 1),
             "diffusion": fnum(r, "diffusion", i, 0, 1),
-            "light_transparent": int(fnum(r, "light_transparent", i, 0, 1)),
             "sound_mps": fnum(r, "sound_mps", i, 100.0, 10000.0),
             "loss_e3": int(fnum(r, "loss_e3", i, 0, 1000)),
-            "sight_att_e3": int(fnum(r, "sight_att_e3", i, 0, 65535)),
+            "att_e3": int(fnum(r, "att_e3", i, 0, 65535)),
             "note": r["note"],
             "cells": r["_cells"], "decay": r["_decay"], "blast": r["_blast"],
             "emits": r["_emits"], "spent": r["_spent"],
@@ -253,15 +252,11 @@ def main():
                 % (i, r["name"], mats[-1]["chip_mps"]))
         # Скорость продуктов взрыва, м/с: энергия наполнения ½·m·v², импульс m·v
         mats[-1]["blast_mps"] = fnum(r, "blast_mps", i, 0.0, 10000.0)
-        # ПРОЗРАЧНОСТЬ ДЛЯ СВЕТА:
-        # колонка light_transparent руками ставится только стеклу; воздух и
-        # эмиттеры прозрачны ПО ПОСТРОЕНИЮ (эмиттер не преграда своему свету,
-        # воздух не преграда ничему) — их значение ВЫВОДИТСЯ, не назначается.
-        mats[-1]["light_pass"] = 1 if (i == 0 or
-                                       mats[-1]["emissive_e3"] != 0 or
-                                       mats[-1]["light_transparent"]) else 0
-        if i == 0 and mats[-1]["sight_att_e3"] != 0:
-            die("row 0 (air) must have sight_att_e3=0")
+        # Свет проходит то, что не глухо; светящее не преграда свету — иначе источник запер бы его в своём куске
+        mats[-1]["light_pass"] = 1 if (mats[-1]["att_e3"] < 65535 or
+                                       mats[-1]["emissive_e3"] != 0) else 0
+        if i == 0 and mats[-1]["att_e3"] != 0:
+            die("row 0 (air) must have att_e3=0")
     n = len(mats)
     names = [m["name"] for m in mats]
 
@@ -492,12 +487,7 @@ constexpr bool material_restless(CellType t) {
     return t < kMatCount && kMatRestless[t] != 0;
 }
 
-// ПРОЗРАЧНОСТЬ ДЛЯ СВЕТА (data/materials.csv light_transparent): теневой луч и бейк видимости прощают
-// субвоксель, если его материал ПРОЗРАЧЕН — а не если светится. Воздух и
-// эмиттеры прозрачны по построению (выведено кодогеном); стекло — строкой
-// CSV: свет проходит, материя стоит. Оба места одного закона читают эту
-// колонку: shaders/raymarch.frag shadow_cell_occluded (kMatLightPass) и
-// game/light_vis_bake.cpp light_ray_passes (material_passes_light).
+// Свет проходит вещество: гашение строки (att_e3) не глухое либо вещество светит само
 inline constexpr std::uint8_t kMatLightPass[kMatCount] = {
 %(light_pass)s};
 
@@ -557,13 +547,14 @@ inline constexpr float kMatSoundMpsMax = %(sound_mps_max)s;
 inline constexpr float kMatLossFactor[kMatCount] = {
 %(loss_factor)s};
 
-inline constexpr std::uint16_t kSightOpaqueAtt = 65535u;
+// ГАШЕНИЕ на метр пути, 1/м × 1000 (`att_e3`): одно число на взгляд тел, луч света и вид на экране
+inline constexpr std::uint16_t kAttOpaque = 65535u;
 
-inline constexpr std::uint16_t kMatSightAttE3[kMatCount] = {
-%(sight_att_e3)s};
+inline constexpr std::uint16_t kMatAttE3[kMatCount] = {
+%(att_e3)s};
 
-inline std::uint16_t material_sight_att_e3(CellType t) {
-    return t < kMatCount ? kMatSightAttE3[t] : kSightOpaqueAtt;
+inline std::uint16_t material_att_e3(CellType t) {
+    return t < kMatCount ? kMatAttE3[t] : kAttOpaque;
 }
 
 } // namespace giga
@@ -571,7 +562,7 @@ inline std::uint16_t material_sight_att_e3(CellType t) {
             "sound_mps": elements(["%.1ff" % m["sound_mps"] for m in mats], names),
             "sound_mps_max": "%.1ff" % max(m["sound_mps"] for m in mats),
             "loss_factor": elements(["%.4ff" % (m["loss_e3"] / 1000.0) for m in mats], names),
-            "sight_att_e3": elements(["%d" % m["sight_att_e3"] for m in mats], names),
+            "att_e3": elements(["%d" % m["att_e3"] for m in mats], names),
             "phase": elements(["%d" % PHASE[m["phase"]] for m in mats], names),
             "flow": elements(["%.3ff" % m["flow"] for m in mats], names),
             "diffusion": elements(["%.3ff" % m["diffusion"] for m in mats], names),
@@ -725,10 +716,13 @@ inline constexpr int kTextureSetCount = %d;
                           names))
         fh.write(");\n\n")
 
-        fh.write("// ПРОЗРАЧНОСТЬ ДЛЯ СВЕТА (light_transparent + выведенные\n"
-                 "// воздух/эмиттеры): теневой луч прощает субвоксель\n"
-                 "// прозрачного материала. Тот же закон на CPU —\n"
-                 "// material_passes_light ([world/material_props.h]).\n")
+        fh.write("// Гашение на метр пути, 1/м; глухое — kAttOpaque. То же число у взгляда тел (kMatAttE3).\n")
+        fh.write("const float kAttOpaque = 65.535;\n")
+        fh.write("const float kMatAtt[%d] = float[%d](\n" % (n, n))
+        fh.write(elements(["%.3f" % (m["att_e3"] * 0.001) for m in mats], names))
+        fh.write(");\n\n")
+
+        fh.write("// Свет проходит вещество: гашение не глухое либо вещество светит само\n")
         fh.write("const uint kMatLightPass[%d] = uint[%d](\n" % (n, n))
         fh.write(elements(["%du" % m["light_pass"] for m in mats], names))
         fh.write(");\n\n")
