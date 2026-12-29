@@ -110,21 +110,6 @@ bool source_in_solid(const MacroGrid& grid, const LightHold& hold, const vec3& p
     return own == nullptr || own->test(spot.bit());
 }
 
-// восемь точек — центры клеток 2 м внутри клетки света: на плоскости решётки, где стоят стены, они не лежат
-std::uint32_t cell_share(const MacroGrid& grid, const LightHold& hold, const vec3& lpos,
-                         const vec3& centre) {
-    std::uint32_t air = 0, seen = 0;
-    for (int k = 0; k < 8; ++k) {
-        const vec3 p{centre.x + ((k & 1) != 0 ? 0.5f : -0.5f) * kCellSize,
-                     centre.y + ((k & 2) != 0 ? 0.5f : -0.5f) * kCellSize,
-                     centre.z + ((k & 4) != 0 ? 0.5f : -0.5f) * kCellSize};
-        if (source_in_solid(grid, hold, wrap_pos(p, kWorldExtent))) continue;
-        ++air;
-        if (light_ray_passes(grid, &hold, lpos, p, 0.0f)) ++seen;
-    }
-    return air == 0u ? 0u : (seen * 15u + air / 2u) / air;
-}
-
 void rays_one_lamp(const MacroGrid& grid, const LightHold& hold, const LightVisLamp& lamp,
                    std::uint32_t lampId, RayScratch& sc,
                    std::vector<LampCellHit>& out,
@@ -278,14 +263,9 @@ void rays_one_lamp(const MacroGrid& grid, const LightHold& hold, const LightVisL
                     }
                 }
                 if (!lit) continue;
-                const vec3 cpt{(static_cast<float>(cx) + 0.5f) * kLightVisCellM,
-                               (static_cast<float>(cy) + 0.5f) * kLightVisCellM,
-                               (static_cast<float>(cz) + 0.5f) * kLightVisCellM};
-                const std::uint32_t mark =
-                    direct ? cell_share(grid, hold, lpos, cpt) << kLampShareShift : kLampDilatedBit;
                 out.push_back(LampCellHit{
                     static_cast<std::uint32_t>(light_vis_index(cx, cy, cz)),
-                    lampId | mark,
+                    direct ? lampId : (lampId | kLampDilatedBit),
                     direct ? s : s + 1.0f});
             }
         }

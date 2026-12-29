@@ -114,7 +114,9 @@ bool GpuLightGrid::init(VulkanDevice* dev, const char* shaderDir,
         destroy();
         return false;
     }
-    if (!create_compute_pipeline(shaderDir, shadowSetLayout)) {
+    if (!create_layout(shadowSetLayout) ||
+        !create_pipeline(shaderDir, "light_grid.comp.spv", computePipeline_) ||
+        !create_pipeline(shaderDir, "reflect_field.comp.spv", reflectPipeline_)) {
         std::fprintf(stderr, "[light-grid] failed to create compute pipeline\n");
         destroy();
         return false;
@@ -148,6 +150,12 @@ bool GpuLightGrid::create_buffers() noexcept {
     if (!gridSSBO_.create_device_local(*dev_, nullptr, kGridBufSize,
             VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT,
             "light-grid-ssbo")) {
+        return false;
+    }
+
+    if (!reflect_.create_device_local(*dev_, nullptr,
+            static_cast<VkDeviceSize>(kReflectDim) * kReflectDim * kReflectDim * 2u * sizeof(uint32_t),
+            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, "light-reflect")) {
         return false;
     }
 
@@ -187,26 +195,26 @@ bool GpuLightGrid::create_buffers() noexcept {
 bool GpuLightGrid::create_descriptor_sets() noexcept {
     VkDevice d = dev_->device;
 
-    VkDescriptorSetLayoutBinding bindings[4]{};
-    for (uint32_t i = 0; i < 4; ++i) {
+    VkDescriptorSetLayoutBinding bindings[5]{};
+    for (uint32_t i = 0; i < 5; ++i) {
         bindings[i].binding = i;
         bindings[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
         bindings[i].descriptorCount = 1;
         bindings[i].stageFlags =
-            i < 2 ? (VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_FRAGMENT_BIT)
+            (i < 2 || i == 4) ? (VK_SHADER_STAGE_COMPUTE_BIT | VK_SHADER_STAGE_FRAGMENT_BIT)
                   : VK_SHADER_STAGE_COMPUTE_BIT;
     }
 
     VkDescriptorSetLayoutCreateInfo dslci{};
     dslci.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-    dslci.bindingCount = 4;
+    dslci.bindingCount = 5;
     dslci.pBindings = bindings;
     VK_TRY(vkCreateDescriptorSetLayout(d, &dslci, nullptr, &descriptorSetLayout_));
 
     // Pool
     VkDescriptorPoolSize poolSize{};
     poolSize.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-    poolSize.descriptorCount = 4;
+    poolSize.descriptorCount = 5;
 
     VkDescriptorPoolCreateInfo poolci{};
     poolci.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
@@ -224,18 +232,19 @@ bool GpuLightGrid::create_descriptor_sets() noexcept {
     VK_TRY(vkAllocateDescriptorSets(d, &alloci, &descriptorSet_));
 
     // Write descriptor sets
-    VkDescriptorBufferInfo bufi[4]{};
+    VkDescriptorBufferInfo bufi[5]{};
     bufi[0].buffer = lightBuf_.buffer;
     bufi[1].buffer = gridSSBO_.buffer;
     bufi[2].buffer = bakedGrid_.buffer;
     bufi[3].buffer = dynBuckets_.buffer;
+    bufi[4].buffer = reflect_.buffer;
     for (auto& b : bufi) {
         b.offset = 0;
         b.range = VK_WHOLE_SIZE;
     }
 
-    VkWriteDescriptorSet writes[4]{};
-    for (uint32_t i = 0; i < 4; ++i) {
+    VkWriteDescriptorSet writes[5]{};
+    for (uint32_t i = 0; i < 5; ++i) {
         writes[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
         writes[i].dstSet = descriptorSet_;
         writes[i].dstBinding = i;
@@ -243,58 +252,93 @@ bool GpuLightGrid::create_descriptor_sets() noexcept {
         writes[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
         writes[i].pBufferInfo = &bufi[i];
     }
-    vkUpdateDescriptorSets(d, 4, writes, 0, nullptr);
+    vkUpdateDescriptorSets(d, 5, writes, 0, nullptr);
     return true;
 }
 
-bool GpuLightGrid::create_compute_pipeline(const char* shaderDir,
-                                           VkDescriptorSetLayout shadowSetLayout) noexcept {
-    VkDevice d = dev_->device;
+bool GpuLightGrid::create_layout(VkDescriptorSetLayout shadowSetLayout) noexcept {
+    const VkPushConstantRange push{VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(GridPush)};
+    const VkDescriptorSetLayout sets[2] = {descriptorSetLayout_, shadowSetLayout};
+    VkPipelineLayoutCreateInfo ci{};
+    ci.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
+    ci.setLayoutCount = 2;
+    ci.pSetLayouts = sets;
+    ci.pushConstantRangeCount = 1;
+    ci.pPushConstantRanges = &push;
+    VK_TRY(vkCreatePipelineLayout(dev_->device, &ci, nullptr, &pipelineLayout_));
+    return true;
+}
 
-    const std::string spvPath = path_join(shaderDir, "light_grid.comp.spv");
+bool GpuLightGrid::create_pipeline(const char* shaderDir, const char* spv, VkPipeline& out) noexcept {
+    const std::string path = path_join(shaderDir, spv);
     std::vector<char> code;
-    if (!read_spv(spvPath.c_str(), code)) {
-        std::fprintf(stderr, "[light-grid] ERROR: failed to load %s\n", spvPath.c_str());
+    if (!read_spv(path.c_str(), code)) {
+        std::fprintf(stderr, "[light-grid] ERROR: failed to load %s\n", path.c_str());
         return false;
     }
-
     VkShaderModuleCreateInfo smci{};
     smci.sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO;
     smci.codeSize = code.size();
     smci.pCode = reinterpret_cast<const uint32_t*>(code.data());
+    VkShaderModule mod = VK_NULL_HANDLE;
+    VK_TRY(vkCreateShaderModule(dev_->device, &smci, nullptr, &mod));
 
-    VkShaderModule compModule = VK_NULL_HANDLE;
-    VK_TRY(vkCreateShaderModule(d, &smci, nullptr, &compModule));
-
-    VkPushConstantRange pcRange{};
-    pcRange.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
-    pcRange.offset = 0;
-    pcRange.size = sizeof(GridPush);
-
-    VkPipelineLayoutCreateInfo layoutci{};
-    layoutci.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-    const VkDescriptorSetLayout sets[2] = {descriptorSetLayout_, shadowSetLayout};
-    layoutci.setLayoutCount = 2;
-    layoutci.pSetLayouts = sets;
-    layoutci.pushConstantRangeCount = 1;
-    layoutci.pPushConstantRanges = &pcRange;
-    if (vkCreatePipelineLayout(d, &layoutci, nullptr, &pipelineLayout_) != VK_SUCCESS) {
-        vkDestroyShaderModule(d, compModule, nullptr);
-        return false;
-    }
-
-    VkComputePipelineCreateInfo pipeci{};
-    pipeci.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-    pipeci.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
-    pipeci.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
-    pipeci.stage.module = compModule;
-    pipeci.stage.pName = "main";
-    pipeci.layout = pipelineLayout_;
-
-    VkResult res = vkCreateComputePipelines(d, VK_NULL_HANDLE, 1, &pipeci, nullptr, &computePipeline_);
-    vkDestroyShaderModule(d, compModule, nullptr);
-
+    VkComputePipelineCreateInfo ci{};
+    ci.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
+    ci.stage.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
+    ci.stage.stage = VK_SHADER_STAGE_COMPUTE_BIT;
+    ci.stage.module = mod;
+    ci.stage.pName = "main";
+    ci.layout = pipelineLayout_;
+    const VkResult res =
+        vkCreateComputePipelines(dev_->device, VK_NULL_HANDLE, 1, &ci, nullptr, &out);
+    vkDestroyShaderModule(dev_->device, mod, nullptr);
     return res == VK_SUCCESS;
+}
+
+void GpuLightGrid::reflect_step(VkCommandBuffer cmd, VkDescriptorSet shadowSet, const vec3& eye,
+                                uint32_t floorKey) noexcept {
+    if (cmd == VK_NULL_HANDLE || shadowSet == VK_NULL_HANDLE || !gridEverDispatched_) return;
+    const auto barrier = [cmd](VkPipelineStageFlags from, VkAccessFlags wrote, VkPipelineStageFlags to,
+                               VkAccessFlags reads) {
+        VkMemoryBarrier b{};
+        b.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+        b.srcAccessMask = wrote;
+        b.dstAccessMask = reads;
+        vkCmdPipelineBarrier(cmd, from, to, 0, 1, &b, 0, nullptr, 0, nullptr);
+    };
+    if (reflectFrame_ == 0u || reflectFloor_ != floorKey) {
+        barrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT);
+        vkCmdFillBuffer(cmd, reflect_.buffer, 0, VK_WHOLE_SIZE, 0u);
+        reflectFloor_ = floorKey;
+    }
+    // зеркало вещества прошлым кадром писали заливка и автомат; барьер автомата закрыт только для фрагментов
+    barrier(VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT |
+                VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+            VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+            VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
+
+    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, reflectPipeline_);
+    const VkDescriptorSet sets[2] = {descriptorSet_, shadowSet};
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout_, 0, 2, sets, 0, nullptr);
+    // через кадр: коробка вокруг глаза и весь тор; 29 взаимно просто с 64 — за 64 обхода тора пройдены все сдвиги шага 4³
+    const uint32_t phase = (reflectFrame_ >> 1u) * 29u;
+    constexpr float kHalf = static_cast<float>(kReflectBox / 2u);
+    const bool near = (reflectFrame_ & 1u) == 0u;
+    const auto corner = [near](float e, uint32_t shift) {
+        return near ? static_cast<int32_t>(std::floor(e) - kHalf) : static_cast<int32_t>(shift % kReflectStride);
+    };
+    const ReflectPush push{{corner(eye.x, phase), corner(eye.y, phase / kReflectStride),
+                            corner(eye.z, phase / (kReflectStride * kReflectStride)),
+                            near ? 1 : static_cast<int32_t>(kReflectStride)},
+                           reflectFrame_, kWorldExtent};
+    vkCmdPushConstants(cmd, pipelineLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(push), &push);
+    vkCmdDispatch(cmd, kReflectBox / 8, kReflectBox / 8, kReflectBox);
+    ++reflectFrame_;
+
+    barrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT,
+            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ACCESS_SHADER_READ_BIT);
 }
 
 void GpuLightGrid::set_static_table(const GpuPointLight* base, uint32_t n) noexcept {
@@ -727,14 +771,6 @@ void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd, VkDescriptorSet shad
                              VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0,
                              nullptr, preBarCount, preBars, 0, nullptr);
     }
-    // зеркало вещества прошлым кадром писали заливка и автомат; барьер автомата закрыт только для фрагментов
-    VkMemoryBarrier mirror{};
-    mirror.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
-    mirror.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT;
-    mirror.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
-    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
-                         VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &mirror, 0, nullptr, 0, nullptr);
-
     // World-aligned: сетка — весь тор, начало в нуле мира, камера ни при чём.
     // Врап у потребителей — битовое И индекса; «вне сетки» не существует.
     GridPush push{};
@@ -789,6 +825,8 @@ void GpuLightGrid::destroy() noexcept {
         if (descriptorSetLayout_) { vkDestroyDescriptorSetLayout(d, descriptorSetLayout_, nullptr); descriptorSetLayout_ = VK_NULL_HANDLE; }
 
         destroy_tallied_buffer(*dev_, lightBuf_, "light-point-buf");
+        if (reflectPipeline_) { vkDestroyPipeline(d, reflectPipeline_, nullptr); reflectPipeline_ = VK_NULL_HANDLE; }
+        destroy_tallied_buffer(*dev_, reflect_, "light-reflect");
         destroy_tallied_buffer(*dev_, gridSSBO_, "light-grid-ssbo");
         destroy_tallied_buffer(*dev_, bakedGrid_, "light-baked-grid");
         destroy_tallied_buffer(*dev_, bakedFullStaging_, "light-baked-staging");

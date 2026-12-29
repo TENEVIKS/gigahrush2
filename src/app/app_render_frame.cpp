@@ -380,6 +380,8 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
             }
         }
         ctx.lightGrid.update_and_dispatch(cmd, ctx.voxelMirror.shadow_set());
+        ctx.lightGrid.reflect_step(cmd, ctx.voxelMirror.shadow_set(), ctx.lastCamMat.eye,
+                                   static_cast<std::uint32_t>(ctx.core.floor.number));
         if (ctx.prof.carveT.carved) ctx.prof.carveT.lgridMs = carve_ms_since(ctLg);
     }
     ctx.renderer.timer.pass_end(cmd, gpu::GpuPass::LightGrid);

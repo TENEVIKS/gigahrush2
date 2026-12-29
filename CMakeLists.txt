@@ -432,6 +432,10 @@ if(NOT _giga_lgrid_h MATCHES "kGridCellBytes = ([0-9]+)")
     message(FATAL_ERROR "cannot parse kGridCellBytes out of src/render/gpu_light_grid.h.")
 endif()
 set(_giga_lgrid_cell_bytes ${CMAKE_MATCH_1})
+if(NOT _giga_lgrid_h MATCHES "kReflectDim = ([0-9]+)")
+    message(FATAL_ERROR "cannot parse kReflectDim out of src/render/gpu_light_grid.h.")
+endif()
+set(_giga_reflect_dim ${CMAKE_MATCH_1})
 # (Кластерный регион таблицы удалён 2026-08-23 вместе с самим механизмом:
 # он не работал ни кадра — биннинг выбрасывал все ссылки, — и рвал свет
 # прямоугольниками по клеткам светосетки. Дефайн шейдеру больше не нужен.)
@@ -484,6 +488,7 @@ set(_giga_shader_defs
     -DGIGA_LIGHT_GRID_DIM=${_giga_lgrid_dim}
     -DGIGA_LIGHT_GRID_CELL=${_giga_lgrid_cell}
     -DGIGA_LIGHT_CELL_BYTES=${_giga_lgrid_cell_bytes}
+    -DGIGA_REFLECT_DIM=${_giga_reflect_dim}
     -DGIGA_LAMP_DILATED_BIT=${_giga_lamp_dilated_bit}u
     -DGIGA_LIGHT_FULLRES_K=${_giga_fullres_k}u)
 # Editing ANY header parsed above must re-run configure, or the -D values go
@@ -513,7 +518,7 @@ set(_giga_spv_files "")
 # leaves the stale .spv in place, and the change looks like it did nothing. Kept an
 # explicit list rather than a GLOB — a stray .glsl should not silently start forcing
 # every shader to recompile.
-set(_giga_glsl_includes ${CMAKE_SOURCE_DIR}/shaders/material_surface.glsl ${CMAKE_SOURCE_DIR}/shaders/material_look.glsl ${CMAKE_SOURCE_DIR}/shaders/surface_lib.glsl ${CMAKE_SOURCE_DIR}/shaders/volumetric_fog.glsl ${CMAKE_SOURCE_DIR}/shaders/shadow_march.glsl ${CMAKE_SOURCE_DIR}/shaders/eye_medium.glsl ${CMAKE_SOURCE_DIR}/shaders/body_look.glsl ${CMAKE_SOURCE_DIR}/shaders/look_palette.glsl ${CMAKE_SOURCE_DIR}/shaders/light_glow.glsl)
+set(_giga_glsl_includes ${CMAKE_SOURCE_DIR}/shaders/material_surface.glsl ${CMAKE_SOURCE_DIR}/shaders/material_look.glsl ${CMAKE_SOURCE_DIR}/shaders/surface_lib.glsl ${CMAKE_SOURCE_DIR}/shaders/volumetric_fog.glsl ${CMAKE_SOURCE_DIR}/shaders/shadow_march.glsl ${CMAKE_SOURCE_DIR}/shaders/eye_medium.glsl ${CMAKE_SOURCE_DIR}/shaders/body_look.glsl ${CMAKE_SOURCE_DIR}/shaders/look_palette.glsl ${CMAKE_SOURCE_DIR}/shaders/light_glow.glsl ${CMAKE_SOURCE_DIR}/shaders/light_source.glsl)
 foreach(_sh prop.vert prop.frag raymarch.vert raymarch.frag wire.vert wire.frag particle.vert particle.frag shard.vert shard.frag post_pass.vert post_pass.frag)
     # raymarch.frag — потребитель полурезного света (сэмплит полупасс вместо
     # собственного surface_light); производитель — raymarch_light ниже.
@@ -543,15 +548,17 @@ add_custom_command(
     COMMENT "glslc raymarch.frag -DGIGA_LIGHT_HALF -> raymarch_light.frag.spv")
 list(APPEND _giga_spv_files ${_giga_spv_dir}/raymarch_light.frag.spv)
 
-# GPU compute volumetric light grid shader.
-add_custom_command(
-    OUTPUT ${_giga_spv_dir}/light_grid.comp.spv
-    COMMAND ${Vulkan_GLSLC_EXECUTABLE} -O --target-env=vulkan1.0 ${_giga_shader_defs}
-        ${CMAKE_SOURCE_DIR}/shaders/light_grid.comp
-        -o ${_giga_spv_dir}/light_grid.comp.spv
-    DEPENDS ${CMAKE_SOURCE_DIR}/shaders/light_grid.comp ${_giga_glsl_includes}
-    COMMENT "glslc light_grid.comp -> light_grid.comp.spv")
-list(APPEND _giga_spv_files ${_giga_spv_dir}/light_grid.comp.spv)
+# Проходы света на видеокарте: списки ламп по клеткам и поле отсвета.
+foreach(_sh light_grid.comp reflect_field.comp)
+    add_custom_command(
+        OUTPUT ${_giga_spv_dir}/${_sh}.spv
+        COMMAND ${Vulkan_GLSLC_EXECUTABLE} -O --target-env=vulkan1.0 ${_giga_shader_defs}
+            ${CMAKE_SOURCE_DIR}/shaders/${_sh}
+            -o ${_giga_spv_dir}/${_sh}.spv
+        DEPENDS ${CMAKE_SOURCE_DIR}/shaders/${_sh} ${_giga_glsl_includes}
+        COMMENT "glslc ${_sh} -> ${_sh}.spv")
+    list(APPEND _giga_spv_files ${_giga_spv_dir}/${_sh}.spv)
+endforeach()
 
 # gas_sim.comp УМЕР (инкремент 4, S16.6: хардкод каналов газа запрещён) —
 # газ теперь материя мира-автомата, строка toxic_gas в materials.csv.

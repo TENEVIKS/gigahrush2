@@ -1,28 +1,8 @@
 #ifndef VOLUMETRIC_FOG_GLSL
 #define VOLUMETRIC_FOG_GLSL
 
+#include "light_source.glsl"
 #include "surface_lib.glsl"
-
-struct PointLight {
-    // xyz = world position (m), w = radius (m)
-    vec4 posRadius;
-    // rgb = linear color (0..1), w = effective intensity
-    vec4 colorIntensity;
-    // xyz = ось источника (единичная), w = cos(угол / 2): у шара −1
-    vec4 dirCone;
-};
-
-// Байты клетки — из gpu_light_grid.h через -D: слоты = байты/4 минус счётчик и три слова отсвета
-const uint kLightCellSlots = uint(GIGA_LIGHT_CELL_BYTES) / 4u - 4u;
-
-struct LightGridCell {
-    // intersecting lights (max kLightCellSlots)
-    uint count;
-    // indices into uPointLights array
-    uint lightIndices[kLightCellSlots];
-    // свет ламп, чей луч печи дошёл до клетки, в её центре: пишет light_grid.comp
-    float bounce[3];
-};
 
 // -D из CMakeLists <- gpu_light_grid.h
 const int   kLightGridDim  = GIGA_LIGHT_GRID_DIM;
@@ -39,6 +19,8 @@ layout(set = 1, binding = 0, std430) readonly buffer PointLightBuffer {
 layout(set = 1, binding = 1, std430) readonly buffer LightGridBuffer {
     LightGridCell uGridCells[];
 };
+
+layout(set = 1, binding = 4, std430) readonly buffer ReflectBuffer { uint uReflect[]; };
 #endif
 
 float distance_fog(float dist, float fogStart, float fogEnd) {
@@ -68,9 +50,6 @@ uint light_cell_index(vec3 p) {
 }
 
 float giga_shadow(vec3 p, vec3 dirToLight, float dist);
-
-// 1 мм — защита от округления: ошибка float на длине тора 3e-5 м, точка на грани кубика не мигает
-const float kLampEndM = 0.001;
 
 float lamp_shadow(vec3 pAir, vec3 P, vec3 toL) {
     vec3 seg = toL - (pAir - P);
@@ -142,24 +121,24 @@ void surface_light(vec3 P, vec3 N, vec3 viewDir, float specPow,
     }
 }
 
-vec3 cell_bounce(ivec3 c) {
-    ivec3 w = c & (kLightGridDim - 1);
-    uint idx = uint(w.x) | (uint(w.y) << 6) | (uint(w.z) << 12);
-    return vec3(uGridCells[idx].bounce[0], uGridCells[idx].bounce[1], uGridCells[idx].bounce[2]);
-}
-
-// полклетки в воздух от грани: по нормали в смесь идут клетки со стороны воздуха, а не за стеной
-vec3 bounce_light(vec3 P, vec3 N) {
-    vec3 g = (P + N * (0.5 * kLightGridCell)) / kLightGridCell - 0.5;
+// полметра в воздух от грани: по нормали в смесь идут клетки со стороны воздуха; клетка без воздуха лучей не копит
+vec3 reflect_light(vec3 P, vec3 N) {
+    vec3 g = P + N * 0.5 - 0.5;
     ivec3 c0 = ivec3(floor(g));
     vec3 f = g - vec3(c0);
     vec3 sum = vec3(0.0);
+    float weight = 0.0;
     for (int i = 0; i < 8; ++i) {
-        ivec3 o = ivec3(i & 1, (i >> 1) & 1, (i >> 2) & 1);
-        vec3 w = mix(1.0 - f, f, vec3(o));
-        sum += cell_bounce(c0 + o) * (w.x * w.y * w.z);
+        ivec3 o = ivec3(i & 1, (i >> 1) & 1, i >> 2);
+        uint idx = reflect_index(c0 + o);
+        vec2 b = unpackHalf2x16(uReflect[idx + 1u]);
+        if (b.y <= 0.0) continue;
+        vec3 w3 = mix(1.0 - f, f, vec3(o));
+        float w = w3.x * w3.y * w3.z;
+        sum += vec3(unpackHalf2x16(uReflect[idx]), b.x) * w;
+        weight += w;
     }
-    return sum;
+    return weight > 0.0 ? sum / weight : vec3(0.0);
 }
 
 void dressing_light_with_bounce(vec3 P, vec3 N, float nWeight, vec3 albedo,

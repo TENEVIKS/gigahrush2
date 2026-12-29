@@ -64,6 +64,12 @@ static_assert(sizeof(vec4) == 16 &&
               offsetof(GpuPointLight, dirCone) == 32,
               "GpuPointLight field offsets must match PointLight std430");
 
+// Поле отсвета: клетка 1 м на весь тор, 8 Б на клетку — 128 МиБ
+static constexpr uint32_t kReflectDim = 256;
+// обход за кадр — 64³ клеток: подряд вокруг глаза либо каждая четвёртая по осям на весь тор
+static constexpr uint32_t kReflectBox = 64;
+static constexpr uint32_t kReflectStride = kReflectDim / kReflectBox;
+
 static constexpr uint32_t kGridCellBytes = 256;
 static constexpr uint32_t kGridCellSlots =
     // 63: счётчик + 63 индекса
@@ -113,6 +119,13 @@ static_assert(offsetof(GridPush, gridMin) == 0 &&
               offsetof(GridPush, pad) == 60,
               "GridPush field offsets must match light_grid.comp");
 
+struct ReflectPush {
+    int32_t first[4];
+    uint32_t frame;
+    float period;
+};
+static_assert(sizeof(ReflectPush) <= sizeof(GridPush), "оба прохода света идут одной раскладкой конвейера");
+
 class GpuLightGrid {
 public:
     GpuLightGrid() = default;
@@ -139,6 +152,9 @@ public:
     void clear_lights() noexcept;
 
     void update_and_dispatch(VkCommandBuffer cmd, VkDescriptorSet shadowSet) noexcept;
+    // floorKey сменился — поле чужого этажа стирается
+    void reflect_step(VkCommandBuffer cmd, VkDescriptorSet shadowSet, const vec3& eye,
+                      uint32_t floorKey) noexcept;
 
     VkDescriptorSetLayout descriptor_set_layout() const noexcept { return descriptorSetLayout_; }
     VkDescriptorSet descriptor_set() const noexcept { return descriptorSet_; }
@@ -147,7 +163,8 @@ public:
 private:
     bool create_buffers() noexcept;
     bool create_descriptor_sets() noexcept;
-    bool create_compute_pipeline(const char* shaderDir, VkDescriptorSetLayout shadowSetLayout) noexcept;
+    bool create_layout(VkDescriptorSetLayout shadowSetLayout) noexcept;
+    bool create_pipeline(const char* shaderDir, const char* spv, VkPipeline& out) noexcept;
 
     VulkanDevice* dev_ = nullptr;
 
@@ -155,6 +172,7 @@ private:
     VulkanBuffer lightBuf_{};
     // DEVICE_LOCAL storage for 3D grid cells
     VulkanBuffer gridSSBO_{};
+    VulkanBuffer reflect_{};
     // DEVICE_LOCAL, kTotalGridCells × kGridCellBytes
     VulkanBuffer bakedGrid_{};
     static constexpr uint32_t kPatchMaxCells = 4096u;
@@ -178,6 +196,9 @@ private:
 
     VkPipelineLayout pipelineLayout_ = VK_NULL_HANDLE;
     VkPipeline computePipeline_ = VK_NULL_HANDLE;
+    VkPipeline reflectPipeline_ = VK_NULL_HANDLE;
+    uint32_t reflectFrame_ = 0;
+    uint32_t reflectFloor_ = 0;
 
     std::vector<GpuPointLight> stagingLights_;
     std::vector<float> uploadedStaticIntensity_;
@@ -211,4 +232,6 @@ private:
 GIGA_PO2(giga::gpu::kRootLights);
 GIGA_PO2(giga::gpu::kGridDimX);
 GIGA_PO2(giga::gpu::kGridCellBytes);
+GIGA_PO2(giga::gpu::kReflectDim);
+GIGA_PO2(giga::gpu::kReflectBox);
 GIGA_PO2(giga::gpu::kDynBucketDim);

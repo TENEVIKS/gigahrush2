@@ -1,42 +1,11 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-#define GIGA_SHADOW_SET 1
-#include "material_surface.glsl"
-#include "shadow_march.glsl"
+#include "light_source.glsl"
 
 layout(local_size_x = 8, local_size_y = 4, local_size_z = 8) in;
 
-struct PointLight {
-    // xyz = world position (m), w = radius (m)
-    vec4 posRadius;
-    // rgb = linear color (0..1), w = effective intensity
-    vec4 colorIntensity;
-    // xyz = ось источника, w = cos(угол / 2); раскладка по клеткам угол не режет — шар дальности шире
-    vec4 dirCone;
-};
-
-// Запечённая клетка — счёт и номера во всю длину; у клетки кадра три последних слова — отсвет
-const uint kBakedSlots = uint(GIGA_LIGHT_CELL_BYTES) / 4u - 1u;
-const uint kCellSlots = kBakedSlots - 3u;
-// 4 бита под битом «сосед» — доля воздуха клетки, видящая лампу, в 1/15; номер лампы — всё, что ниже
-const uint kLampShareShift = 27u;
-const uint kLampIdMask = (1u << kLampShareShift) - 1u;
-
 const float kTombstone = 0.001;
-
-struct LightGridCell {
-    // number of intersecting lights (max kCellSlots)
-    uint count;
-    // indices into uPointLights array
-    uint lightIndices[kCellSlots];
-    float bounce[3];
-};
-
-struct BakedGridCell {
-    uint count;
-    uint lightIndices[kBakedSlots];
-};
 
 layout(set = 0, binding = 0, std430) buffer PointLightBuffer {
     uint uPointLightCount;
@@ -49,7 +18,7 @@ layout(set = 0, binding = 1, std430) writeonly buffer LightGridBuffer {
 };
 
 layout(set = 0, binding = 2, std430) readonly buffer BakedGridBuffer {
-    BakedGridCell uBakedCells[];
+    LightGridCell uBakedCells[];
 };
 
 layout(set = 0, binding = 3, std430) readonly buffer DynBucketBuffer {
@@ -89,18 +58,6 @@ uint pack_entry(uint id, float score) {
     return (q << 17u) | (id & kIdMask);
 }
 
-// 1 мм у конца луча — та же защита от округления, что у прямого света (volumetric_fog.glsl)
-const float kLampEndM = 0.001;
-
-vec3 bounce_of(uint id, vec3 centre, float period, float share) {
-    vec4 pr = uPointLights[id].posRadius;
-    vec4 ci = uPointLights[id].colorIntensity;
-    vec3 dlt = pr.xyz - centre;
-    if (period > 0.0) dlt -= period * floor(dlt / period + 0.5);
-    float a = max(1.0 - length(dlt) / pr.w, 0.0);
-    return ci.rgb * (ci.w * a * a * 0.5 * (1.0 - uPointLights[id].dirCone.w) * share);
-}
-
 void main() {
     uvec3 cellIdx = gl_GlobalInvocationID;
     uvec3 gridDim = uvec3(uint(pc.gridExt.x), uint(pc.gridExt.y), uint(pc.gridExt.z));
@@ -116,19 +73,7 @@ void main() {
 
     uint activeCount = min(uPointLightCount, uint(pc.params.x));
     uint staticCount = min(pc.genStaticCount, activeCount);
-    uint bakedN = min(uBakedCells[flatCellIndex].count, kBakedSlots);
-
-    vec3 bounce = vec3(0.0);
-    for (uint k = 0u; k < bakedN; ++k) {
-        uint raw = uBakedCells[flatCellIndex].lightIndices[k];
-        uint share = (raw & uint(GIGA_LAMP_DILATED_BIT)) != 0u ? 0u : (raw >> kLampShareShift) & 15u;
-        if (share == 0u) continue;
-        uint id = raw & kLampIdMask;
-        if (id >= staticCount) continue;
-        if (uPointLights[id].colorIntensity.w <= kTombstone || !(uPointLights[id].posRadius.w > 0.0))
-            continue;
-        bounce += bounce_of(id, cellCenter, period, float(share) / 15.0);
-    }
+    uint bakedN = min(uBakedCells[flatCellIndex].count, kLightCellSlots);
 
     uint dynPack[kDynCap];
     uint dynCount = 0u;
@@ -175,29 +120,6 @@ void main() {
         }
     }
 
-    // Источник не из печи: ту же долю клетки (cell_share печи) считают те же восемь точек тем же лучом
-    if (dynCount > 0u) {
-        uint air = 0u;
-        uint seen[kDynCap];
-        for (uint a = 0u; a < dynCount; ++a) seen[a] = 0u;
-        for (uint k = 0u; k < 8u; ++k) {
-            vec3 p = cellCenter + (vec3(k & 1u, (k >> 1u) & 1u, k >> 2u) - 0.5) * cellHalf;
-            if (giga_shadow(p, vec3(1.0, 0.0, 0.0), kLampEndM) <= 0.0) continue;
-            ++air;
-            for (uint a = 0u; a < dynCount; ++a) {
-                vec3 toL = uPointLights[dynPack[a] & kIdMask].posRadius.xyz - p;
-                toL -= period * floor(toL * invPeriod + 0.5);
-                float d = length(toL);
-                if (d <= kLampEndM || giga_shadow(p, toL / d, d - kLampEndM) > 0.0) ++seen[a];
-            }
-        }
-        for (uint a = 0u; a < dynCount && air > 0u; ++a)
-            bounce += bounce_of(dynPack[a] & kIdMask, cellCenter, period, float(seen[a]) / float(air));
-    }
-    uGridCells[flatCellIndex].bounce[0] = bounce.r;
-    uGridCells[flatCellIndex].bounce[1] = bounce.g;
-    uGridCells[flatCellIndex].bounce[2] = bounce.b;
-
     if (bakedN == 0u && dynCount == 0u) {
         uGridCells[flatCellIndex].count = 0u;
         return;
@@ -219,10 +141,10 @@ void main() {
     bool hasStatic = false;
     uint sPack = 0xFFFFFFFFu;
 
-    while (outCount < kCellSlots) {
+    while (outCount < kLightCellSlots) {
         while (!hasStatic && sIdx < bakedN) {
             uint raw = uBakedCells[flatCellIndex].lightIndices[sIdx++];
-            uint id = raw & kLampIdMask;
+            uint id = raw & (uint(GIGA_LAMP_DILATED_BIT) - 1u);
             if (id >= staticCount) continue;
             if (uPointLights[id].colorIntensity.w <= kTombstone) continue;
             vec4 pr = uPointLights[id].posRadius;
@@ -244,12 +166,12 @@ void main() {
             hasStatic = false;
         }
     }
-    if (outCount >= kCellSlots) {
+    if (outCount >= kLightCellSlots) {
         if (hasStatic || dIdx < dynCount) {
             candidates++;
         } else {
-            while (sIdx < bakedN && candidates <= kCellSlots) {
-                uint id = uBakedCells[flatCellIndex].lightIndices[sIdx++] & kLampIdMask;
+            while (sIdx < bakedN && candidates <= kLightCellSlots) {
+                uint id = uBakedCells[flatCellIndex].lightIndices[sIdx++] & (uint(GIGA_LAMP_DILATED_BIT) - 1u);
                 if (id < staticCount && uPointLights[id].colorIntensity.w > kTombstone &&
                     uPointLights[id].posRadius.w > 0.0)
                     candidates++;
@@ -258,7 +180,7 @@ void main() {
     }
 
     uGridCells[flatCellIndex].count = outCount;
-    if (candidates > kCellSlots) {
+    if (candidates > kLightCellSlots) {
         atomicAdd(uCellOverflow, 1u);
     }
 }
