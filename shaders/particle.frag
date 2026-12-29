@@ -10,6 +10,9 @@ layout(push_constant) uniform Push {
 
 #define GIGA_VOLUMETRIC_GRID_BINDINGS
 #include "volumetric_fog.glsl"
+#include "material_surface.glsl"
+#define GIGA_SHADOW_SET 2
+#include "shadow_march.glsl"
 
 layout(location = 0) in vec3 vColor;
 layout(location = 1) in vec2 vMisc;
@@ -30,11 +33,11 @@ void main() {
     if (alpha < 0.004) discard;
 
     vec3 albedo = safe_pow3(vColor, kGamma);
-    vec3 irr, bounce;
-    dressing_light_with_bounce(vWorldPos, vec3(0.0), 0.0, albedo, pc.torus.x, irr, bounce);
+    vec3 diffuse, spec;
+    light_at(vWorldPos, vec3(0.0), vec3(0.0), 1.0, diffuse, spec);
     float hotCore = isHot * (1.0 - smoothstep(0.0, 0.55, r));
     vec3 hotTint = mix(albedo, vec3(1.0, 0.94, 0.80), hotCore * 0.72);
-    vec3 lit = albedo * (bounce + irr * kSphereAvg)
+    vec3 lit = albedo * (diffuse + reflect_light(vWorldPos, vec3(0.0)))
              + hotTint * (vMisc.x * (1.0 + 1.15 * hotCore));
     outColor = vec4(eye_encode(lit, vWorldPos, pc.camPos.xyz, pc.fog.x, pc.fog.y),
                     alpha);

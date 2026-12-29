@@ -54,7 +54,8 @@ void ParticleBridgeState::drain_particle_bursts(gpu::VerletPass& pass,
             if (!shardsScratch_.empty()) {
                 pass.spawn_shards(
                     shardsScratch_.data(),
-                    static_cast<std::uint32_t>(shardsScratch_.size()), b.seed);
+                    static_cast<std::uint32_t>(shardsScratch_.size()),
+                    b.matId < kMatCount ? b.matId : std::uint16_t{0}, b.seed);
             }
             continue;
         }

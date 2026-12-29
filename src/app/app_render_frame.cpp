@@ -598,9 +598,7 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
 
     ctx.renderer.timer.pass_begin(cmd, gpu::GpuPass::DrawPhysics);
     if (!skip_pass("physdraw")) {
-        ctx.verletPass.record_draw_wires(cmd, push, ctx.lightGrid.descriptor_set());
-        ctx.verletPass.record_draw_shards(cmd, push, ctx.lightGrid.descriptor_set());
-        ctx.verletPass.record_draw_particles(cmd, push, ctx.lightGrid.descriptor_set());
+        ctx.verletPass.record_draw(cmd, push, ctx.lightGrid.descriptor_set(), ctx.voxelMirror.shadow_set());
     }
     ctx.renderer.timer.pass_end(cmd, gpu::GpuPass::DrawPhysics);
 

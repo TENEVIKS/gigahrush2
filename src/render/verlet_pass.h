@@ -79,7 +79,7 @@ public:
 
     bool init(VulkanDevice* dev, VkRenderPass renderPass, const char* shaderDir,
               VkBuffer masksBuffer, VkBuffer typesBuffer,
-              VkDescriptorSetLayout lightGridSetLayout = VK_NULL_HANDLE);
+              VkDescriptorSetLayout lightGridSetLayout, VkDescriptorSetLayout voxelSetLayout);
     void destroy();
     bool ready() const { return wireDrawPipeline_ != VK_NULL_HANDLE; }
 
@@ -98,25 +98,19 @@ public:
     void spawn_particles(const GpuParticle* items, std::uint32_t count);
 
     void spawn_shards(const GpuParticle* items, std::uint32_t count,
-                      std::uint32_t seed);
+                      std::uint16_t matId, std::uint32_t seed);
 
     void record_sim(VkCommandBuffer cmd, float dt, vec3 gravity);
 
-    void record_draw_wires(VkCommandBuffer cmd, const CubePush& push,
-                           VkDescriptorSet lightSet);
-    // Particle billboards: alpha-blended, depth-tested, NO depth write — the
-    // one draw of the family with its own fixed-function state.
-    void record_draw_particles(VkCommandBuffer cmd, const CubePush& push,
-                               VkDescriptorSet lightSet);
-    // Черепки: солидные ориентированные ленты-обломки (свой vert, wire-класс
-    // fixed-function) — рисуются с антуражем, до полупрозрачных частиц.
-    void record_draw_shards(VkCommandBuffer cmd, const CubePush& push,
-                            VkDescriptorSet lightSet);
+    // провода и осколки пишут глубину, полупрозрачные частицы — последними и без неё
+    void record_draw(VkCommandBuffer cmd, const CubePush& push, VkDescriptorSet lightSet,
+                     VkDescriptorSet voxelSet);
 
     std::uint32_t chain_count() const { return wireCount_; }
 
 private:
-    bool create_pipelines(VkRenderPass renderPass, const char* shaderDir);
+    bool create_pipelines(VkRenderPass renderPass, const char* shaderDir,
+                          VkDescriptorSetLayout lightGridSetLayout, VkDescriptorSetLayout voxelSetLayout);
 
     VulkanDevice* dev_ = nullptr;
     // persistent, host-visible: the ONE pool
@@ -143,7 +137,6 @@ private:
     VkPipelineLayout simLayout_ = VK_NULL_HANDLE;
     VkPipeline simPipeline_ = VK_NULL_HANDLE;
     VkPipelineLayout drawLayout_ = VK_NULL_HANDLE;
-    VkDescriptorSetLayout lightGridSetLayout_ = VK_NULL_HANDLE;
     VkPipeline wireDrawPipeline_ = VK_NULL_HANDLE;
     VkPipeline particleDrawPipeline_ = VK_NULL_HANDLE;
     VkPipeline shardDrawPipeline_ = VK_NULL_HANDLE;

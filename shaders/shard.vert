@@ -20,7 +20,7 @@ layout(push_constant) uniform Push {
 } pc;
 
 layout(location = 1) out vec3 vWorldPos;
-layout(location = 2) flat out vec3 vColor;
+layout(location = 2) flat out uint vMat;
 layout(location = 3) flat out vec3 vNormal;
 layout(location = 4) out vec2 vLocal;
 layout(location = 5) flat out float vSeed;
@@ -40,7 +40,7 @@ void main() {
     if (life <= 0.0 || elem.z < 0.5) {
         gl_Position = vec4(1e9, 1e9, 1e9, 1.0);
         vWorldPos = vec3(0.0);
-        vColor = vec3(0.0);
+        vMat = 0u;
         vNormal = vec3(0.0, 0.0, 1.0);
         vLocal = vec2(0.0);
         vSeed = 0.0;
@@ -96,7 +96,5 @@ void main() {
     vNormal = faceN;
     vLocal = loc;
     vSeed = sSeed;
-    uint rgb = floatBitsToUint(elem.y);
-    vColor = vec3(float(rgb & 0xFFu), float((rgb >> 8u) & 0xFFu),
-                  float((rgb >> 16u) & 0xFFu)) / 255.0;
+    vMat = uint(elem.y);
 }

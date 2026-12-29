@@ -116,11 +116,6 @@ const float kIorDielectric = 1.5;
 const float kSpecF0 = ((kIorDielectric - 1.0) / (kIorDielectric + 1.0)) *
                       ((kIorDielectric - 1.0) / (kIorDielectric + 1.0));
 
-// 1/π — средний |cos| по цилиндру: провода, осколки
-const float kCylinderAvg = 0.31831;
-// средний |cos| по сфере: частицы
-const float kSphereAvg = 0.25;
-
 void spec_terms(float roughness, out float specPow, out float specIntensity) {
     specPow = max(2.0 / (roughness * roughness * roughness * roughness + 1e-4)
                       - 2.0,

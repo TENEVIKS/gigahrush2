@@ -157,13 +157,9 @@ void main() {
     float d = dSq * invD;
     vec3 V = toCam * invD;
 
-    float specPow, specIntensity;
-    spec_terms(roughness, specPow, specIntensity);
-
     vec3 directDiffuse = vec3(0.0), directSpec = vec3(0.0), amb = vec3(0.0);
     if ((skip & kSkipMeshLit) == 0u) {
-        surface_light(vWorldPos, n_shading, V, specPow, specIntensity, pc.torus.x, directDiffuse,
-                      directSpec);
+        light_at(vWorldPos, n_shading, V, roughness, directDiffuse, directSpec);
         amb = reflect_light(vWorldPos, n_shading);
     }
 
@@ -178,7 +174,7 @@ void main() {
     lit += lamp_glow();
 
     if ((skip & kSkipMeshMed) == 0u)
-        lit = eye_medium_apply(lit, eye_medium_march(pc.camPos.xyz, vWorldPos), amb);
+        lit = eye_medium_apply(lit, eye_medium_march(pc.camPos.xyz, vWorldPos), pc.camPos.xyz, -V);
     outColor = vec4(eye_encode(lit, vWorldPos, pc.camPos.xyz, pc.fog.x, pc.fog.y),
                     1.0);
 }

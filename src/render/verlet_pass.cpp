@@ -95,11 +95,10 @@ float mat_density(float mat) {
 bool VerletPass::init(VulkanDevice* dev, VkRenderPass renderPass,
                       const char* shaderDir, VkBuffer masksBuffer,
                       VkBuffer typesBuffer,
-                      VkDescriptorSetLayout lightGridSetLayout) {
+                      VkDescriptorSetLayout lightGridSetLayout, VkDescriptorSetLayout voxelSetLayout) {
     if (dev_ != nullptr) destroy();
     if (dev == nullptr || dev->device == VK_NULL_HANDLE) return false;
     dev_ = dev;
-    lightGridSetLayout_ = lightGridSetLayout;
     if (!points_.create_host_visible(*dev_, sizeof(VerletPoint) * kPoolPoints,
                                      VK_BUFFER_USAGE_STORAGE_BUFFER_BIT,
                                      "verlet-points")) {
@@ -209,7 +208,7 @@ bool VerletPass::init(VulkanDevice* dev, VkRenderPass renderPass,
     }
     vkUpdateDescriptorSets(dev_->device, 6, w, 0, nullptr);
 
-    if (!create_pipelines(renderPass, shaderDir)) {
+    if (!create_pipelines(renderPass, shaderDir, lightGridSetLayout, voxelSetLayout)) {
         destroy();
         return false;
     }
@@ -217,7 +216,8 @@ bool VerletPass::init(VulkanDevice* dev, VkRenderPass renderPass,
 }
 
 bool VerletPass::create_pipelines(VkRenderPass renderPass,
-                                  const char* shaderDir) {
+                                  const char* shaderDir, VkDescriptorSetLayout lightGridSetLayout,
+                                  VkDescriptorSetLayout voxelSetLayout) {
     VkDevice d = dev_->device;
 
     {
@@ -259,10 +259,10 @@ bool VerletPass::create_pipelines(VkRenderPass renderPass,
         VkPushConstantRange pr{
             VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
             sizeof(CubePush)};
-        VkDescriptorSetLayout sls[2] = {setLayout_, lightGridSetLayout_};
+        VkDescriptorSetLayout sls[3] = {setLayout_, lightGridSetLayout, voxelSetLayout};
         VkPipelineLayoutCreateInfo pl{};
         pl.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-        pl.setLayoutCount = lightGridSetLayout_ != VK_NULL_HANDLE ? 2u : 1u;
+        pl.setLayoutCount = 3u;
         pl.pSetLayouts = sls;
         pl.pushConstantRangeCount = 1;
         pl.pPushConstantRanges = &pr;
@@ -608,7 +608,7 @@ void VerletPass::spawn_particles(const GpuParticle* items,
 }
 
 void VerletPass::spawn_shards(const GpuParticle* items, std::uint32_t count,
-                              std::uint32_t seed) {
+                              std::uint16_t matId, std::uint32_t seed) {
     if (!points_.mapped || !elems_.mapped || items == nullptr || count == 0)
         return;
     auto* pts = static_cast<VerletPoint*>(points_.mapped);
@@ -653,74 +653,36 @@ void VerletPass::spawn_shards(const GpuParticle* items, std::uint32_t count,
             pts[base + e2].prev = vec4{cp.x - v.x * dtRef, cp.y - v.y * dtRef,
                                        cp.z - v.z * dtRef, life};
         }
-        const auto pack_u8 = [](float c) -> std::uint32_t {
-            const float cl = std::isfinite(c) ? std::clamp(c, 0.0f, 1.0f) : 0.0f;
-            return static_cast<std::uint32_t>(cl * 255.0f + 0.5f) & 0xFFu;
-        };
-        const std::uint32_t rgb = pack_u8(s.colorSize.x) |
-                                  (pack_u8(s.colorSize.y) << 8) |
-                                  (pack_u8(s.colorSize.z) << 16);
-        float colorBits;
-        std::memcpy(&colorBits, &rgb, sizeof colorBits);
         const float drag = (std::isfinite(s.phys.y) && s.phys.y > 0.0f)
                                ? std::clamp(s.phys.y, 1e-4f, 1.0f)
                                : 1.0f;
         els[kShardElemBase + slot].v =
-            vec4{len, colorBits, std::isfinite(s.velTotal.w) ? s.velTotal.w : 0.0f,
+            vec4{len, static_cast<float>(matId), std::isfinite(s.velTotal.w) ? s.velTotal.w : 0.0f,
                  -std::log(drag) * 60.0f};
     }
 }
 
-void VerletPass::record_draw_wires(VkCommandBuffer cmd, const CubePush& push,
-                                   VkDescriptorSet lightSet) {
-    if (wireDrawPipeline_ == VK_NULL_HANDLE || wireCount_ == 0) return;
-
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, wireDrawPipeline_);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, drawLayout_,
-                            0, 1, &set_, 0, nullptr);
-    if (lightSet != VK_NULL_HANDLE && lightGridSetLayout_ != VK_NULL_HANDLE)
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                drawLayout_, 1, 1, &lightSet, 0, nullptr);
-    vkCmdPushConstants(cmd, drawLayout_,
-                       VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
-                       0, sizeof(CubePush), &push);
-    // One INSTANCE per chain: 7 segs x 2 tris x 3 verts.
-    vkCmdDraw(cmd, 42u, wireCount_, 0, 0);
-}
-
-void VerletPass::record_draw_shards(VkCommandBuffer cmd, const CubePush& push,
-                                    VkDescriptorSet lightSet) {
-    if (shardDrawPipeline_ == VK_NULL_HANDLE || shardMaxLife_ <= 0.0f) return;
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                      shardDrawPipeline_);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, drawLayout_,
-                            0, 1, &set_, 0, nullptr);
-    if (lightSet != VK_NULL_HANDLE && lightGridSetLayout_ != VK_NULL_HANDLE)
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                drawLayout_, 1, 1, &lightSet, 0, nullptr);
-    vkCmdPushConstants(cmd, drawLayout_,
-                       VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
-                       0, sizeof(CubePush), &push);
-    vkCmdDraw(cmd, 6u, kRootShards, 0, 0);
-}
-
-void VerletPass::record_draw_particles(VkCommandBuffer cmd,
-                                       const CubePush& push,
-                                       VkDescriptorSet lightSet) {
-    if (particleDrawPipeline_ == VK_NULL_HANDLE ||
-        particleMaxLife_ <= 0.0f)
-        return;
-    vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                      particleDrawPipeline_);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, drawLayout_,
-                            0, 1, &set_, 0, nullptr);
-    if (lightSet != VK_NULL_HANDLE && lightGridSetLayout_ != VK_NULL_HANDLE)
-        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                drawLayout_, 1, 1, &lightSet, 0, nullptr);
-    vkCmdPushConstants(cmd, drawLayout_,
-                       VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
-                       0, sizeof(CubePush), &push);
-    vkCmdDraw(cmd, kRootParticles * 6u, 1, 0, 0);
+void VerletPass::record_draw(VkCommandBuffer cmd, const CubePush& push, VkDescriptorSet lightSet,
+                             VkDescriptorSet voxelSet) {
+    if (lightSet == VK_NULL_HANDLE || voxelSet == VK_NULL_HANDLE) return;
+    const struct {
+        VkPipeline pipeline;
+        std::uint32_t vertices, instances;
+    } draws[] = {
+        // звеньев на одно меньше, чем точек; звено — два треугольника
+        {wireDrawPipeline_, 6u * (kWireChainPoints - 1), wireCount_},
+        {shardDrawPipeline_, 6u, shardMaxLife_ > 0.0f ? kRootShards : 0u},
+        {particleDrawPipeline_, 6u * kRootParticles, particleMaxLife_ > 0.0f ? 1u : 0u},
+    };
+    const VkDescriptorSet sets[3] = {set_, lightSet, voxelSet};
+    for (const auto& d : draws) {
+        if (d.pipeline == VK_NULL_HANDLE || d.instances == 0u) continue;
+        vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, d.pipeline);
+        vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, drawLayout_, 0, 3, sets, 0, nullptr);
+        vkCmdPushConstants(cmd, drawLayout_, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
+                           sizeof(CubePush), &push);
+        vkCmdDraw(cmd, d.vertices, d.instances, 0, 0);
+    }
 }
 
 void VerletPass::destroy() {
@@ -745,7 +707,6 @@ void VerletPass::destroy() {
     particleDrawPipeline_ = VK_NULL_HANDLE;
     shardDrawPipeline_ = VK_NULL_HANDLE;
     drawLayout_ = VK_NULL_HANDLE;
-    lightGridSetLayout_ = VK_NULL_HANDLE;
     simPipeline_ = VK_NULL_HANDLE;
     simLayout_ = VK_NULL_HANDLE;
     pool_ = VK_NULL_HANDLE;

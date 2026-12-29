@@ -476,7 +476,7 @@ const float kMatRoughness[106] = float[106](
     0.50,  //  0 air
     0.50,  //  1 concrete
     0.55,  //  2 soil
-    0.50,  //  3 water
+    0.36,  //  3 water
     0.50,  //  4 slab_tan
     0.50,  //  5 door
     0.42,  //  6 hub_pad
@@ -495,12 +495,12 @@ const float kMatRoughness[106] = float[106](
     0.88,  // 19 asphalt
     0.50,  // 20 door_steel
     0.50,  // 21 door_hermetic
-    0.50,  // 22 urine
-    0.50,  // 23 acid
+    0.36,  // 22 urine
+    0.36,  // 23 acid
     0.50,  // 24 smoke
-    0.50,  // 25 blood
+    0.36,  // 25 blood
     0.50,  // 26 fire
-    0.50,  // 27 fuel
+    0.36,  // 27 fuel
     0.50,  // 28 tnt
     0.65,  // 29 wood
     0.50,  // 30 fabric
@@ -508,8 +508,8 @@ const float kMatRoughness[106] = float[106](
     0.29,  // 32 plastic
     0.31,  // 33 tin
     0.50,  // 34 methane
-    0.50,  // 35 alcohol
-    0.50,  // 36 napalm
+    0.36,  // 35 alcohol
+    0.36,  // 36 napalm
     0.55,  // 37 flesh
     0.70,  // 38 rubber
     0.58,  // 39 skin
@@ -565,11 +565,11 @@ const float kMatRoughness[106] = float[106](
     0.24,  // 89 rubble_white_ceramic_tile
     0.93,  // 90 rubble_wallpaper
     0.50,  // 91 parquet_on_fire
-    0.50,  // 92 fuel_on_fire
+    0.36,  // 92 fuel_on_fire
     0.65,  // 93 wood_on_fire
     0.50,  // 94 fabric_on_fire
-    0.50,  // 95 alcohol_on_fire
-    0.50,  // 96 napalm_on_fire
+    0.36,  // 95 alcohol_on_fire
+    0.36,  // 96 napalm_on_fire
     0.88,  // 97 burlap_on_fire
     0.68,  // 98 painted_wood_on_fire
     0.93,  // 99 wallpaper_on_fire

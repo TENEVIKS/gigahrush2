@@ -39,10 +39,6 @@ vec3 wrap_nearest(vec3 d, float period) {
 
 const float kAoFloor = 0.24;
 
-float spot_factor(vec4 dirCone, vec3 toPoint) {
-    return clamp(dot(dirCone.xyz, toPoint), -1.0, 1.0) >= dirCone.w ? 1.0 : 0.0;
-}
-
 #ifdef GIGA_VOLUMETRIC_GRID_BINDINGS
 uint light_cell_index(vec3 p) {
     ivec3 c = ivec3(floor(p / kLightGridCell)) & (kLightGridDim - 1);
@@ -59,66 +55,47 @@ float lamp_shadow(vec3 pAir, vec3 P, vec3 toL) {
     return giga_shadow(pAir, seg * invD, dSq * invD - kLampEndM);
 }
 
-float spot_flux_fraction(vec4 dirCone) {
-    return 0.5 * (1.0 - dirCone.w);
-}
+// у объёма (газ, крошка, провод) нормали нет, N = 0: средний косинус по шару — четверть
+const float kVolumeCos = 0.25;
 
-void surface_light(vec3 P, vec3 N, vec3 viewDir, float specPow,
-                   float specIntensity, float wrapPeriod,
-                   out vec3 outDiffuse, out vec3 outSpecular) {
+// Свет источников в точке — один на стены, вещи, стекло, среды и крошку: дошедшее лучом и блик.
+// first..last — места в списке клетки: стена делит список с проходом в половинном разрешении
+void light_of(vec3 P, vec3 N, vec3 V, float roughness, uint first, uint last,
+              out vec3 outDiffuse, out vec3 outSpecular) {
     outDiffuse = vec3(0.0);
     outSpecular = vec3(0.0);
+    bool volume = dot(N, N) == 0.0;
+    float specPow, specIntensity;
+    spec_terms(roughness, specPow, specIntensity);
 
     uint cellIdx = light_cell_index(P);
-    uint cellCount = min(uGridCells[cellIdx].count, kLightCellSlots);
-#if defined(GIGA_LIGHT_HALF)
-    uint kBegin = min(uint(GIGA_LIGHT_FULLRES_K), cellCount);
-    uint kEnd = cellCount;
-#elif defined(GIGA_LIGHT_SAMPLED)
-    uint kBegin = 0u;
-    uint kEnd = min(uint(GIGA_LIGHT_FULLRES_K), cellCount);
-#else
-    uint kBegin = 0u;
-    uint kEnd = cellCount;
-#endif
-    for (uint k = kBegin; k < kEnd; ++k) {
+    uint end = min(uGridCells[cellIdx].count, min(last, kLightCellSlots));
+    for (uint k = first; k < end; ++k) {
         uint lightIdx = uGridCells[cellIdx].lightIndices[k];
         if (lightIdx >= uPointLightCount) continue;
         PointLight lt = uPointLights[lightIdx];
-        if (lt.colorIntensity.w <= 0.0) continue;
 
-        vec3 toL = wrap_nearest(lt.posRadius.xyz - P, wrapPeriod);
+        vec3 toL = wrap_nearest(lt.posRadius.xyz - P, kTorusMeters);
         float dSq = dot(toL, toL);
-        float radius = lt.posRadius.w;
-        if (radius <= 0.0 || dSq >= radius * radius) continue;
+        if (dSq >= lt.posRadius.w * lt.posRadius.w) continue;
+        vec3 L = toL * inversesqrt(max(dSq, 1e-6));
+        float cosN = volume ? kVolumeCos : min(dot(N, L), 1.0);
+        if (cosN <= 0.0) continue;
 
-        float ndotlRaw = dot(N, toL);
-        if (ndotlRaw <= 0.0) continue;
+        vec3 got = lamp_flux(lt, toL) * cosN;
+        if (got == vec3(0.0)) continue;
+        got *= lamp_shadow(P + N * 0.06, P, toL);
+        outDiffuse += got;
 
-        float invD = inversesqrt(max(dSq, 1e-6));
-        float d = dSq * invD;
-        vec3 L = toL * invD;
-        float ndotl = min(ndotlRaw * invD, 1.0);
-
-        float a = max(1.0 - d / radius, 0.0);
-        float power = lt.colorIntensity.w * a * a * spot_factor(lt.dirCone, -L);
-        if (power <= 0.0) continue;
-
-        float vis = lamp_shadow(P + N * 0.06, P, toL);
-        if (vis <= 0.0) continue;
-
-        vec3 lightNdotL = lt.colorIntensity.rgb * (power * vis * ndotl);
-        outDiffuse += lightNdotL;
-
-        vec3 hv = L + viewDir;
-        float hvLenSq = dot(hv, hv);
-        if (hvLenSq > 1e-8) {
-            vec3 H = hv * inversesqrt(hvLenSq);
-            float ndoth = max(dot(N, H), 0.0);
-            if (ndoth > 0.0)
-                outSpecular += lightNdotL * (pow(ndoth, specPow) * specIntensity);
-        }
+        if (volume) continue;
+        vec3 hv = L + V;
+        float ndoth = dot(N, hv) * inversesqrt(max(dot(hv, hv), 1e-8));
+        if (ndoth > 0.0) outSpecular += got * (pow(ndoth, specPow) * specIntensity);
     }
+}
+
+void light_at(vec3 P, vec3 N, vec3 V, float roughness, out vec3 outDiffuse, out vec3 outSpecular) {
+    light_of(P, N, V, roughness, 0u, kLightCellSlots, outDiffuse, outSpecular);
 }
 
 // полметра в воздух от грани: по нормали в смесь идут клетки со стороны воздуха; клетка без воздуха лучей не копит
@@ -139,34 +116,6 @@ vec3 reflect_light(vec3 P, vec3 N) {
         weight += w;
     }
     return weight > 0.0 ? sum / weight : vec3(0.0);
-}
-
-void dressing_light_with_bounce(vec3 P, vec3 N, float nWeight, vec3 albedo,
-                                float wrapPeriod,
-                                out vec3 outIrr, out vec3 outBounce) {
-    uint cellIdx = light_cell_index(P);
-    uint n = min(uGridCells[cellIdx].count, kLightCellSlots);
-    vec3 irrSum = vec3(0.0);
-    vec3 bounceSum = vec3(0.0);
-    for (uint k = 0u; k < n; ++k) {
-        uint lightIdx = uGridCells[cellIdx].lightIndices[k];
-        if (lightIdx >= uPointLightCount) continue;
-        PointLight lt = uPointLights[lightIdx];
-        vec3 toL = wrap_nearest(lt.posRadius.xyz - P, wrapPeriod);
-        float dSq = dot(toL, toL);
-        float radius = lt.posRadius.w;
-        if (radius <= 0.0 || dSq >= radius * radius) continue;
-        float invD = inversesqrt(max(dSq, 1e-6));
-        float d = dSq * invD;
-        vec3 L = toL * invD;
-        float a = max(1.0 - d / radius, 0.0);
-        vec3 rad = lt.colorIntensity.rgb * (lt.colorIntensity.w * a * a);
-        float shape = mix(1.0, abs(dot(N, L)), nWeight);
-        irrSum += rad * (spot_factor(lt.dirCone, -L) * shape);
-        bounceSum += rad * spot_flux_fraction(lt.dirCone);
-    }
-    outIrr = irrSum;
-    outBounce = bounceSum;
 }
 
 vec3 eye_encode(vec3 lit, vec3 P, vec3 camPos, float fogStart, float fogEnd) {

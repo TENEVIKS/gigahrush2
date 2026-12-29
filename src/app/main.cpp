@@ -303,7 +303,7 @@ int main(int argc, char** argv) {
     gpu::VerletPass verletPass;
     if (!verletPass.init(&device, renderer.renderPass, shaderDir.c_str(),
                          voxelMirror.masks_buffer(), voxelMirror.types_buffer(),
-                         lightGrid.descriptor_set_layout())) {
+                         lightGrid.descriptor_set_layout(), voxelMirror.shadow_set_layout())) {
         std::fprintf(stderr,
                      "[verlet] pass init failed (continuing without antourage "
                      "verlet)\n");

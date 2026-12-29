@@ -51,14 +51,6 @@ vec3 toward(vec3 from, vec3 to) {
     return d - pc.period * floor(d / pc.period + 0.5);
 }
 
-vec3 lamp_flux(PointLight lt, vec3 toL, vec3 N) {
-    float d = max(length(toL), 1e-3);
-    vec3 L = toL / d;
-    float a = max(1.0 - d / max(lt.posRadius.w, 1e-3), 0.0);
-    float cone = dot(lt.dirCone.xyz, -L) >= lt.dirCone.w ? 1.0 : 0.0;
-    return lt.colorIntensity.rgb * (lt.colorIntensity.w * a * a * cone * max(dot(N, L), 0.0));
-}
-
 // Луч к одной лампе списка, выбранной с вероятностью своей доли в сумме: среднее то же, цена от числа ламп не зависит
 vec3 lamps_at(vec3 P, vec3 N) {
     vec3 pAir = P + N * (0.25 * kSmVoxel);
@@ -72,7 +64,7 @@ vec3 lamps_at(vec3 P, vec3 N) {
         uint id = uGridCells[cell].lightIndices[k];
         if (id >= uPointLightCount) continue;
         vec3 to = toward(pAir, uPointLights[id].posRadius.xyz);
-        vec3 f = lamp_flux(uPointLights[id], to, N);
+        vec3 f = lamp_flux(uPointLights[id], to) * max(dot(N, to) / max(length(to), 1e-3), 0.0);
         float w = f.r + f.g + f.b;
         if (w <= 0.0) continue;
         total += w;

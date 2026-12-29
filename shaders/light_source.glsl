@@ -10,6 +10,14 @@ struct PointLight {
     vec4 dirCone;
 };
 
+// Свет источника в точке без заслонения; toL — от точки к источнику. Зажим: косинус единичных векторов бывает меньше −1
+vec3 lamp_flux(PointLight lt, vec3 toL) {
+    float d = max(length(toL), 1e-3);
+    float a = max(1.0 - d / max(lt.posRadius.w, 1e-3), 0.0);
+    float cone = clamp(dot(lt.dirCone.xyz, toL) / -d, -1.0, 1.0) >= lt.dirCone.w ? 1.0 : 0.0;
+    return lt.colorIntensity.rgb * (lt.colorIntensity.w * a * a * cone);
+}
+
 // 1 мм — защита от округления: ошибка float на длине тора 3e-5 м, точка на грани кубика не мигает
 const float kLampEndM = 0.001;
 

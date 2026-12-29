@@ -99,13 +99,13 @@ void sm_cell_medium(inout EyeMedium m, uint ci, vec3 ro, vec3 rd, vec3 rinv,
                 sm = mm;
                 hasSm = true;
             } else if (mm != 0u) {
-                eye_medium_matter(m, mm, segM);
+                eye_medium_matter(m, mm, t, segM);
             }
         }
         if (solid) {
             if (!hasSm) sm = sm_sub_mat_pg(ci, pg, s);
             uint smi = min(sm, kMatSurfaceCount - 1u);
-            if (eye_medium_glass_mat(smi)) eye_medium_glass(m, smi, segM);
+            if (eye_medium_glass_mat(smi)) eye_medium_glass(m, smi, t, segM);
         }
         t = tStep;
         if (t > t1) return;
