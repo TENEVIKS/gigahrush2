@@ -17,9 +17,6 @@ struct SDL_Window;
 namespace giga::gpu {
 
 // Биты декомпозиции GIGA_SKIP — зеркала в raymarch.frag, prop.frag и cull.comp
-inline constexpr std::uint32_t kSkipRmSub     = 1u << 0u;
-inline constexpr std::uint32_t kSkipRmMed     = 1u << 1u;
-inline constexpr std::uint32_t kSkipRmAo      = 1u << 2u;
 inline constexpr std::uint32_t kSkipRmMat     = 1u << 3u;
 inline constexpr std::uint32_t kSkipRmLit     = 1u << 4u;
 inline constexpr std::uint32_t kSkipMeshMat   = 1u << 6u;
@@ -38,8 +35,7 @@ inline std::uint32_t raster_skip_mask() noexcept {
     static const std::uint32_t kMask = []() noexcept -> std::uint32_t {
         struct SkipToken { const char* name; std::uint32_t bit; };
         constexpr SkipToken kTokens[] = {
-            {"rm_sub", kSkipRmSub},       {"rm_med", kSkipRmMed},
-            {"rm_ao", kSkipRmAo},         {"rm_mat", kSkipRmMat},
+            {"rm_mat", kSkipRmMat},
             {"rm_lit", kSkipRmLit},
             {"mesh_mat", kSkipMeshMat},   {"mesh_lit", kSkipMeshLit},
             {"mesh_med", kSkipMeshMed},

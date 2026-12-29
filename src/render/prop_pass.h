@@ -94,7 +94,7 @@ public:
     void record(VkCommandBuffer cmd, uint32_t frameIndex,
                 const CubePush& push, MeshSet set,
                 VkDescriptorSet lightGridSet = VK_NULL_HANDLE,
-                VkDescriptorSet shadowSet = VK_NULL_HANDLE,
+                VkDescriptorSet voxelSet = VK_NULL_HANDLE,
                 VkDescriptorSet lookSet = VK_NULL_HANDLE,
                 VkDescriptorSet materialTexSet = VK_NULL_HANDLE);
 

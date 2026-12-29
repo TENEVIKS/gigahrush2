@@ -16,9 +16,9 @@ struct VulkanDevice;
 
 struct CubePush {
     mat4 viewProj;
-    // xyz = camera world position; w — мёртвая лейна, пушится нулём
+    // xyz = camera world position; w = raster_skip_mask()
     vec4 camPos;
-    // x = fog start, y = fog end, z = march_measure_mode()
+    // x = fog start, y = fog end, z свободна, w = без мерцания
     vec4 fog;
     // x = wrap period (kWorldExtent), y = AO strength 0..1
     vec4 torus;
@@ -36,7 +36,7 @@ static_assert(offsetof(CubePush, viewProj) == 0 &&
 class MaterialTextures {
 public:
     bool init(VulkanDevice& dev, VkDescriptorSetLayout lightGridSetLayout,
-              VkDescriptorSetLayout shadowSetLayout = VK_NULL_HANDLE);
+              VkDescriptorSetLayout voxelSetLayout = VK_NULL_HANDLE);
     void destroy();
 
     bool reload_tier(const VulkanDevice& dev, int requestedMipSkip);
@@ -100,7 +100,7 @@ private:
 
     VkDescriptorSetLayout descriptorSetLayout_ = VK_NULL_HANDLE;
     VkDescriptorSetLayout lightGridSetLayout_ = VK_NULL_HANDLE;
-    VkDescriptorSetLayout shadowSetLayout_ = VK_NULL_HANDLE;
+    VkDescriptorSetLayout voxelSetLayout_ = VK_NULL_HANDLE;
     VkDescriptorPool descriptorPool_ = VK_NULL_HANDLE;
     VkDescriptorSet descriptorSet_ = VK_NULL_HANDLE;
 

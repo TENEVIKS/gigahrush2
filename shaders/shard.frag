@@ -11,8 +11,8 @@ layout(push_constant) uniform Push {
 #define GIGA_VOLUMETRIC_GRID_BINDINGS
 #include "volumetric_fog.glsl"
 #include "material_surface.glsl"
-#define GIGA_SHADOW_SET 2
-#include "shadow_march.glsl"
+#define GIGA_VOXEL_SET 2
+#include "ray.glsl"
 
 layout(location = 1) in vec3 vWorldPos;
 layout(location = 2) flat in uint vMat;

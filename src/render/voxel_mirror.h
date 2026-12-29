@@ -147,8 +147,8 @@ public:
     VkBuffer occ_buffer() const { return occ_.buffer; }
     VkBuffer shield_buffer() const { return shield_.buffer; }
 
-    VkDescriptorSetLayout shadow_set_layout() const { return shadowSetLayout_; }
-    VkDescriptorSet shadow_set() const { return shadowSet_; }
+    VkDescriptorSetLayout voxel_set_layout() const { return voxelSetLayout_; }
+    VkDescriptorSet voxel_set() const { return voxelSet_; }
 
 private:
     bool readback_compare(VulkanBuffer& src, const void* expected,
@@ -158,7 +158,7 @@ private:
     bool one_shot_begin();
     bool one_shot_submit();
     bool alloc_pool_();
-    void write_shadow_pool_();
+    void write_voxel_pool_();
     std::uint32_t pool_ceiling_pages_() const;
     void clear_dirty_();
 
@@ -178,9 +178,9 @@ private:
     VkCommandBuffer oneShotCmd_ = VK_NULL_HANDLE;
     VkFence oneShotFence_ = VK_NULL_HANDLE;
 
-    VkDescriptorSetLayout shadowSetLayout_ = VK_NULL_HANDLE;
-    VkDescriptorPool shadowPool_ = VK_NULL_HANDLE;
-    VkDescriptorSet shadowSet_ = VK_NULL_HANDLE;
+    VkDescriptorSetLayout voxelSetLayout_ = VK_NULL_HANDLE;
+    VkDescriptorPool voxelPool_ = VK_NULL_HANDLE;
+    VkDescriptorSet voxelSet_ = VK_NULL_HANDLE;
 
     std::vector<std::uint64_t> dirtyBits_;
     std::vector<std::uint32_t> dirty_;

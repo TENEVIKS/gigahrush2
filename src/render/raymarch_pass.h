@@ -17,7 +17,7 @@ class VoxelMirror;
 
 class RaymarchPass {
 public:
-    // `mirror` must outlive this pass (its buffers back the descriptor sets);
+    // `mirror` must outlive this pass (it lends its descriptor set);
     // `materials` lends its texture arrays + masks, which are boot-time state.
     bool init(VulkanDevice& dev, VkRenderPass renderPass, const char* shaderDir,
               const VoxelMirror& mirror, const MaterialTextures& materials,
@@ -32,7 +32,7 @@ public:
                 const CubePush& push, VkDescriptorSet lightGridSet);
 
 private:
-    bool create_descriptors(const VoxelMirror& mirror);
+    bool create_descriptors();
     bool create_pipeline(VkRenderPass renderPass, const char* shaderDir);
     bool create_half_pass();
     bool create_half_targets(VkExtent2D halfExtent);
@@ -42,13 +42,10 @@ private:
     VkPipelineLayout layout_ = VK_NULL_HANDLE;
     VkPipeline pipeline_ = VK_NULL_HANDLE;
 
-    VkDescriptorSetLayout setLayout_ = VK_NULL_HANDLE;
+    // чужие: зеркало мира
+    VkDescriptorSetLayout voxelSetLayout_ = VK_NULL_HANDLE;
+    VkDescriptorSet voxelSet_ = VK_NULL_HANDLE;
     VkDescriptorPool descPool_ = VK_NULL_HANDLE;
-    VkDescriptorSet sets_[kMaxFramesInFlight] = {};
-    VulkanBuffer uboBuf_;
-    VkDeviceSize uboStride_ = 0;
-    mat4 cachedViewProj_[kMaxFramesInFlight] = {};
-    bool uboValid_[kMaxFramesInFlight] = {};
 
     VkDescriptorSetLayout lightGridSetLayout_ = VK_NULL_HANDLE;
     // borrowed, not owned

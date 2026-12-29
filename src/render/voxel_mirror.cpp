@@ -211,9 +211,9 @@ bool VoxelMirror::init(VulkanDevice& dev) {
         if (!alloc_pool_()) return false;
 
         {
-            constexpr std::uint32_t kShadowBindings = 6;
-            VkDescriptorSetLayoutBinding b[kShadowBindings]{};
-            for (std::uint32_t i = 0; i < kShadowBindings; ++i) {
+            constexpr std::uint32_t kVoxelBindings = 6;
+            VkDescriptorSetLayoutBinding b[kVoxelBindings]{};
+            for (std::uint32_t i = 0; i < kVoxelBindings; ++i) {
                 b[i].binding = i;
                 b[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
                 b[i].descriptorCount = 1;
@@ -221,45 +221,45 @@ bool VoxelMirror::init(VulkanDevice& dev) {
             }
             VkDescriptorSetLayoutCreateInfo li{};
             li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-            li.bindingCount = kShadowBindings;
+            li.bindingCount = kVoxelBindings;
             li.pBindings = b;
             VK_TRY(vkCreateDescriptorSetLayout(dev.device, &li, nullptr,
-                                               &shadowSetLayout_));
+                                               &voxelSetLayout_));
 
             VkDescriptorPoolSize ps{};
             ps.type = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
-            ps.descriptorCount = kShadowBindings;
+            ps.descriptorCount = kVoxelBindings;
             VkDescriptorPoolCreateInfo pci{};
             pci.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
             pci.maxSets = 1;
             pci.poolSizeCount = 1;
             pci.pPoolSizes = &ps;
-            VK_TRY(vkCreateDescriptorPool(dev.device, &pci, nullptr, &shadowPool_));
+            VK_TRY(vkCreateDescriptorPool(dev.device, &pci, nullptr, &voxelPool_));
 
             VkDescriptorSetAllocateInfo sai{};
             sai.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-            sai.descriptorPool = shadowPool_;
+            sai.descriptorPool = voxelPool_;
             sai.descriptorSetCount = 1;
-            sai.pSetLayouts = &shadowSetLayout_;
-            VK_TRY(vkAllocateDescriptorSets(dev.device, &sai, &shadowSet_));
+            sai.pSetLayouts = &voxelSetLayout_;
+            VK_TRY(vkAllocateDescriptorSets(dev.device, &sai, &voxelSet_));
 
-            const VkBuffer bufs[kShadowBindings - 1] = {
+            const VkBuffer bufs[kVoxelBindings - 1] = {
                 masks_.buffer, classes_.buffer, occ_.buffer, types_.buffer,
                 pageIdx_.buffer};
-            VkDescriptorBufferInfo bi[kShadowBindings - 1]{};
-            VkWriteDescriptorSet w[kShadowBindings - 1]{};
-            for (std::uint32_t i = 0; i < kShadowBindings - 1; ++i) {
+            VkDescriptorBufferInfo bi[kVoxelBindings - 1]{};
+            VkWriteDescriptorSet w[kVoxelBindings - 1]{};
+            for (std::uint32_t i = 0; i < kVoxelBindings - 1; ++i) {
                 bi[i].buffer = bufs[i];
                 bi[i].range = VK_WHOLE_SIZE;
                 w[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-                w[i].dstSet = shadowSet_;
+                w[i].dstSet = voxelSet_;
                 w[i].dstBinding = i;
                 w[i].descriptorCount = 1;
                 w[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
                 w[i].pBufferInfo = &bi[i];
             }
-            vkUpdateDescriptorSets(dev.device, kShadowBindings - 1, w, 0, nullptr);
-            write_shadow_pool_();
+            vkUpdateDescriptorSets(dev.device, kVoxelBindings - 1, w, 0, nullptr);
+            write_voxel_pool_();
         }
         return true;
     };
@@ -372,12 +372,12 @@ void VoxelMirror::remote_end(World& world, std::uint32_t ci) {
 
 void VoxelMirror::destroy() {
     if (!dev_) return;
-    if (shadowPool_) vkDestroyDescriptorPool(dev_->device, shadowPool_, nullptr);
-    if (shadowSetLayout_)
-        vkDestroyDescriptorSetLayout(dev_->device, shadowSetLayout_, nullptr);
-    shadowPool_ = VK_NULL_HANDLE;
-    shadowSetLayout_ = VK_NULL_HANDLE;
-    shadowSet_ = VK_NULL_HANDLE;
+    if (voxelPool_) vkDestroyDescriptorPool(dev_->device, voxelPool_, nullptr);
+    if (voxelSetLayout_)
+        vkDestroyDescriptorSetLayout(dev_->device, voxelSetLayout_, nullptr);
+    voxelPool_ = VK_NULL_HANDLE;
+    voxelSetLayout_ = VK_NULL_HANDLE;
+    voxelSet_ = VK_NULL_HANDLE;
     if (oneShotFence_) vkDestroyFence(dev_->device, oneShotFence_, nullptr);
     if (oneShotPool_) vkDestroyCommandPool(dev_->device, oneShotPool_, nullptr);
     oneShotFence_ = VK_NULL_HANDLE;
@@ -455,14 +455,14 @@ std::uint32_t VoxelMirror::pool_ceiling_pages_() const {
     return ceil > 0 ? static_cast<std::uint32_t>(std::bit_floor(ceil)) : 1u;
 }
 
-void VoxelMirror::write_shadow_pool_() {
-    if (shadowSet_ == VK_NULL_HANDLE || pagePool_.buffer == VK_NULL_HANDLE ||
+void VoxelMirror::write_voxel_pool_() {
+    if (voxelSet_ == VK_NULL_HANDLE || pagePool_.buffer == VK_NULL_HANDLE ||
         poolCap_ == 0u)
         return;
     VkDescriptorBufferInfo bi{pagePool_.buffer, 0, pool_bytes()};
     VkWriteDescriptorSet w{};
     w.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
-    w.dstSet = shadowSet_;
+    w.dstSet = voxelSet_;
     w.dstBinding = 5;
     w.descriptorCount = 1;
     w.descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;

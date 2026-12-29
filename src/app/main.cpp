@@ -237,7 +237,7 @@ int main(int argc, char** argv) {
     }
 
     gpu::GpuLightGrid lightGrid;
-    if (!lightGrid.init(&device, shaderDir.c_str(), voxelMirror.shadow_set_layout())) {
+    if (!lightGrid.init(&device, shaderDir.c_str(), voxelMirror.voxel_set_layout())) {
         std::fprintf(stderr, "[light-grid] pass init failed\n");
     }
 
@@ -250,7 +250,7 @@ int main(int argc, char** argv) {
 
     gpu::MaterialTextures materialTex;
     if (!materialTex.init(device, lightGrid.descriptor_set_layout(),
-                       voxelMirror.shadow_set_layout())) {
+                       voxelMirror.voxel_set_layout())) {
         report_fatal(window, "Cube pass init failed");
         voxelMirror.destroy();
         lightGrid.destroy();
@@ -303,7 +303,7 @@ int main(int argc, char** argv) {
     gpu::VerletPass verletPass;
     if (!verletPass.init(&device, renderer.renderPass, shaderDir.c_str(),
                          voxelMirror.masks_buffer(), voxelMirror.types_buffer(),
-                         lightGrid.descriptor_set_layout(), voxelMirror.shadow_set_layout())) {
+                         lightGrid.descriptor_set_layout(), voxelMirror.voxel_set_layout())) {
         std::fprintf(stderr,
                      "[verlet] pass init failed (continuing without antourage "
                      "verlet)\n");

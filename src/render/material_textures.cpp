@@ -1084,10 +1084,10 @@ bool MaterialTextures::build_tier_slots(const VulkanDevice& dev,
 
 bool MaterialTextures::init(VulkanDevice& dev,
                             VkDescriptorSetLayout lightGridSetLayout,
-                            VkDescriptorSetLayout shadowSetLayout) {
+                            VkDescriptorSetLayout voxelSetLayout) {
     dev_ = &dev;
     lightGridSetLayout_ = lightGridSetLayout;
-    shadowSetLayout_ = shadowSetLayout;
+    voxelSetLayout_ = voxelSetLayout;
     texDir_ = resolve_texture_dir();
     load_material_textures(texDir_);
     if (!bodyAtlas_.init(dev, join_path(texDir_, "body_atlas.ktx2")) ||
@@ -1429,8 +1429,8 @@ bool MaterialTextures::create_layout() {
         setLayouts[1] = lightGridSetLayout_;
         setCount = 2u;
     }
-    if (shadowSetLayout_ != VK_NULL_HANDLE) {
-        setLayouts[2] = shadowSetLayout_;
+    if (voxelSetLayout_ != VK_NULL_HANDLE) {
+        setLayouts[2] = voxelSetLayout_;
         setCount = 3u;
     }
     if (setCount == 3u && bodyAtlas_.set_layout() != VK_NULL_HANDLE) {

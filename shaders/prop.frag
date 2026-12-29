@@ -29,8 +29,8 @@ layout(location = 10) flat in uint vLook;
 
 layout(set = 3, binding = 0) uniform sampler2DArray uBodyAtlas;
 
-#define GIGA_SHADOW_SET 2
-#include "shadow_march.glsl"
+#define GIGA_VOXEL_SET 2
+#include "ray.glsl"
 
 layout(push_constant) uniform Push {
     mat4 viewProj;
@@ -174,7 +174,7 @@ void main() {
     lit += lamp_glow();
 
     if ((skip & kSkipMeshMed) == 0u)
-        lit = eye_medium_apply(lit, eye_medium_march(pc.camPos.xyz, vWorldPos), pc.camPos.xyz, -V);
+        lit = eye_medium_apply(lit, ray_march(pc.camPos.xyz, -V, d, true).medium, pc.camPos.xyz, -V);
     outColor = vec4(eye_encode(lit, vWorldPos, pc.camPos.xyz, pc.fog.x, pc.fog.y),
                     1.0);
 }

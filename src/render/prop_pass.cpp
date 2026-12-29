@@ -1081,7 +1081,7 @@ void PropPass::upload_instances(uint32_t frameIndex) {
 
 void PropPass::record(VkCommandBuffer cmd, uint32_t frameIndex,
                       const CubePush& push, MeshSet set,
-                      VkDescriptorSet lightGridSet, VkDescriptorSet shadowSet,
+                      VkDescriptorSet lightGridSet, VkDescriptorSet voxelSet,
                       VkDescriptorSet lookSet, VkDescriptorSet materialTexSet) {
     if (!pipeline_ || !catalog_.valid() || frameIndex >= kMaxFramesInFlight) return;
     const std::uint32_t skip = raster_skip_mask();
@@ -1120,17 +1120,15 @@ void PropPass::record(VkCommandBuffer cmd, uint32_t frameIndex,
         if (lightGridSet != VK_NULL_HANDLE) {
             vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout_, 1, 1, &lightGridSet, 0, nullptr);
         }
-        if (shadowSet != VK_NULL_HANDLE) {
-            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout_, 2, 1, &shadowSet, 0, nullptr);
+        if (voxelSet != VK_NULL_HANDLE) {
+            vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout_, 2, 1, &voxelSet, 0, nullptr);
         }
         if (lookSet != VK_NULL_HANDLE) {
             vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_GRAPHICS, layout_, 3, 1, &lookSet, 0, nullptr);
         }
-        CubePush p = push;
-        p.camPos.w = static_cast<float>(skip);
         vkCmdPushConstants(cmd, layout_,
                            VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
-                           0, sizeof(CubePush), &p);
+                           0, sizeof(CubePush), &push);
     };
 
     if (useGpuCulling_) {

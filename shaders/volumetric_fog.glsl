@@ -45,14 +45,14 @@ uint light_cell_index(vec3 p) {
     return uint(c.x) | (uint(c.y) << 6) | (uint(c.z) << 12);
 }
 
-float giga_shadow(vec3 p, vec3 dirToLight, float dist);
+float light_reaches(vec3 ro, vec3 rd, float dist);
 
 float lamp_shadow(vec3 pAir, vec3 P, vec3 toL) {
     vec3 seg = toL - (pAir - P);
     float dSq = dot(seg, seg);
     if (dSq <= kLampEndM * kLampEndM) return 1.0;
     float invD = inversesqrt(dSq);
-    return giga_shadow(pAir, seg * invD, dSq * invD - kLampEndM);
+    return light_reaches(pAir, seg * invD, dSq * invD - kLampEndM);
 }
 
 // у объёма (газ, крошка, провод) нормали нет, N = 0: средний косинус по шару — четверть

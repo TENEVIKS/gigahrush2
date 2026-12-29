@@ -20,8 +20,6 @@ struct CarveTiming {
 };
 
 bool skip_pass(const char* name);
-float march_measure_mode();
-float march_fog_mul();
 float carve_ms_since(std::chrono::steady_clock::time_point t0);
 
 struct AppProfState {

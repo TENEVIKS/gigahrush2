@@ -379,8 +379,8 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
                 if (muzzleCount > 0u) ctx.verletPass.spawn_particles(muzzleFx, muzzleCount);
             }
         }
-        ctx.lightGrid.update_and_dispatch(cmd, ctx.voxelMirror.shadow_set());
-        ctx.lightGrid.reflect_step(cmd, ctx.voxelMirror.shadow_set(), ctx.lastCamMat.eye,
+        ctx.lightGrid.update_and_dispatch(cmd, ctx.voxelMirror.voxel_set());
+        ctx.lightGrid.reflect_step(cmd, ctx.voxelMirror.voxel_set(), ctx.lastCamMat.eye,
                                    static_cast<std::uint32_t>(ctx.core.floor.number));
         if (ctx.prof.carveT.carved) ctx.prof.carveT.lgridMs = carve_ms_since(ctLg);
     }
@@ -530,7 +530,8 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
 
     gpu::CubePush push{};
     push.viewProj = mat4_mul(ctx.lastCamMat.proj, ctx.lastCamMat.view);
-    push.camPos = vec4{ctx.lastCamMat.eye.x, ctx.lastCamMat.eye.y, ctx.lastCamMat.eye.z, 0.0f};
+    push.camPos = vec4{ctx.lastCamMat.eye.x, ctx.lastCamMat.eye.y, ctx.lastCamMat.eye.z,
+                       static_cast<float>(gpu::raster_skip_mask())};
     float psi01 = 1.0f;
     if (const game::RpgStats* rs = game::body_sheet(ctx.core.floor.reg, ctx.core.tower.pool, ctx.core.floor.player).rpg) {
         const float cap = static_cast<float>(std::max<std::uint16_t>(
@@ -554,9 +555,7 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
     ctx.renderer.gammaLift = uiGamma;
     ctx.renderer.safeNoFlicker = noFlicker;
     const std::uint32_t fogFlags = noFlicker ? 1u : 0u;
-    push.fog = vec4{kWorldExtent * kFogStartFrac * march_fog_mul(),
-                    kWorldExtent * kFogEndFrac * march_fog_mul(),
-                    march_measure_mode(), static_cast<float>(fogFlags)};
+    push.fog = vec4{kWorldExtent * kFogStartFrac, kWorldExtent * kFogEndFrac, 0.0f, static_cast<float>(fogFlags)};
     push.torus = vec4{kWorldExtent, kAoDirect, 0.0f, currentTimeSec};
 
     const VkExtent2D frameExtent = ctx.renderer.scene_extent();
@@ -583,7 +582,7 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
     ctx.renderer.timer.pass_begin(cmd, gpu::GpuPass::Bodies);
     if (!skip_pass("bodies")) {
         ctx.propPass.record(cmd, ctx.renderer.currentFrame, push, gpu::MeshSet::Dynamic,
-                            ctx.lightGrid.descriptor_set(), ctx.voxelMirror.shadow_set(),
+                            ctx.lightGrid.descriptor_set(), ctx.voxelMirror.voxel_set(),
                             ctx.materialTex.body_atlas_set(), matTexSet);
     }
     ctx.renderer.timer.pass_end(cmd, gpu::GpuPass::Bodies);
@@ -591,14 +590,14 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
     ctx.renderer.timer.pass_begin(cmd, gpu::GpuPass::Props);
     if (ctx.propPass.ready() && !skip_pass("props")) {
         ctx.propPass.record(cmd, ctx.renderer.currentFrame, push, gpu::MeshSet::Static,
-                            ctx.lightGrid.descriptor_set(), ctx.voxelMirror.shadow_set(),
+                            ctx.lightGrid.descriptor_set(), ctx.voxelMirror.voxel_set(),
                             ctx.materialTex.body_atlas_set(), matTexSet);
     }
     ctx.renderer.timer.pass_end(cmd, gpu::GpuPass::Props);
 
     ctx.renderer.timer.pass_begin(cmd, gpu::GpuPass::DrawPhysics);
     if (!skip_pass("physdraw")) {
-        ctx.verletPass.record_draw(cmd, push, ctx.lightGrid.descriptor_set(), ctx.voxelMirror.shadow_set());
+        ctx.verletPass.record_draw(cmd, push, ctx.lightGrid.descriptor_set(), ctx.voxelMirror.voxel_set());
     }
     ctx.renderer.timer.pass_end(cmd, gpu::GpuPass::DrawPhysics);
 

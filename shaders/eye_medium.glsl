@@ -46,14 +46,6 @@ void eye_medium_depth(inout EyeMedium m, float wgt, float t, float len) {
     m.depth += wgt;
 }
 
-void eye_medium_glass(inout EyeMedium m, uint smi, float t, float len) {
-    float wgt = kAbsorbGlass * max(len, 0.0);
-    vec3 linAlb = kMatAlbedo[smi] * kMatAlbedo[smi];
-    eye_medium_depth(m, wgt, t, len);
-    m.od += wgt * mix(vec3(kSigmaOpaque), vec3(kSigmaClear), linAlb);
-    m.tint += linAlb * wgt;
-}
-
 void eye_medium_matter(inout EyeMedium m, uint mm, float t, float len) {
     uint mmi = min(mm, kMatSurfaceCount - 1u);
     uint phase = kMatPhase[mmi];

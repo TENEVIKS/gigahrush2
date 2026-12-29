@@ -1,7 +1,8 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-layout(location = 0) in vec2 vNdc;
+layout(location = 0) in vec4 vNear;
+layout(location = 1) in vec4 vFar;
 #ifdef GIGA_LIGHT_HALF
 // rgb = диффуз до альбедо, a = t (м; <0 = промах)
 layout(location = 0) out vec4 outLightDiffuse;
@@ -16,26 +17,6 @@ layout(location = 0) out vec4 outColor;
 
 #define GIGA_VOLUMETRIC_GRID_BINDINGS
 #include "volumetric_fog.glsl"
-
-// --- set 0: the voxel mirror -------------------------------------------------
-// Layouts mirror the CPU byte-for-byte (world/types.h macro_index, sub_bit).
-
-// 16 uints/cell
-layout(set = 0, binding = 0, std430) readonly buffer MaskBuf { uint uMasks[]; };
-// 2 cells/uint
-layout(set = 0, binding = 1, std430) readonly buffer TypeBuf { uint uTypes[]; };
-// 1 uint/cell
-layout(set = 0, binding = 2, std430) readonly buffer PageIdxBuf { uint uPageIdx[]; };
-// 256 uints/page
-layout(set = 0, binding = 3, std430) readonly buffer PoolBuf { uint uPagePool[]; };
-// 4 cells/uint
-layout(set = 0, binding = 4, std430) readonly buffer ClassBuf { uint uClass[]; };
-layout(set = 0, binding = 5) uniform MarchUbo {
-    mat4 invViewProj;
-    // x = timeSec, z = GIGA_SKIP mask
-    vec4 timeParams;
-} ub;
-layout(set = 0, binding = 6, std430) readonly buffer OccBuf { uint uOcc[]; };
 
 layout(push_constant) uniform Push {
     mat4 viewProj;
@@ -99,507 +80,84 @@ void sample_half_light(float d, out vec3 outDiff, out vec3 outSpec) {
 }
 #endif
 
-vec3 vWorldPos;
-float vAo;
+#define GIGA_VOXEL_SET 0
+#include "ray.glsl"
 
-#include "eye_medium.glsl"
-EyeMedium gMedium = eye_medium_none();
-bool  gGlassHit = false;
-float gGlassT = 0.0;
-float gGlassDepth = 0.0;
-vec3  gGlassN = vec3(0.0, 0.0, 1.0);
-uint  gGlassMat = 0u;
-bool  gLiqHit = false;
-float gLiqT = 0.0;
-vec3  gLiqN = vec3(0.0, 0.0, 1.0);
-uint  gLiqMat = 0u;
-
-// -D из CMakeLists <- world/types.h
-const int kMacroDim = GIGA_MACRO_DIM;
-const uint kMacroDimU = uint(kMacroDim);
-const uint kBrickGridDim = kMacroDimU >> 3u;
-const uint kOccSummaryOff = (kMacroDimU * kMacroDimU * kMacroDimU) >> 5u;
-const float kCell = GIGA_CELL_SIZE;
-const float kInvCell = 1.0 / kCell;
-const float kVoxel = kCell / float(GIGA_SUB_DIM);
-const float kInvVoxel = 1.0 / kVoxel;
-// 8^3 диагональ <= 3*(N-1)+1 = 22; 3*N с запасом
-const int kSubDdaMax = 3 * GIGA_SUB_DIM;
-
-uint cell_index(ivec3 c) {
-    // torus: power-of-two wrap is one AND per axis
-    c &= (kMacroDim - 1);
-    return uint(c.x) | (uint(c.y) << 7) | (uint(c.z) << 14);
-}
-
-uint brick_index_wrapped(ivec3 wc) {
-    return uint(wc.x >> 3) + uint(wc.y >> 3) * kBrickGridDim +
-           uint(wc.z >> 3) * (kBrickGridDim * kBrickGridDim);
-}
-
-bool brick_non_empty(uint brickIdx) {
-    return ((uOcc[kOccSummaryOff + (brickIdx >> 5u)] >> (brickIdx & 31u)) & 1u) != 0u;
-}
-
-bool cell_occupied(ivec3 wc, uint brickIdx) {
-    uint local = uint(wc.x & 7) | (uint(wc.y & 7) << 3u) | (uint(wc.z & 7) << 6u);
-    return ((uOcc[brickIdx * 16u + (local >> 5u)] >> (local & 31u)) & 1u) != 0u;
-}
-
-const uint kClassBaseMask = 3u;
-const uint kClassLightPass = 4u;
-
-// bits 0..1: 0 empty, 1 full, 2 partial, 3 partial+материя сред; bit 2: kClassLightPass
-uint cell_class(uint ci) {
-    return (uClass[ci >> 2] >> ((ci & 3u) * 8u)) & 0xFFu;
-}
-
-uint cell_type(uint ci) {
-    uint w = uTypes[ci >> 1];
-    return (ci & 1u) != 0u ? (w >> 16) & 0xFFFFu : w & 0xFFFFu;
-}
-
-bool sub_solid(uint ci, ivec3 s) {
-    uint bit = uint(s.x) | (uint(s.y) << 3) | (uint(s.z) << 6);
-    return ((uMasks[ci * 16u + (bit >> 5)] >> (bit & 31u)) & 1u) != 0u;
-}
-
-uint sub_mat_pg(uint ci, uint pg, ivec3 s) {
-    if (pg == 0xFFFFFFFFu) return cell_type(ci);
-    uint bit = uint(s.x) | (uint(s.y) << 3) | (uint(s.z) << 6);
-    uint w = uPagePool[pg * 256u + (bit >> 1)];
-    return (bit & 1u) != 0u ? (w >> 16) & 0xFFFFu : w & 0xFFFFu;
-}
-
-uint sub_mat(uint ci, ivec3 s) {
-    return sub_mat_pg(ci, uPageIdx[ci], s);
-}
-
-// Solidity of one sub-voxel by GLOBAL (unwrapped) sub coordinates — the AO taps.
-bool sub_solid_global(ivec3 g) {
-    ivec3 wc = (g >> 3) & (kMacroDim - 1);
-    uint bi = brick_index_wrapped(wc);
-    if (!brick_non_empty(bi) || !cell_occupied(wc, bi)) return false;
-    uint ci = uint(wc.x) | (uint(wc.y) << 7) | (uint(wc.z) << 14);
-    uint cls = cell_class(ci) & kClassBaseMask;
-    if (cls == 0u) return false;
-    if (cls == 1u) return true;
-    return sub_solid(ci, g & 7);
-}
-
-struct Hit {
-    float t;
-    vec3 n;
-    uint mat;
-    // wrapped macro cell index of the solid voxel, for the fluid tint
-    uint ci;
-    bool ok;
-};
-
-const uint kSkipRmSub     = 1u << 0u;
-const uint kSkipRmMed     = 1u << 1u;
-const uint kSkipRmAo      = 1u << 2u;
 const uint kSkipRmMat     = 1u << 3u;
 const uint kSkipRmLit     = 1u << 4u;
 const uint kSkipHalfLight = 1u << 13u;
 
-uint skip_mask() {
-    return uint(ub.timeParams.z + 0.5);
-}
-
-const float kMarchOpaque = 1.0;
-
-vec3 dda_face_normal(int axis, ivec3 stp, vec3 rd) {
-    if (axis == 0) return vec3(-float(stp.x), 0.0, 0.0);
-    if (axis == 1) return vec3(0.0, -float(stp.y), 0.0);
-    if (axis == 2) return vec3(0.0, 0.0, -float(stp.z));
-    return -rd;
-}
-
-bool march_cell_solid(uint ci, vec3 ro, vec3 rd, vec3 rinv, ivec3 stp,
-                      vec3 cellLo, float t0, float t1, int axisIn, out Hit h) {
-    vec3 e = ro + rd * (t0 + max(1e-5, t0 * 2e-6));
-    ivec3 s = clamp(ivec3(floor((e - cellLo) * kInvVoxel)), ivec3(0), ivec3(7));
-    vec3 bound = cellLo + (vec3(s) + max(vec3(stp), vec3(0.0))) * kVoxel;
-    vec3 sMax = (bound - ro) * rinv;
-    vec3 sDelta = vec3(kVoxel) * abs(rinv);
-    float t = t0;
-    int axis = axisIn;
-    for (int i = 0; i < kSubDdaMax; ++i) {
-        if (sub_solid(ci, s)) {
-            h.t = t;
-            h.n = dda_face_normal(axis, stp, rd);
-            h.mat = sub_mat(ci, s);
-            h.ci = ci;
-            h.ok = true;
-            return true;
-        }
-        bool xLtY = sMax.x < sMax.y;
-        bool xMin = xLtY && (sMax.x < sMax.z);
-        bool yMin = !xLtY && (sMax.y < sMax.z);
-        axis = xMin ? 0 : (yMin ? 1 : 2);
-        t = xMin ? sMax.x : (yMin ? sMax.y : sMax.z);
-        if (t > t1) return false;
-        bvec3 smask = bvec3(xMin, yMin, !xMin && !yMin);
-        s += mix(ivec3(0), stp, smask);
-        if (((uint(s.x) | uint(s.y) | uint(s.z)) & ~7u) != 0u) return false;
-        sMax += mix(vec3(0.0), sDelta, smask);
-    }
-    return false;
-}
-
-bool march_cell(uint ci, vec3 ro, vec3 rd, vec3 rinv, ivec3 stp, vec3 cellLo,
-                float t0, float t1, int axisIn, bool matter, bool hasLightPass,
-                bool skipMed, out Hit h) {
-    uint pg = uPageIdx[ci];
-    vec3 e = ro + rd * (t0 + max(1e-5, t0 * 2e-6));
-    ivec3 s = clamp(ivec3(floor((e - cellLo) * kInvVoxel)), ivec3(0), ivec3(7));
-    vec3 bound = cellLo + (vec3(s) + max(vec3(stp), vec3(0.0))) * kVoxel;
-    vec3 sMax = (bound - ro) * rinv;
-    vec3 sDelta = vec3(kVoxel) * abs(rinv);
-    float t = t0;
-    int axis = axisIn;
-    for (int i = 0; i < kSubDdaMax; ++i) {
-        bool xLtY = sMax.x < sMax.y;
-        bool xMin = xLtY && (sMax.x < sMax.z);
-        bool yMin = !xLtY && (sMax.y < sMax.z);
-        float tStep = xMin ? sMax.x : (yMin ? sMax.y : sMax.z);
-        float segM = max(min(tStep, t1) - t, 0.0);
-        bool solid = sub_solid(ci, s);
-        uint sm = 0u;
-        bool hasSm = false;
-        if (matter && !solid) {
-            uint mm = sub_mat_pg(ci, pg, s);
-            uint mmi = min(mm, kMatSurfaceCount - 1u);
-            if (mm != 0u && kMatPhase[mmi] == 0u) {
-                solid = true;
-                sm = mm;
-                hasSm = true;
-            } else if (mm != 0u) {
-#ifdef GIGA_LIGHT_HALF
-                float kH = kMatPhase[mmi] == 1u ? kAbsorbLiquid : kAbsorbGasClear;
-                gMedium.depth += kH * max(segM, 0.0);
-#else
-                if (kMatPhase[mmi] == 1u && !gLiqHit) {
-                    gLiqHit = true;
-                    gLiqT = t;
-                    gLiqN = dda_face_normal(axis, stp, rd);
-                    gLiqMat = mmi;
-                }
-                eye_medium_matter(gMedium, mm, t, segM);
-#endif
-            }
-        }
-        if (solid) {
-            if (!hasSm) sm = sub_mat_pg(ci, pg, s);
-            uint smi = min(sm, kMatSurfaceCount - 1u);
-            if (hasLightPass && !skipMed && eye_medium_glass_mat(smi)) {
-#ifndef GIGA_LIGHT_HALF
-                if (!gGlassHit) {
-                    gGlassHit = true;
-                    gGlassT = t;
-                    gGlassN = dda_face_normal(axis, stp, rd);
-                    gGlassMat = smi;
-                }
-                gGlassDepth += kAbsorbGlass * max(segM, 0.0);
-#endif
-            } else {
-                h.t = t;
-                h.n = dda_face_normal(axis, stp, rd);
-                h.mat = sm;
-                h.ci = ci;
-                h.ok = true;
-                return true;
-            }
-        }
-        axis = xMin ? 0 : (yMin ? 1 : 2);
-        t = tStep;
-        if (t > t1) return false;
-        bvec3 smask = bvec3(xMin, yMin, !xMin && !yMin);
-        s += mix(ivec3(0), stp, smask);
-        if (((uint(s.x) | uint(s.y) | uint(s.z)) & ~7u) != 0u) return false;
-        sMax += mix(vec3(0.0), sDelta, smask);
-    }
-    return false;
-}
-
-Hit march(vec3 ro, vec3 rd, float tCap) {
-    const uint skip = skip_mask();
-    const bool opaqueMode = pc.fog.z == kMarchOpaque || (skip & kSkipRmSub) != 0u;
-    const bool skipMed = (skip & kSkipRmMed) != 0u;
-    Hit h;
-
-    // Degenerate components poison 1/rd with NaNs at exact cell boundaries.
-    vec3 sgn = mix(vec3(-1.0), vec3(1.0), greaterThanEqual(rd, vec3(0.0)));
-    rd = mix(rd, sgn * 1e-6, lessThan(abs(rd), vec3(1e-6)));
-    vec3 rinv = 1.0 / rd;
-    ivec3 stp = ivec3(sgn);
-
-    ivec3 c = ivec3(floor(ro * kInvCell));
-    vec3 bound = (vec3(c) + max(sgn, vec3(0.0))) * kCell;
-    vec3 tMax = (bound - ro) * rinv;
-    vec3 tDelta = vec3(kCell) * abs(rinv);
-    float t = 0.0;
-    int axis = -1;
-
-    // 64-cell fog radius; sqrt(3) diagonal and slack bound the loop.
-    for (int i = 0; i < 224; ++i) {
-        ivec3 wc = c & (kMacroDim - 1);
-        uint bi = brick_index_wrapped(wc);
-        if (!brick_non_empty(bi)) {
-            ivec3 bc = c >> 3;
-            ivec3 c7 = c & 7;
-            bvec3 posStp = greaterThan(stp, ivec3(0));
-            ivec3 rem = mix(c7 + 1, 8 - c7, posStp);
-            vec3 bMax = tMax + vec3(rem - 1) * tDelta;
-            bool bxLtY = bMax.x < bMax.y;
-            bool bxMin = bxLtY && (bMax.x < bMax.z);
-            bool byMin = !bxLtY && (bMax.y < bMax.z);
-            axis = bxMin ? 0 : (byMin ? 1 : 2);
-            t = bxMin ? bMax.x : (byMin ? bMax.y : bMax.z);
-            if (t > tCap) break;
-            bvec3 hitA = bvec3(bxMin, byMin, !bxMin && !byMin);
-            ivec3 maxS = mix(c - (bc << 3), (bc << 3) + 7 - c, posStp);
-            ivec3 advS = clamp(ivec3(floor((vec3(t) - tMax) * (abs(rd) * kInvCell))) + 1, ivec3(0), maxS);
-            ivec3 nonAxisS = mix(ivec3(0), advS, greaterThanEqual(vec3(t), tMax));
-            c += stp * mix(nonAxisS, rem, hitA);
-            tMax = mix(tMax + vec3(nonAxisS) * tDelta, bMax + tDelta, hitA);
-            continue;
-        }
-        if (cell_occupied(wc, bi)) {
-            uint ci = uint(wc.x) | (uint(wc.y) << 7) | (uint(wc.z) << 14);
-            uint clsRaw = cell_class(ci);
-            uint cls = clsRaw & kClassBaseMask;
-            if (cls != 0u) {
-                if (opaqueMode) {
-                    h.t = t;
-                    h.n = dda_face_normal(axis, stp, rd);
-                    h.mat = sub_mat(ci, ivec3(4));
-                    h.ci = ci;
-                    h.ok = true;
-                    return h;
-                }
-                bool hasLightPass = (clsRaw & kClassLightPass) != 0u;
-                float tExit = min(min(tMax.x, tMax.y), tMax.z);
-                if (cls == 1u) {
-                    vec3 q = ro + rd * (t + 1e-4);
-                    ivec3 s = clamp(ivec3(floor((q - vec3(c) * kCell) * kInvVoxel)),
-                                    ivec3(0), ivec3(7));
-                    uint em = sub_mat(ci, s);
-                    uint emi = min(em, kMatSurfaceCount - 1u);
-                    bool glassEntry = hasLightPass && !skipMed && eye_medium_glass_mat(emi);
-                    if (!glassEntry) {
-                        h.t = t;
-                        h.n = dda_face_normal(axis, stp, rd);
-                        h.mat = em;
-                        h.ci = ci;
-                        h.ok = true;
-                        return h;
-                    }
-                }
-                if (cls == 2u && !hasLightPass) {
-                    if (march_cell_solid(ci, ro, rd, rinv, stp, vec3(c) * kCell,
-                                         t, min(tExit, tCap), axis, h))
-                        return h;
-                } else {
-                    if (march_cell(ci, ro, rd, rinv, stp, vec3(c) * kCell, t,
-                                   min(tExit, tCap), axis, cls == 3u && !skipMed,
-                                   hasLightPass, skipMed, h))
-                        return h;
-                }
-                if (!skipMed && gMedium.depth > kMediumOpaque) {
-                    h.t = min(tExit, tCap);
-                    h.n = vec3(0.0, 0.0, 1.0);
-                    h.mat = 0u;
-                    h.ci = 0u;
-                    h.ok = false;
-                    return h;
-                }
-            }
-        }
-        bool xLtY = tMax.x < tMax.y;
-        bool xMin = xLtY && (tMax.x < tMax.z);
-        bool yMin = !xLtY && (tMax.y < tMax.z);
-        axis = xMin ? 0 : (yMin ? 1 : 2);
-        t = xMin ? tMax.x : (yMin ? tMax.y : tMax.z);
-        if (t > tCap) break;
-        bvec3 cmask = bvec3(xMin, yMin, !xMin && !yMin);
-        c += mix(ivec3(0), stp, cmask);
-        tMax += mix(vec3(0.0), tDelta, cmask);
-    }
-    h.t = tCap;
-    h.n = vec3(0.0, 0.0, 1.0);
-    h.mat = 0u;
-    h.ci = 0u;
-    h.ok = false;
-    return h;
+float solid_at(ivec3 g) {
+    ivec3 wc = (g >> 3) & (kMacroDim - 1);
+    return cell_occupied(wc, brick_index(wc)) && sub_solid(cell_index(wc), g & 7) ? 1.0 : 0.0;
 }
 
 float voxel_ao(vec3 hitP, vec3 n) {
     ivec3 ni = ivec3(round(n));
     vec3 pVox = hitP * kInvVoxel;
-    ivec3 g = ivec3(floor(pVox - 0.5 * vec3(ni)));
-    ivec3 a = g + ni;
+    ivec3 a = ivec3(floor(pVox - 0.5 * vec3(ni))) + ni;
     ivec3 u = abs(ni.x) == 1 ? ivec3(0, 1, 0) : ivec3(1, 0, 0);
     ivec3 v = abs(ni.z) == 1 ? ivec3(0, 1, 0) : ivec3(0, 0, 1);
     vec3 f = fract(pVox);
     float fu = dot(f, vec3(u));
     float fv = dot(f, vec3(v));
-    int du = fu > 0.5 ? 1 : -1;
-    int dv = fv > 0.5 ? 1 : -1;
+    ivec3 du = u * (fu > 0.5 ? 1 : -1);
+    ivec3 dv = v * (fv > 0.5 ? 1 : -1);
     float wu = abs(fu - 0.5) * 2.0;
     float wv = abs(fv - 0.5) * 2.0;
-    float s1 = sub_solid_global(a + u * du) ? 1.0 : 0.0;
-    float s2 = sub_solid_global(a + v * dv) ? 1.0 : 0.0;
-    float s3 = sub_solid_global(a + u * du + v * dv) ? 1.0 : 0.0;
-    float occ = (s1 > 0.5 && s2 > 0.5)
-                    ? max(wu, wv)
-                    : (s1 * wu + s2 * wv + s3 * min(wu, wv)) / 3.0;
+    float s1 = solid_at(a + du), s2 = solid_at(a + dv), s3 = solid_at(a + du + dv);
+    float occ = (s1 > 0.5 && s2 > 0.5) ? max(wu, wv) : (s1 * wu + s2 * wv + s3 * min(wu, wv)) / 3.0;
     return 1.0 - clamp(occ, 0.0, 1.0);
 }
 
-bool shadow_cell_occluded(uint ci, vec3 ro, vec3 rd, vec3 rinv, ivec3 stp,
-                          vec3 cellLo, float t0, float t1, bool hasLightPass) {
-    uint pg = hasLightPass ? uPageIdx[ci] : 0xFFFFFFFFu;
-    if (hasLightPass && pg == 0xFFFFFFFFu) {
-        if (kMatLightPass[min(cell_type(ci), kMatSurfaceCount - 1u)] != 0u)
-            return false;
-        hasLightPass = false;
-    }
-    vec3 e = ro + rd * (t0 + max(1e-5, t0 * 2e-6));
-    ivec3 s = clamp(ivec3(floor((e - cellLo) * kInvVoxel)), ivec3(0), ivec3(7));
-    vec3 bound = cellLo + (vec3(s) + max(vec3(stp), vec3(0.0))) * kVoxel;
-    vec3 sMax = (bound - ro) * rinv;
-    vec3 sDelta = vec3(kVoxel) * abs(rinv);
-    for (int i = 0; i < kSubDdaMax; ++i) {
-        if (sub_solid(ci, s) &&
-            (!hasLightPass ||
-             kMatLightPass[min(sub_mat_pg(ci, pg, s), kMatSurfaceCount - 1u)] == 0u))
-            return true;
-        bool xLtY = sMax.x < sMax.y;
-        bool xMin = xLtY && (sMax.x < sMax.z);
-        bool yMin = !xLtY && (sMax.y < sMax.z);
-        float t = xMin ? sMax.x : (yMin ? sMax.y : sMax.z);
-        if (t > t1) return false;
-        bvec3 smask = bvec3(xMin, yMin, !xMin && !yMin);
-        s += mix(ivec3(0), stp, smask);
-        if (((uint(s.x) | uint(s.y) | uint(s.z)) & ~7u) != 0u) return false;
-        sMax += mix(vec3(0.0), sDelta, smask);
-    }
-    return false;
-}
-
-float giga_shadow(vec3 p, vec3 dirToLight, float dist) {
-    if (dist <= 0.0) return 1.0;
-    vec3 rd = dirToLight;
-    vec3 sgn = mix(vec3(-1.0), vec3(1.0), greaterThanEqual(rd, vec3(0.0)));
-    rd = mix(rd, sgn * 1e-6, lessThan(abs(rd), vec3(1e-6)));
-    vec3 rinv = 1.0 / rd;
-    ivec3 stp = ivec3(sgn);
-    ivec3 c = ivec3(floor(p * kInvCell));
-    vec3 bound = (vec3(c) + max(sgn, vec3(0.0))) * kCell;
-    vec3 tMax = (bound - p) * rinv;
-    vec3 tDelta = vec3(kCell) * abs(rinv);
-    float t = 0.0;
-    for (int i = 0; i < 224; ++i) {
-        ivec3 wc = c & (kMacroDim - 1);
-        uint bi = brick_index_wrapped(wc);
-        if (!brick_non_empty(bi)) {
-            ivec3 bc = c >> 3;
-            ivec3 c7 = c & 7;
-            bvec3 posStp = greaterThan(stp, ivec3(0));
-            ivec3 rem = mix(c7 + 1, 8 - c7, posStp);
-            vec3 bMax = tMax + vec3(rem - 1) * tDelta;
-            bool bxLtY = bMax.x < bMax.y;
-            bool bxMin = bxLtY && (bMax.x < bMax.z);
-            bool byMin = !bxLtY && (bMax.y < bMax.z);
-            t = bxMin ? bMax.x : (byMin ? bMax.y : bMax.z);
-            if (t > dist) return 1.0;
-            bvec3 hitA = bvec3(bxMin, byMin, !bxMin && !byMin);
-            ivec3 maxS = mix(c - (bc << 3), (bc << 3) + 7 - c, posStp);
-            ivec3 advS = clamp(ivec3(floor((vec3(t) - tMax) * (abs(rd) * kInvCell))) + 1, ivec3(0), maxS);
-            ivec3 nonAxisS = mix(ivec3(0), advS, greaterThanEqual(vec3(t), tMax));
-            c += stp * mix(nonAxisS, rem, hitA);
-            tMax = mix(tMax + vec3(nonAxisS) * tDelta, bMax + tDelta, hitA);
-            continue;
-        }
-        if (cell_occupied(wc, bi)) {
-            uint ci = uint(wc.x) | (uint(wc.y) << 7) | (uint(wc.z) << 14);
-            uint cls = cell_class(ci);
-            // Полная клетка без light-pass материалов (cls == 1u) перекрыта без
-            // бит-тестов; полная со стеклом/неоном (cls == 5u) идёт в sub-DDA.
-            if (cls == 1u) return 0.0;
-            if (cls != 0u) {
-                float tExit = min(min(tMax.x, tMax.y), tMax.z);
-                if (shadow_cell_occluded(ci, p, rd, rinv, stp, vec3(c) * kCell, t,
-                                         min(tExit, dist),
-                                         (cls & kClassLightPass) != 0u))
-                    return 0.0;
-            }
-        }
-        bool xLtY = tMax.x < tMax.y;
-        bool xMin = xLtY && (tMax.x < tMax.z);
-        bool yMin = !xLtY && (tMax.y < tMax.z);
-        t = xMin ? tMax.x : (yMin ? tMax.y : tMax.z);
-        if (t > dist) return 1.0;
-        bvec3 cmask = bvec3(xMin, yMin, !xMin && !yMin);
-        c += mix(ivec3(0), stp, cmask);
-        tMax += mix(vec3(0.0), tDelta, cmask);
-    }
-    return 1.0;
-}
-
 // Стекло — та же поверхность, что стена, только сквозь неё видно: доля прошедшего — по толщине и цвету
-vec3 shade_glass(vec3 back, vec3 P, vec3 V) {
-    MatLook look = material_look(gGlassMat, kMatAlbedo[gGlassMat], P, gGlassN);
+vec3 shade_glass(vec3 back, Ray r, vec3 ro, vec3 rd) {
+    vec3 P = ro + rd * r.glassT;
+    vec3 N = ray_normal(r.glassAxis, rd);
+    MatLook look = material_look(r.glassMat, kMatAlbedo[r.glassMat], P, N);
     vec3 diffuse, spec;
-    light_at(P, look.n, V, look.roughness, diffuse, spec);
-    vec3 trans = exp(-gGlassDepth * mix(vec3(kSigmaOpaque), vec3(kSigmaClear), look.albedo));
-    return back * trans + look.albedo * (diffuse + reflect_light(P, gGlassN)) * (vec3(1.0) - trans) + spec;
+    light_at(P, look.n, -rd, look.roughness, diffuse, spec);
+    vec3 trans = exp(-r.glassDepth * mix(vec3(kSigmaOpaque), vec3(kSigmaClear), look.albedo));
+    return back * trans + look.albedo * (diffuse + reflect_light(P, N)) * (vec3(1.0) - trans) + spec;
 }
 
 // Блик на поверхности жидкости; рябь наклоняет нормаль
-vec3 liquid_shine(vec3 P, vec3 V) {
-    vec2 rp = abs(gLiqN.z) > 0.5 ? P.xy : (abs(gLiqN.x) > 0.5 ? P.yz : P.xz);
-    float animT = fog_safe_no_flicker(pc.fog.w) ? 0.0 : ub.timeParams.x;
+vec3 liquid_shine(Ray r, vec3 ro, vec3 rd) {
+    vec3 P = ro + rd * r.liquidT;
+    vec3 N = ray_normal(r.liquidAxis, rd);
+    vec2 rp = abs(N.z) > 0.5 ? P.xy : (abs(N.x) > 0.5 ? P.yz : P.xz);
+    float animT = fog_safe_no_flicker(pc.fog.w) ? 0.0 : pc.torus.w;
     float d1 = rp.x * 0.72 + rp.y * 0.69;
     float d2 = rp.x * 0.65 - rp.y * 0.76;
     float w1 = sin(d1 * 11.5 + animT * 2.1 + cos(d2 * 8.5 - animT * 1.6));
     float w2 = cos(d2 * 13.5 - animT * 2.6 + sin(d1 * 9.0 + animT * 1.9));
-    vec3 t1 = abs(gLiqN.x) > 0.5 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
-    vec3 n = safe_normalize(gLiqN + (t1 * w1 + cross(gLiqN, t1) * w2) * 0.068, gLiqN);
+    vec3 t1 = abs(N.x) > 0.5 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
+    vec3 n = safe_normalize(N + (t1 * w1 + cross(N, t1) * w2) * 0.068, N);
     vec3 diffuse, spec;
-    light_at(P, n, V, kMatRoughness[gLiqMat], diffuse, spec);
+    light_at(P, n, -rd, kMatRoughness[r.liquidMat], diffuse, spec);
     return spec;
 }
 
 // Всё, что между глазом и стеной: среды, поверхность жидкости, стекло
-vec3 through_media(vec3 lit, vec3 ro, vec3 rd) {
-    lit = eye_medium_apply(lit, gMedium, ro, rd);
-    if (gLiqHit) lit += liquid_shine(ro + rd * gLiqT, -rd);
-    return gGlassHit ? shade_glass(lit, ro + rd * gGlassT, -rd) : lit;
+vec3 through_media(vec3 lit, Ray r, vec3 ro, vec3 rd) {
+    lit = eye_medium_apply(lit, r.medium, ro, rd);
+    if (r.liquidT >= 0.0) lit += liquid_shine(r, ro, rd);
+    return r.glassT >= 0.0 ? shade_glass(lit, r, ro, rd) : lit;
 }
 
 void main() {
-    vec4 p0 = ub.invViewProj * vec4(vNdc, 0.0, 1.0);
-    vec4 p1 = ub.invViewProj * vec4(vNdc, 1.0, 1.0);
-    float w0 = abs(p0.w) > 1e-6 ? p0.w : (p0.w < 0.0 ? -1e-6 : 1e-6);
-    float w1 = abs(p1.w) > 1e-6 ? p1.w : (p1.w < 0.0 ? -1e-6 : 1e-6);
     vec3 ro = pc.camPos.xyz;
-    vec3 rayVec = p1.xyz / w1 - p0.xyz / w0;
-    float rayLenSq = dot(rayVec, rayVec);
-    vec3 rd = rayLenSq > 1e-12 ? rayVec * inversesqrt(rayLenSq) : vec3(0.0, 1.0, 0.0);
-
-    Hit h = march(ro, rd, pc.fog.y);
+    vec3 rd = normalize(vFar.xyz / vFar.w - vNear.xyz / vNear.w);
+    Ray h = ray_march(ro, rd, pc.fog.y, true);
 #ifdef GIGA_LIGHT_HALF
-    if (!h.ok) {
+    if (!h.hit) {
         outLightDiffuse = vec4(0.0, 0.0, 0.0, -1.0);
         outLightSpec = vec4(0.0);
         return;
     }
     {
         vec3 P = ro + rd * h.t;
-        vec3 n = h.n;
+        vec3 n = ray_normal(h.axis, rd);
         vec3 dd, ss;
         light_of(P, n, -rd, 0.50, uint(GIGA_LIGHT_FULLRES_K), kLightCellSlots, dd, ss);
         dd = clamp(mix(dd, vec3(0.0), isnan(dd)), vec3(0.0), vec3(65000.0));
@@ -608,28 +166,29 @@ void main() {
         outLightSpec = vec4(ss, 0.0);
     }
 #else
-    const uint skip = skip_mask();
-    if (!h.ok) {
-        vec3 miss = through_media(vec3(0.0), ro, rd);
-        bool opaqueMedium = gMedium.depth > kMediumOpaque;
+    if (!h.hit) {
+        vec3 miss = through_media(vec3(0.0), h, ro, rd);
+        bool opaqueMedium = h.medium.depth > kMediumOpaque;
         vec3 pSeen = ro + rd * h.t;
         gl_FragDepth = 1.0;
         if (opaqueMedium) {
             vec4 clipOp = pc.viewProj * vec4(pSeen, 1.0);
             if (abs(clipOp.w) > 1e-6) gl_FragDepth = clamp(clipOp.z / clipOp.w, 0.0, 1.0);
         }
-        if (gGlassHit) pSeen = ro + rd * gGlassT;
-        outColor = vec4(opaqueMedium || gGlassHit
+        if (h.glassT >= 0.0) pSeen = ro + rd * h.glassT;
+        outColor = vec4(opaqueMedium || h.glassT >= 0.0
                             ? eye_encode(miss, pSeen, pc.camPos.xyz, pc.fog.x, pc.fog.y)
                             : display_encode(miss),
                         1.0);
         return;
     }
 
-    vWorldPos = ro + rd * h.t;
+    const uint skip = uint(pc.camPos.w + 0.5);
+    vec3 vWorldPos = ro + rd * h.t;
+    vec3 nGeom = ray_normal(h.axis, rd);
     uint mid = min(h.mat, kMatSurfaceCount - 1u);
     vec3 baseColor = h.mat < kMatSurfaceCount ? kMatAlbedo[mid] : vec3(1.0, 0.0, 1.0);
-    vAo = (skip & kSkipRmAo) != 0u ? 1.0 : voxel_ao(vWorldPos, h.n);
+    float vAo = voxel_ao(vWorldPos, nGeom);
 
     vec4 clip = pc.viewProj * vec4(vWorldPos, 1.0);
     gl_FragDepth = abs(clip.w) > 1e-6 ? clamp(clip.z / clip.w, 0.0, 1.0) : 1.0;
@@ -637,10 +196,10 @@ void main() {
     MatLook look;
     if ((skip & kSkipRmMat) != 0u) {
         look.albedo = pow(max(baseColor, vec3(0.0)), vec3(kGamma));
-        look.n = normalize(h.n);
+        look.n = nGeom;
         look.roughness = kMatRoughness[mid];
     } else {
-        look = material_look(mid, baseColor, vWorldPos, normalize(h.n));
+        look = material_look(mid, baseColor, vWorldPos, nGeom);
     }
     vec3 albedo = look.albedo;
     vec3 n = look.n;
@@ -657,7 +216,7 @@ void main() {
         const uint last = kLightCellSlots;
 #endif
         light_of(vWorldPos, n, V, surfRough, 0u, last, directDiffuse, directSpec);
-        amb = reflect_light(vWorldPos, h.n);
+        amb = reflect_light(vWorldPos, nGeom);
 #ifdef GIGA_LIGHT_SAMPLED
         if ((skip & kSkipHalfLight) == 0u) {
             vec3 tailD, tailS;
@@ -680,11 +239,11 @@ void main() {
     lit += albedo * kMatEmissive[mid];
 
     vec3 pSeen = vWorldPos;
-    if (gGlassHit) {
-        pSeen = ro + rd * gGlassT;
+    if (h.glassT >= 0.0) {
+        pSeen = ro + rd * h.glassT;
         lit *= 1.0 - distance_fog(length(vWorldPos - pc.camPos.xyz), pc.fog.x, pc.fog.y);
     }
-    lit = through_media(lit, ro, rd);
+    lit = through_media(lit, h, ro, rd);
     outColor = vec4(eye_encode(lit, pSeen, pc.camPos.xyz, pc.fog.x, pc.fog.y), 1.0);
 #endif
 }

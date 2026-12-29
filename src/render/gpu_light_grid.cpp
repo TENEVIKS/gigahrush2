@@ -59,7 +59,7 @@ bool read_spv(const char* path, std::vector<char>& out) {
 }
 
 bool GpuLightGrid::init(VulkanDevice* dev, const char* shaderDir,
-                        VkDescriptorSetLayout shadowSetLayout) {
+                        VkDescriptorSetLayout voxelSetLayout) {
     dev_ = dev;
     if (!dev_ || dev_->device == VK_NULL_HANDLE || !shaderDir) {
         dev_ = nullptr;
@@ -114,7 +114,7 @@ bool GpuLightGrid::init(VulkanDevice* dev, const char* shaderDir,
         destroy();
         return false;
     }
-    if (!create_layout(shadowSetLayout) ||
+    if (!create_layout(voxelSetLayout) ||
         !create_pipeline(shaderDir, "light_grid.comp.spv", computePipeline_) ||
         !create_pipeline(shaderDir, "reflect_field.comp.spv", reflectPipeline_)) {
         std::fprintf(stderr, "[light-grid] failed to create compute pipeline\n");
@@ -256,9 +256,9 @@ bool GpuLightGrid::create_descriptor_sets() noexcept {
     return true;
 }
 
-bool GpuLightGrid::create_layout(VkDescriptorSetLayout shadowSetLayout) noexcept {
+bool GpuLightGrid::create_layout(VkDescriptorSetLayout voxelSetLayout) noexcept {
     const VkPushConstantRange push{VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(GridPush)};
-    const VkDescriptorSetLayout sets[2] = {descriptorSetLayout_, shadowSetLayout};
+    const VkDescriptorSetLayout sets[2] = {descriptorSetLayout_, voxelSetLayout};
     VkPipelineLayoutCreateInfo ci{};
     ci.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
     ci.setLayoutCount = 2;
@@ -296,9 +296,9 @@ bool GpuLightGrid::create_pipeline(const char* shaderDir, const char* spv, VkPip
     return res == VK_SUCCESS;
 }
 
-void GpuLightGrid::reflect_step(VkCommandBuffer cmd, VkDescriptorSet shadowSet, const vec3& eye,
+void GpuLightGrid::reflect_step(VkCommandBuffer cmd, VkDescriptorSet voxelSet, const vec3& eye,
                                 uint32_t floorKey) noexcept {
-    if (cmd == VK_NULL_HANDLE || shadowSet == VK_NULL_HANDLE || !gridEverDispatched_) return;
+    if (cmd == VK_NULL_HANDLE || voxelSet == VK_NULL_HANDLE || !gridEverDispatched_) return;
     const auto barrier = [cmd](VkPipelineStageFlags from, VkAccessFlags wrote, VkPipelineStageFlags to,
                                VkAccessFlags reads) {
         VkMemoryBarrier b{};
@@ -320,7 +320,7 @@ void GpuLightGrid::reflect_step(VkCommandBuffer cmd, VkDescriptorSet shadowSet, 
             VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
 
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, reflectPipeline_);
-    const VkDescriptorSet sets[2] = {descriptorSet_, shadowSet};
+    const VkDescriptorSet sets[2] = {descriptorSet_, voxelSet};
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout_, 0, 2, sets, 0, nullptr);
     // через кадр: коробка вокруг глаза и весь тор; 29 взаимно просто с 64 — за 64 обхода тора пройдены все сдвиги шага 4³
     const uint32_t phase = (reflectFrame_ >> 1u) * 29u;
@@ -487,8 +487,8 @@ void GpuLightGrid::upload_baked_cells(const uint32_t* cells, std::size_t words,
     }
 }
 
-void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd, VkDescriptorSet shadowSet) noexcept {
-    if (cmd == VK_NULL_HANDLE || shadowSet == VK_NULL_HANDLE || !ready() || !lightMapped_ || stagingLights_.empty()) return;
+void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd, VkDescriptorSet voxelSet) noexcept {
+    if (cmd == VK_NULL_HANDLE || voxelSet == VK_NULL_HANDLE || !ready() || !lightMapped_ || stagingLights_.empty()) return;
 
     if (bakedFullRetireIn_ > 0u) {
         --bakedFullRetireIn_;
@@ -784,7 +784,7 @@ void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd, VkDescriptorSet shad
     push.dynBucketSlots = kDynBucketSlots;
 
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, computePipeline_);
-    const VkDescriptorSet sets[2] = {descriptorSet_, shadowSet};
+    const VkDescriptorSet sets[2] = {descriptorSet_, voxelSet};
     vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout_, 0, 2, sets, 0, nullptr);
     vkCmdPushConstants(cmd, pipelineLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(GridPush), &push);
 

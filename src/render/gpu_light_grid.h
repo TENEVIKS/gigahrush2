@@ -135,7 +135,7 @@ public:
     GpuLightGrid& operator=(const GpuLightGrid&) = delete;
 
     // Create Vulkan buffers, descriptor sets, and compute pipeline.
-    bool init(VulkanDevice* dev, const char* shaderDir, VkDescriptorSetLayout shadowSetLayout);
+    bool init(VulkanDevice* dev, const char* shaderDir, VkDescriptorSetLayout voxelSetLayout);
     void destroy() noexcept;
 
     void set_static_table(const GpuPointLight* base, uint32_t n) noexcept;
@@ -151,9 +151,9 @@ public:
                    const vec3& dir, float cosHalf) noexcept;
     void clear_lights() noexcept;
 
-    void update_and_dispatch(VkCommandBuffer cmd, VkDescriptorSet shadowSet) noexcept;
+    void update_and_dispatch(VkCommandBuffer cmd, VkDescriptorSet voxelSet) noexcept;
     // floorKey сменился — поле чужого этажа стирается
-    void reflect_step(VkCommandBuffer cmd, VkDescriptorSet shadowSet, const vec3& eye,
+    void reflect_step(VkCommandBuffer cmd, VkDescriptorSet voxelSet, const vec3& eye,
                       uint32_t floorKey) noexcept;
 
     VkDescriptorSetLayout descriptor_set_layout() const noexcept { return descriptorSetLayout_; }
@@ -163,7 +163,7 @@ public:
 private:
     bool create_buffers() noexcept;
     bool create_descriptor_sets() noexcept;
-    bool create_layout(VkDescriptorSetLayout shadowSetLayout) noexcept;
+    bool create_layout(VkDescriptorSetLayout voxelSetLayout) noexcept;
     bool create_pipeline(const char* shaderDir, const char* spv, VkPipeline& out) noexcept;
 
     VulkanDevice* dev_ = nullptr;

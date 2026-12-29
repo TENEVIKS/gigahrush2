@@ -1,10 +1,10 @@
 #version 450
 #extension GL_GOOGLE_include_directive : require
 
-#define GIGA_SHADOW_SET 1
+#define GIGA_VOXEL_SET 1
 #include "light_source.glsl"
 #include "material_surface.glsl"
-#include "shadow_march.glsl"
+#include "ray.glsl"
 
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 
@@ -33,17 +33,16 @@ float rnd() {
     return float((w >> 22u) ^ w) * (1.0 / 4294967296.0);
 }
 
-ivec3 macro_of(vec3 p) { return ivec3(floor(p * kSmInvCell)) & (kSmMacroDim - 1); }
+ivec3 macro_of(vec3 p) { return ivec3(floor(p * kInvCell)) & (kMacroDim - 1); }
 
 bool occupied(vec3 p) {
     ivec3 wc = macro_of(p);
-    return sm_cell_occupied(wc, sm_brick_index_wrapped(wc));
+    return cell_occupied(wc, brick_index(wc));
 }
 
 bool in_solid(vec3 p) {
     ivec3 wc = macro_of(p);
-    return sm_cell_occupied(wc, sm_brick_index_wrapped(wc)) &&
-           sm_solid(uint(wc.x) | (uint(wc.y) << 7) | (uint(wc.z) << 14), ivec3(floor(p * kSmInvVoxel)) & 7);
+    return cell_occupied(wc, brick_index(wc)) && sub_solid(cell_index(wc), ivec3(floor(p * kInvVoxel)) & 7);
 }
 
 vec3 toward(vec3 from, vec3 to) {
@@ -53,7 +52,7 @@ vec3 toward(vec3 from, vec3 to) {
 
 // Луч к одной лампе списка, выбранной с вероятностью своей доли в сумме: среднее то же, цена от числа ламп не зависит
 vec3 lamps_at(vec3 P, vec3 N) {
-    vec3 pAir = P + N * (0.25 * kSmVoxel);
+    vec3 pAir = P + N * (0.25 * kVoxel);
     ivec3 c = ivec3(floor(pAir / float(GIGA_LIGHT_GRID_CELL))) & (GIGA_LIGHT_GRID_DIM - 1);
     uint cell = uint(c.x) + uint(c.y * GIGA_LIGHT_GRID_DIM) + uint(c.z * GIGA_LIGHT_GRID_DIM * GIGA_LIGHT_GRID_DIM);
     uint n = min(uGridCells[cell].count, kLightCellSlots);
@@ -72,7 +71,7 @@ vec3 lamps_at(vec3 P, vec3 N) {
     }
     if (total <= 0.0) return vec3(0.0);
     float d = max(length(toL), 1e-3);
-    return giga_shadow(pAir, toL / d, d - kLampEndM) * flux * (total / share);
+    return light_reaches(pAir, toL / d, d - kLampEndM) * flux * (total / share);
 }
 
 vec3 field_at(vec3 p) {
@@ -98,11 +97,10 @@ void main() {
     float s = sqrt(max(1.0 - z * z, 0.0));
     vec3 rd = vec3(s * cos(phi), s * sin(phi), z);
     vec3 seen = vec3(0.0);
-    RayHit h;
     // дальше половины тора ближайший образ стены уже с другой стороны
-    if (ray_hit(p, rd, 0.5 * pc.period, h)) {
-        vec3 N = vec3(0.0);
-        N[h.axis] = rd[h.axis] < 0.0 ? 1.0 : -1.0;
+    Ray h = ray_march(p, rd, 0.5 * pc.period, false);
+    if (h.hit) {
+        vec3 N = ray_normal(h.axis, rd);
         vec3 P = p + rd * h.t;
         vec3 albedo = pow(max(kMatAlbedo[min(h.mat, kMatSurfaceCount - 1u)], vec3(0.0)), vec3(GIGA_GAMMA));
         seen = albedo * (lamps_at(P, N) + field_at(P + N * 0.5));
