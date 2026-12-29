@@ -226,20 +226,19 @@ int main(int argc, char** argv) {
 
     renderer.crtEnabled = !noCrt;
 
-    gpu::GpuLightGrid lightGrid;
-    if (!lightGrid.init(&device, shaderDir.c_str())) {
-        std::fprintf(stderr, "[light-grid] pass init failed\n");
-    }
-
     gpu::VoxelMirror voxelMirror;
     if (!voxelMirror.init(device)) {
         report_fatal(window, "Voxel mirror init failed");
-        lightGrid.destroy();
         renderer.destroy();
         device.destroy();
         SDL_DestroyWindow(window);
         SDL_Quit();
         return 1;
+    }
+
+    gpu::GpuLightGrid lightGrid;
+    if (!lightGrid.init(&device, shaderDir.c_str(), voxelMirror.shadow_set_layout())) {
+        std::fprintf(stderr, "[light-grid] pass init failed\n");
     }
 
     (void)settings_load(giga::app::app_paths().ui_config_file().c_str());

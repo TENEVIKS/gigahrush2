@@ -549,7 +549,7 @@ add_custom_command(
     COMMAND ${Vulkan_GLSLC_EXECUTABLE} -O --target-env=vulkan1.0 ${_giga_shader_defs}
         ${CMAKE_SOURCE_DIR}/shaders/light_grid.comp
         -o ${_giga_spv_dir}/light_grid.comp.spv
-    DEPENDS ${CMAKE_SOURCE_DIR}/shaders/light_grid.comp
+    DEPENDS ${CMAKE_SOURCE_DIR}/shaders/light_grid.comp ${_giga_glsl_includes}
     COMMENT "glslc light_grid.comp -> light_grid.comp.spv")
 list(APPEND _giga_spv_files ${_giga_spv_dir}/light_grid.comp.spv)
 

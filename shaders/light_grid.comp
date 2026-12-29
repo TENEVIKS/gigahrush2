@@ -1,4 +1,9 @@
 #version 450
+#extension GL_GOOGLE_include_directive : require
+
+#define GIGA_SHADOW_SET 1
+#include "material_surface.glsl"
+#include "shadow_march.glsl"
 
 layout(local_size_x = 8, local_size_y = 4, local_size_z = 8) in;
 
@@ -84,6 +89,18 @@ uint pack_entry(uint id, float score) {
     return (q << 17u) | (id & kIdMask);
 }
 
+// 1 мм у конца луча — та же защита от округления, что у прямого света (volumetric_fog.glsl)
+const float kLampEndM = 0.001;
+
+vec3 bounce_of(uint id, vec3 centre, float period, float share) {
+    vec4 pr = uPointLights[id].posRadius;
+    vec4 ci = uPointLights[id].colorIntensity;
+    vec3 dlt = pr.xyz - centre;
+    if (period > 0.0) dlt -= period * floor(dlt / period + 0.5);
+    float a = max(1.0 - length(dlt) / pr.w, 0.0);
+    return ci.rgb * (ci.w * a * a * 0.5 * (1.0 - uPointLights[id].dirCone.w) * share);
+}
+
 void main() {
     uvec3 cellIdx = gl_GlobalInvocationID;
     uvec3 gridDim = uvec3(uint(pc.gridExt.x), uint(pc.gridExt.y), uint(pc.gridExt.z));
@@ -108,19 +125,10 @@ void main() {
         if (share == 0u) continue;
         uint id = raw & kLampIdMask;
         if (id >= staticCount) continue;
-        vec4 ci = uPointLights[id].colorIntensity;
-        vec4 pr = uPointLights[id].posRadius;
-        if (ci.w <= kTombstone || !(pr.w > 0.0)) continue;
-        vec3 dlt = pr.xyz - cellCenter;
-        if (period > 0.0) dlt -= period * floor(dlt * invPeriod + 0.5);
-        float a = 1.0 - length(dlt) / pr.w;
-        if (a <= 0.0) continue;
-        bounce += ci.rgb * (ci.w * a * a * 0.5 * (1.0 - uPointLights[id].dirCone.w) *
-                            (float(share) / 15.0));
+        if (uPointLights[id].colorIntensity.w <= kTombstone || !(uPointLights[id].posRadius.w > 0.0))
+            continue;
+        bounce += bounce_of(id, cellCenter, period, float(share) / 15.0);
     }
-    uGridCells[flatCellIndex].bounce[0] = bounce.r;
-    uGridCells[flatCellIndex].bounce[1] = bounce.g;
-    uGridCells[flatCellIndex].bounce[2] = bounce.b;
 
     uint dynPack[kDynCap];
     uint dynCount = 0u;
@@ -166,6 +174,29 @@ void main() {
             }
         }
     }
+
+    // Источник не из печи: ту же долю клетки (cell_share печи) считают те же восемь точек тем же лучом
+    if (dynCount > 0u) {
+        uint air = 0u;
+        uint seen[kDynCap];
+        for (uint a = 0u; a < dynCount; ++a) seen[a] = 0u;
+        for (uint k = 0u; k < 8u; ++k) {
+            vec3 p = cellCenter + (vec3(k & 1u, (k >> 1u) & 1u, k >> 2u) - 0.5) * cellHalf;
+            if (giga_shadow(p, vec3(1.0, 0.0, 0.0), kLampEndM) <= 0.0) continue;
+            ++air;
+            for (uint a = 0u; a < dynCount; ++a) {
+                vec3 toL = uPointLights[dynPack[a] & kIdMask].posRadius.xyz - p;
+                toL -= period * floor(toL * invPeriod + 0.5);
+                float d = length(toL);
+                if (d <= kLampEndM || giga_shadow(p, toL / d, d - kLampEndM) > 0.0) ++seen[a];
+            }
+        }
+        for (uint a = 0u; a < dynCount && air > 0u; ++a)
+            bounce += bounce_of(dynPack[a] & kIdMask, cellCenter, period, float(seen[a]) / float(air));
+    }
+    uGridCells[flatCellIndex].bounce[0] = bounce.r;
+    uGridCells[flatCellIndex].bounce[1] = bounce.g;
+    uGridCells[flatCellIndex].bounce[2] = bounce.b;
 
     if (bakedN == 0u && dynCount == 0u) {
         uGridCells[flatCellIndex].count = 0u;

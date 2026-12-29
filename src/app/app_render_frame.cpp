@@ -379,7 +379,7 @@ bool render_frame_record(RenderFrameState& st, AppState& ctx) {
                 if (muzzleCount > 0u) ctx.verletPass.spawn_particles(muzzleFx, muzzleCount);
             }
         }
-        ctx.lightGrid.update_and_dispatch(cmd);
+        ctx.lightGrid.update_and_dispatch(cmd, ctx.voxelMirror.shadow_set());
         if (ctx.prof.carveT.carved) ctx.prof.carveT.lgridMs = carve_ms_since(ctLg);
     }
     ctx.renderer.timer.pass_end(cmd, gpu::GpuPass::LightGrid);

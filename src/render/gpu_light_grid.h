@@ -122,7 +122,7 @@ public:
     GpuLightGrid& operator=(const GpuLightGrid&) = delete;
 
     // Create Vulkan buffers, descriptor sets, and compute pipeline.
-    bool init(VulkanDevice* dev, const char* shaderDir);
+    bool init(VulkanDevice* dev, const char* shaderDir, VkDescriptorSetLayout shadowSetLayout);
     void destroy() noexcept;
 
     void set_static_table(const GpuPointLight* base, uint32_t n) noexcept;
@@ -138,7 +138,7 @@ public:
                    const vec3& dir, float cosHalf) noexcept;
     void clear_lights() noexcept;
 
-    void update_and_dispatch(VkCommandBuffer cmd) noexcept;
+    void update_and_dispatch(VkCommandBuffer cmd, VkDescriptorSet shadowSet) noexcept;
 
     VkDescriptorSetLayout descriptor_set_layout() const noexcept { return descriptorSetLayout_; }
     VkDescriptorSet descriptor_set() const noexcept { return descriptorSet_; }
@@ -147,7 +147,7 @@ public:
 private:
     bool create_buffers() noexcept;
     bool create_descriptor_sets() noexcept;
-    bool create_compute_pipeline(const char* shaderDir) noexcept;
+    bool create_compute_pipeline(const char* shaderDir, VkDescriptorSetLayout shadowSetLayout) noexcept;
 
     VulkanDevice* dev_ = nullptr;
 
@@ -181,7 +181,6 @@ private:
 
     std::vector<GpuPointLight> stagingLights_;
     std::vector<float> uploadedStaticIntensity_;
-    std::vector<uint64_t> staticAliveBits_;
     std::vector<GpuPointLight> uploadedDynLights_;
     static constexpr uint32_t kTouchedBucketCap = 512u;
     std::vector<uint32_t> touchedDynBuckets_;
@@ -195,9 +194,7 @@ private:
     uint32_t bakedGen_ = 0;
     bool bakedUploadPending_ = false;
     bool staticTableDirty_ = true;
-    bool bakedDirtyForDispatch_ = false;
     bool gridEverDispatched_ = false;
-    bool gridDispatchedLastFrame_ = false;
     bool allDynBucketsDirty_ = false;
     // Диапазоны частичного свапа (смежные клетки склеены); живут до копии в
     // update_and_dispatch. Полная заливка их обнуляет — копия целиком кроет.

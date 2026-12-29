@@ -217,7 +217,7 @@ bool VoxelMirror::init(VulkanDevice& dev) {
                 b[i].binding = i;
                 b[i].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_BUFFER;
                 b[i].descriptorCount = 1;
-                b[i].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+                b[i].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT | VK_SHADER_STAGE_COMPUTE_BIT;
             }
             VkDescriptorSetLayoutCreateInfo li{};
             li.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;

@@ -58,7 +58,8 @@ bool read_spv(const char* path, std::vector<char>& out) {
 
 }
 
-bool GpuLightGrid::init(VulkanDevice* dev, const char* shaderDir) {
+bool GpuLightGrid::init(VulkanDevice* dev, const char* shaderDir,
+                        VkDescriptorSetLayout shadowSetLayout) {
     dev_ = dev;
     if (!dev_ || dev_->device == VK_NULL_HANDLE || !shaderDir) {
         dev_ = nullptr;
@@ -87,7 +88,6 @@ bool GpuLightGrid::init(VulkanDevice* dev, const char* shaderDir) {
     }
 
     stagingLights_.resize(kRootLights);
-    staticAliveBits_.clear();
     uploadedStaticIntensity_.clear();
     uploadedDynLights_.clear();
     uploadedDynLights_.reserve(256u);
@@ -101,9 +101,7 @@ bool GpuLightGrid::init(VulkanDevice* dev, const char* shaderDir) {
     cellOverflow_ = 0;
     cellOverflowPeak_ = 0;
     overflowFrames_ = 0;
-    bakedDirtyForDispatch_ = false;
     gridEverDispatched_ = false;
-    gridDispatchedLastFrame_ = false;
     allDynBucketsDirty_ = false;
 
     if (!create_buffers()) {
@@ -116,7 +114,7 @@ bool GpuLightGrid::init(VulkanDevice* dev, const char* shaderDir) {
         destroy();
         return false;
     }
-    if (!create_compute_pipeline(shaderDir)) {
+    if (!create_compute_pipeline(shaderDir, shadowSetLayout)) {
         std::fprintf(stderr, "[light-grid] failed to create compute pipeline\n");
         destroy();
         return false;
@@ -249,7 +247,8 @@ bool GpuLightGrid::create_descriptor_sets() noexcept {
     return true;
 }
 
-bool GpuLightGrid::create_compute_pipeline(const char* shaderDir) noexcept {
+bool GpuLightGrid::create_compute_pipeline(const char* shaderDir,
+                                           VkDescriptorSetLayout shadowSetLayout) noexcept {
     VkDevice d = dev_->device;
 
     const std::string spvPath = path_join(shaderDir, "light_grid.comp.spv");
@@ -274,8 +273,9 @@ bool GpuLightGrid::create_compute_pipeline(const char* shaderDir) noexcept {
 
     VkPipelineLayoutCreateInfo layoutci{};
     layoutci.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-    layoutci.setLayoutCount = 1;
-    layoutci.pSetLayouts = &descriptorSetLayout_;
+    const VkDescriptorSetLayout sets[2] = {descriptorSetLayout_, shadowSetLayout};
+    layoutci.setLayoutCount = 2;
+    layoutci.pSetLayouts = sets;
     layoutci.pushConstantRangeCount = 1;
     layoutci.pPushConstantRanges = &pcRange;
     if (vkCreatePipelineLayout(d, &layoutci, nullptr, &pipelineLayout_) != VK_SUCCESS) {
@@ -443,8 +443,8 @@ void GpuLightGrid::upload_baked_cells(const uint32_t* cells, std::size_t words,
     }
 }
 
-void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd) noexcept {
-    if (cmd == VK_NULL_HANDLE || !ready() || !lightMapped_ || stagingLights_.empty()) return;
+void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd, VkDescriptorSet shadowSet) noexcept {
+    if (cmd == VK_NULL_HANDLE || shadowSet == VK_NULL_HANDLE || !ready() || !lightMapped_ || stagingLights_.empty()) return;
 
     if (bakedFullRetireIn_ > 0u) {
         --bakedFullRetireIn_;
@@ -491,12 +491,11 @@ void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd) noexcept {
                 (patchSlot_ + 1u) % static_cast<uint32_t>(kMaxFramesInFlight);
         }
         bakedCopied = true;
-        bakedDirtyForDispatch_ = true;
     }
 
     const uint32_t uploadCount = staticCount_ + dynamicCount_;
 
-    if (gridDispatchedLastFrame_) {
+    if (gridEverDispatched_) {
         std::memcpy(&cellOverflow_,
                     static_cast<const char*>(lightMapped_) +
                         offsetof(GpuPointLightHeader, cellOverflow),
@@ -518,9 +517,6 @@ void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd) noexcept {
     char* const lightDst =
         static_cast<char*>(lightMapped_) + sizeof(GpuPointLightHeader);
     const bool staticCountChanged = (staticCount_ != lastUploadedStatic_);
-    const std::size_t staticWords = (static_cast<std::size_t>(staticCount_) + 63u) >> 6u;
-    bool staticGridDirty =
-        staticTableDirty_ || staticCountChanged || staticAliveBits_.size() != staticWords;
     if (staticCount_ > 0) {
         // Интенсивности статичных ламп живут в светобуфере и читаются шейдером
         // мимо сетки: копируем их только при реальном изменении, не каждый кадр
@@ -544,12 +540,6 @@ void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd) noexcept {
                     uploadedStaticIntensity_[i] = w;
                     if (i < copyLo) copyLo = i;
                     copyHi = i + 1u;
-                    if (!staticGridDirty) {
-                        const bool alive = w > kTombstoneIntensity;
-                        const bool wasAlive =
-                            ((staticAliveBits_[i >> 6u] >> (i & 63u)) & 1ull) != 0ull;
-                        if (alive != wasAlive) staticGridDirty = true;
-                    }
                 }
             }
             if (copyLo < copyHi) {
@@ -598,12 +588,6 @@ void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd) noexcept {
                                   stagingLights_.begin() + uploadCount);
     }
 
-    const bool needDispatch = !gridEverDispatched_ || bakedDirtyForDispatch_ ||
-                              staticGridDirty || dynGeomChanged;
-    if (!needDispatch) {
-        gridDispatchedLastFrame_ = false;
-        return;
-    }
     GpuPointLightHeader header{uploadCount, 0u};
     std::memcpy(lightMapped_, &header, sizeof(header));
 
@@ -743,6 +727,13 @@ void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd) noexcept {
                              VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 0,
                              nullptr, preBarCount, preBars, 0, nullptr);
     }
+    // зеркало вещества прошлым кадром писали заливка и автомат; барьер автомата закрыт только для фрагментов
+    VkMemoryBarrier mirror{};
+    mirror.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+    mirror.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT | VK_ACCESS_SHADER_WRITE_BIT;
+    mirror.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+    vkCmdPipelineBarrier(cmd, VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT,
+                         VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, 0, 1, &mirror, 0, nullptr, 0, nullptr);
 
     // World-aligned: сетка — весь тор, начало в нуле мира, камера ни при чём.
     // Врап у потребителей — битовое И индекса; «вне сетки» не существует.
@@ -757,7 +748,8 @@ void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd) noexcept {
     push.dynBucketSlots = kDynBucketSlots;
 
     vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, computePipeline_);
-    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout_, 0, 1, &descriptorSet_, 0, nullptr);
+    const VkDescriptorSet sets[2] = {descriptorSet_, shadowSet};
+    vkCmdBindDescriptorSets(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, pipelineLayout_, 0, 2, sets, 0, nullptr);
     vkCmdPushConstants(cmd, pipelineLayout_, VK_SHADER_STAGE_COMPUTE_BIT, 0, sizeof(GridPush), &push);
 
     vkCmdDispatch(cmd, kGridDimX / 8, kGridDimY / 4, kGridDimZ / 8);
@@ -781,18 +773,10 @@ void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd) noexcept {
         1, &barrier,
         0, nullptr
     );
-    staticAliveBits_.assign(staticWords, 0ull);
-    for (uint32_t i = 0; i < staticCount_; ++i) {
-        if (stagingLights_[i].colorIntensity.w > kTombstoneIntensity) {
-            staticAliveBits_[i >> 6u] |= (1ull << (i & 63u));
-        }
-    }
     staticTableDirty_ = false;
     lastUploadedStatic_ = staticCount_;
     lastUploadedDynamic_ = dynamicCount_;
-    bakedDirtyForDispatch_ = false;
     gridEverDispatched_ = true;
-    gridDispatchedLastFrame_ = true;
 }
 
 void GpuLightGrid::destroy() noexcept {
@@ -824,8 +808,6 @@ void GpuLightGrid::destroy() noexcept {
     bakedRegions_.clear();
     stagingLights_.clear();
     stagingLights_.shrink_to_fit();
-    staticAliveBits_.clear();
-    staticAliveBits_.shrink_to_fit();
     uploadedStaticIntensity_.clear();
     uploadedStaticIntensity_.shrink_to_fit();
     uploadedDynLights_.clear();
@@ -842,9 +824,7 @@ void GpuLightGrid::destroy() noexcept {
     bakedGen_ = 0;
     dynBucketOverflowFrames_ = 0;
     staticTableDirty_ = true;
-    bakedDirtyForDispatch_ = false;
     gridEverDispatched_ = false;
-    gridDispatchedLastFrame_ = false;
     allDynBucketsDirty_ = false;
     dev_ = nullptr;
 }
