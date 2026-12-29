@@ -79,6 +79,17 @@ uint light_cell_index(vec3 p) {
 
 float giga_shadow(vec3 p, vec3 dirToLight, float dist);
 
+// 1 мм — защита от округления: ошибка float на длине тора 3e-5 м, точка на грани кубика не мигает
+const float kLampEndM = 0.001;
+
+float lamp_shadow(vec3 pAir, vec3 P, vec3 toL) {
+    vec3 seg = toL - (pAir - P);
+    float dSq = dot(seg, seg);
+    if (dSq <= kLampEndM * kLampEndM) return 1.0;
+    float invD = inversesqrt(dSq);
+    return giga_shadow(pAir, seg * invD, dSq * invD - kLampEndM);
+}
+
 float spot_flux_fraction(vec4 dirCone) {
     return dirCone.w <= -1.5 ? 1.0 : 0.5 * (1.0 - dirCone.w);
 }
@@ -124,7 +135,7 @@ void surface_light(vec3 P, vec3 N, vec3 nGeom, vec3 viewDir, float specPow,
         float power = lt.colorIntensity.w * a * a * cone * nearRoll;
         if (power <= 0.0) continue;
 
-        float vis = giga_shadow(pAir, L, d - 0.26);
+        float vis = lamp_shadow(pAir, P, toL);
         if (vis <= 0.0) continue;
 
         vec3 lightNdotL = lt.colorIntensity.rgb * (power * vis * ndotl);
@@ -202,7 +213,7 @@ void surface_light(vec3 P, vec3 N, vec3 nGeom, vec3 viewDir, float specPow,
         if (!canDirect && !canBounce) continue;
 
         if (canDirect) {
-            float vis = giga_shadow(pAir, L, d - 0.26);
+            float vis = lamp_shadow(pAir, P, toL);
             if (vis <= 0.0) continue;
 
             float gFade = faced ? smoothstep(0.0, 0.08, ndotlGeom * invD) : 1.0;
@@ -222,7 +233,7 @@ void surface_light(vec3 P, vec3 N, vec3 nGeom, vec3 viewDir, float specPow,
                 outBounce += lt.colorIntensity.rgb * (lt.colorIntensity.w * bAtt);
         } else if (canBounce && bounceOccBudget > 0u) {
             bounceOccBudget--;
-            if (giga_shadow(pAir, L, d - 0.26) <= 0.0) continue;
+            if (lamp_shadow(pAir, P, toL) <= 0.0) continue;
             outBounce += lt.colorIntensity.rgb * (lt.colorIntensity.w * bAtt);
         }
     }

@@ -52,8 +52,6 @@ bool light_ray_passes(const MacroGrid& grid, const LightHold* hold, const vec3& 
     const float scale = dist / len;
     CellRay ray(wrap_pos(from, kWorldExtent),
                 vec3{rd.x * scale, rd.y * scale, rd.z * scale});
-    const int lampC[3] = {wrap_macro(ray.cell[0]), wrap_macro(ray.cell[1]),
-                          wrap_macro(ray.cell[2])};
 
     const SubMask* masks = grid.masks().data();
     if (grid.masks().size() < kMacroCells) return true;
@@ -70,32 +68,26 @@ bool light_ray_passes(const MacroGrid& grid, const LightHold* hold, const vec3& 
     SubMask cut;
     for (int step = 0; step < maxSteps; ++step) {
         const GridFace f = ray.exit();
-        const int wcx = wrap_macro(ray.cell[0]);
-        const int wcy = wrap_macro(ray.cell[1]);
-        const int wcz = wrap_macro(ray.cell[2]);
-        const bool ownCell =
-            wcx == lampC[0] && wcy == lampC[1] && wcz == lampC[2];
-        if (!ownCell) {
-            const std::size_t ci = macro_index(wcx, wcy, wcz);
-            const SubMask* m = &masks[ci];
-            if (!m->empty()) {
-                if (const SubMask* own = hold != nullptr ? hold->at(ci) : nullptr) {
-                    for (std::size_t w = 0; w < kSubMaskWords; ++w)
-                        cut.words[w] = m->words[w] & own->words[w];
-                    m = &cut;
-                }
-                if (m->full()) return false;
-                const float tEnd = f.t < 1.0f ? f.t : 1.0f;
-                AtomRay sub = ray.finer(tEnter, entryAxis);
+        const std::size_t ci = macro_index(wrap_macro(ray.cell[0]), wrap_macro(ray.cell[1]),
+                                           wrap_macro(ray.cell[2]));
+        const SubMask* m = &masks[ci];
+        if (!m->empty()) {
+            if (const SubMask* own = hold != nullptr ? hold->at(ci) : nullptr) {
+                for (std::size_t w = 0; w < kSubMaskWords; ++w)
+                    cut.words[w] = m->words[w] & own->words[w];
+                m = &cut;
+            }
+            if (m->full()) return false;
+            const float tEnd = f.t < 1.0f ? f.t : 1.0f;
+            AtomRay sub = ray.finer(tEnter, entryAxis);
+            if (m->test(sub_spot(sub.cell).bit())) return false;
+            for (int subStep = 0; subStep < 3 * kSubDim; ++subStep) {
+                const GridFace sf = sub.exit();
+                if (sf.t > tEnd) break;
+                sub.cross(sf.axis);
+                if (grid_block(sub.cell_at(sf.axis), kSubDim) != ray.cell_at(sf.axis))
+                    break;
                 if (m->test(sub_spot(sub.cell).bit())) return false;
-                for (int subStep = 0; subStep < 3 * kSubDim; ++subStep) {
-                    const GridFace sf = sub.exit();
-                    if (sf.t > tEnd) break;
-                    sub.cross(sf.axis);
-                    if (grid_block(sub.cell_at(sf.axis), kSubDim) != ray.cell_at(sf.axis))
-                        break;
-                    if (m->test(sub_spot(sub.cell).bit())) return false;
-                }
             }
         }
 
@@ -107,6 +99,17 @@ bool light_ray_passes(const MacroGrid& grid, const LightHold* hold, const vec3& 
     return true;
 }
 
+// луч нулевой длины проходит без суда: кубик самого источника судит эта проверка
+bool source_in_solid(const MacroGrid& grid, const LightHold& hold, const vec3& p) {
+    if (grid.masks().size() < kMacroCells) return false;
+    const int atom[3] = {atom_of_metres(p.x), atom_of_metres(p.y), atom_of_metres(p.z)};
+    const SubSpot spot = sub_spot(atom);
+    const std::size_t ci = spot.cell();
+    if (!grid.masks()[ci].test(spot.bit())) return false;
+    const SubMask* own = hold.at(ci);
+    return own == nullptr || own->test(spot.bit());
+}
+
 void rays_one_lamp(const MacroGrid& grid, const LightHold& hold, const LightVisLamp& lamp,
                    std::uint32_t lampId, RayScratch& sc,
                    std::vector<LampCellHit>& out,
@@ -116,6 +119,7 @@ void rays_one_lamp(const MacroGrid& grid, const LightHold& hold, const LightVisL
     if (cancel != nullptr && cancel->load(std::memory_order_relaxed)) return;
 
     const vec3 lpos = wrap_pos(lamp.pos, kWorldExtent);
+    if (source_in_solid(grid, hold, lpos)) return;
     const int lc[3] = {
         static_cast<int>(std::floor(lpos.x / kLightVisCellM)),
         static_cast<int>(std::floor(lpos.y / kLightVisCellM)),
@@ -193,7 +197,8 @@ void rays_one_lamp(const MacroGrid& grid, const LightHold& hold, const LightVisL
                 const vec3 cpt{(static_cast<float>(cx) + 0.5f) * kLightVisCellM,
                                (static_cast<float>(cy) + 0.5f) * kLightVisCellM,
                                (static_cast<float>(cz) + 0.5f) * kLightVisCellM};
-                bool ok = light_ray_passes(grid, &hold, lpos, cpt, 0.0f);
+                bool ok = (dx == 0 && dy == 0 && dz == 0) ||
+                          light_ray_passes(grid, &hold, lpos, cpt, 0.0f);
                 for (int k = 0; k < 8 && !ok; ++k) {
                     ok = corner_clear(ix + (k & 1),
                                       iy + ((k >> 1) & 1),
