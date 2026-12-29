@@ -333,31 +333,13 @@ void GpuLightGrid::clear_lights() noexcept {
     dynamicCount_ = 0;
 }
 
-void GpuLightGrid::add_light(const vec3& pos, float radius, const vec3& color, float intensity) noexcept {
-    if (!std::isfinite(pos.x) || !std::isfinite(pos.y) || !std::isfinite(pos.z) ||
-        !std::isfinite(radius) || !std::isfinite(intensity) ||
-        !std::isfinite(color.x) || !std::isfinite(color.y) || !std::isfinite(color.z) ||
-        !(radius > 0.0f) || !(intensity > kTombstoneIntensity)) return;
-    const std::size_t idx =
-        static_cast<std::size_t>(staticCount_) + dynamicCount_;
-    if (idx >= stagingLights_.size()) {
-        return;
-    }
-
-    GpuPointLight& pt = stagingLights_[staticCount_ + dynamicCount_++];
-    pt.posRadius = vec4{pos.x, pos.y, pos.z, radius};
-    pt.colorIntensity = vec4{color.x, color.y, color.z, intensity};
-    // w = -2: сентинель «омни». Нулевой w означал бы конус 90° — молчаливый баг.
-    pt.dirCone = vec4{0.0f, 0.0f, 1.0f, -2.0f};
-}
-
 void GpuLightGrid::add_light(const vec3& pos, float radius, const vec3& color, float intensity,
-                             const vec3& dir, float cosOuter) noexcept {
+                             const vec3& dir, float cosHalf) noexcept {
     if (!std::isfinite(pos.x) || !std::isfinite(pos.y) || !std::isfinite(pos.z) ||
         !std::isfinite(radius) || !std::isfinite(intensity) ||
         !std::isfinite(color.x) || !std::isfinite(color.y) || !std::isfinite(color.z) ||
         !std::isfinite(dir.x) || !std::isfinite(dir.y) || !std::isfinite(dir.z) ||
-        !std::isfinite(cosOuter) ||
+        !std::isfinite(cosHalf) ||
         !(radius > 0.0f) || !(intensity > kTombstoneIntensity)) return;
     const std::size_t idx =
         static_cast<std::size_t>(staticCount_) + dynamicCount_;
@@ -368,13 +350,7 @@ void GpuLightGrid::add_light(const vec3& pos, float radius, const vec3& color, f
     GpuPointLight& pt = stagingLights_[staticCount_ + dynamicCount_++];
     pt.posRadius = vec4{pos.x, pos.y, pos.z, radius};
     pt.colorIntensity = vec4{color.x, color.y, color.z, intensity};
-    const float len = std::sqrt(dir.x * dir.x + dir.y * dir.y + dir.z * dir.z);
-    if (len <= 1e-6f) {
-        pt.dirCone = vec4{0.0f, 0.0f, 1.0f, -2.0f};
-    } else {
-        const float inv = 1.0f / len;
-        pt.dirCone = vec4{dir.x * inv, dir.y * inv, dir.z * inv, cosOuter};
-    }
+    pt.dirCone = vec4{dir.x, dir.y, dir.z, cosHalf};
 }
 
 void GpuLightGrid::upload_baked_grid(const uint32_t* cells, std::size_t words,
@@ -645,12 +621,6 @@ void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd) noexcept {
         }
         const float bucketM = kWorldExtent / static_cast<float>(kDynBucketDim);
         const float halfBucket = 0.5f * bucketM;
-        auto score_of = [](float dSq, float r2, const GpuPointLight& lt) noexcept -> float {
-            float score = ((dSq / r2) + 0.04f) / std::max(lt.colorIntensity.w, 0.05f);
-            if (lt.dirCone.w > -1.5f) score *= 0.25f;
-            else if (lt.posRadius.w >= 18.0f && lt.colorIntensity.w >= 2.0f) score *= 0.55f;
-            return score;
-        };
         auto bucket_score = [&](uint32_t idx, float cx, float cy, float cz) noexcept -> float {
             const GpuPointLight& lt = stagingLights_[idx];
             const float r = lt.posRadius.w;
@@ -661,7 +631,7 @@ void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd) noexcept {
             const float dSq = dx * dx + dy * dy + dz * dz;
             const float r2 = r * r;
             if (dSq > r2) return 1e30f;
-            return score_of(dSq, r2, lt);
+            return dSq / r2;
         };
         uint32_t overflowed = 0;
         for (uint32_t i = staticCount_; i < uploadCount; ++i) {
@@ -713,7 +683,7 @@ void GpuLightGrid::update_and_dispatch(VkCommandBuffer cmd) noexcept {
                                 allDynBucketsDirty_ = true;
                         }
                         if (cnt >= kDynBucketSlots) {
-                            const float newScore = score_of(sSq, r2, stagingLights_[i]);
+                            const float newScore = sSq / r2;
                             uint32_t worstSlot = 0;
                             float worstScore = -1.0f;
                             for (uint32_t s = 0; s < kDynBucketSlots; ++s) {

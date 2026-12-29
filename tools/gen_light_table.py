@@ -78,7 +78,7 @@ def main():
         cb = num(r, "color_b_e3", i, 0, 2000)
         rad = num(r, "radius_mm", i, 1, 65535)
         inten = num(r, "intensity_e3", i, 1, 65535)
-        cone = num(r, "cone_deg", i, 0, 89)
+        cone = num(r, "cone_deg", i, 1, 360)
         fl = (r.get("flicker") or "").strip()
         if fl not in FLICKER:
             die("row %d (%s): unknown flicker %r (want %s)"
@@ -123,12 +123,12 @@ struct LightDef {
     std::uint16_t colorRE3;    // 4  RGB x1000
     std::uint16_t colorGE3;    // 6
     std::uint16_t colorBE3;    // 8
-    std::uint8_t  coneDeg;     // 10 полуугол, 0 = омни
-    std::uint8_t  flicker;     // 11 номер кривой мерцания: смысл числу даёт вид
+    std::uint16_t coneDeg;     // 10 полный угол, градусы: 360 — шар; в байт 360 не влезает
+    std::uint8_t  flicker;     // 12 номер кривой мерцания: смысл числу даёт вид
 };
-static_assert(sizeof(LightDef) == 12 && alignof(LightDef) == 2 &&
+static_assert(sizeof(LightDef) == 14 && alignof(LightDef) == 2 &&
               std::is_trivially_copyable_v<LightDef>,
-              "LightDef must stay a tight 12-byte POD row");
+              "LightDef must stay a tight 14-byte POD row");
 
 inline constexpr std::array<LightDef, kLightCount> kLightTable = {{
 """ % len(rows))

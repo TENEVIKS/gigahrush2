@@ -52,9 +52,8 @@ struct alignas(16) GpuPointLight {
     vec4 posRadius;
     // rgb = linear color (0..1), w = effective intensity scale
     vec4 colorIntensity;
-    // xyz = spot direction, w = cos(outer half-angle); w <= -1.5 — омни
+    // xyz = ось источника (единичная), w = cos(угол / 2): у шара −1
     vec4 dirCone;
-                         // w <= -1.5 — сентинель «омни» (см. add_light)
 };
 static_assert(sizeof(GpuPointLight) == 48 && alignof(GpuPointLight) == 16 &&
               std::is_trivially_copyable_v<GpuPointLight>,
@@ -135,9 +134,8 @@ public:
                             const uint32_t* changed, std::size_t nChanged,
                             uint32_t bakedGen) noexcept;
 
-    void add_light(const vec3& pos, float radius, const vec3& color, float intensity) noexcept;
     void add_light(const vec3& pos, float radius, const vec3& color, float intensity,
-                   const vec3& dir, float cosOuter) noexcept;
+                   const vec3& dir, float cosHalf) noexcept;
     void clear_lights() noexcept;
 
     void update_and_dispatch(VkCommandBuffer cmd) noexcept;

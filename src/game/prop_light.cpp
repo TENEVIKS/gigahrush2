@@ -16,6 +16,7 @@ Entity attach_prop_light(Registry& reg, Entity prop, LightId id) {
     pl.color     = light_color(ld);
     pl.radiusM   = static_cast<float>(ld.radiusMm) * 0.001f;
     pl.intensity = static_cast<float>(ld.intensityE3) * 0.001f;
+    pl.cosHalf   = cone_cos_half(ld.coneDeg);
     pl.flicker   = ld.flicker;
     pl.lightId   = static_cast<std::uint16_t>(id);
     if (const auto* pm = reg.try_get<const PropMesh>(prop)) pl.dropM = pm->scale.z * 0.5f;
@@ -66,8 +67,8 @@ void lamp_table_rebuild(FloorLights& fl, Registry& reg, LayerId layer, bool rese
         }
         return kNoLightSlot;
     };
-    const auto put_lamp = [&](std::uint32_t slot, const vec3& pos, float radiusM,
-                              const vec3& color, float baseLevel) -> std::uint32_t {
+    const auto put_lamp = [&](std::uint32_t slot, const LightVisLamp& lamp,
+                              float baseLevel) -> std::uint32_t {
         if (slot >= t.lamps.size()) slot = take_dead_slot();
         if (slot >= t.lamps.size()) {
             slot = static_cast<std::uint32_t>(t.lamps.size());
@@ -76,7 +77,7 @@ void lamp_table_rebuild(FloorLights& fl, Registry& reg, LayerId layer, bool rese
             fl.slotDeadGen.push_back(kSlotAlive);
             fl.confirmed.push_back(0u);
         }
-        t.lamps[slot] = {pos, radiusM, color};
+        t.lamps[slot] = lamp;
         t.base[slot] = baseLevel;
         fl.confirmed[slot] = 1u;
         fl.slotDeadGen[slot] = kSlotAlive;
@@ -90,8 +91,10 @@ void lamp_table_rebuild(FloorLights& fl, Registry& reg, LayerId layer, bool rese
             pl.slot = kNoLightSlot;
             continue;
         }
-        pl.slot = put_lamp(pl.slot, lamp_point(reg, e, tr.pos, pl), pl.radiusM,
-                           pl.color, 0.0f);
+        pl.slot = put_lamp(pl.slot,
+                           LightVisLamp{lamp_point(reg, e, tr.pos, pl), pl.radiusM, pl.color,
+                                        frame_fwd(Frame{tr.pos, tr.q}), pl.cosHalf},
+                           0.0f);
     }
     fl.byId.clear();
     fl.byId.swap(fl.bakedSlotById);
@@ -103,7 +106,7 @@ void lamp_table_rebuild(FloorLights& fl, Registry& reg, LayerId layer, bool rese
             fl.byId.begin(), fl.byId.end(),
             std::pair<std::uint32_t, std::uint32_t>{bl.id, 0u});
         if (it != fl.byId.end() && it->first == bl.id) slot = it->second;
-        slot = put_lamp(slot, bl.pos, bl.radiusM, bl.color, bl.intensity);
+        slot = put_lamp(slot, LightVisLamp{bl.pos, bl.radiusM, bl.color}, bl.intensity);
         fl.bakedSlots.push_back(slot);
         if (slot != kNoLightSlot) fl.bakedSlotById.emplace_back(bl.id, slot);
     }

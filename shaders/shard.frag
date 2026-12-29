@@ -60,7 +60,7 @@ void main() {
         float ndotl = max(dot(N, L), 0.0);
         if (ndotl <= 1e-4) continue;
         float a = max(1.0 - d / radius, 0.0);
-        float att = a * a * spot_factor(lt.dirCone, -L, d);
+        float att = a * a * spot_factor(lt.dirCone, -L);
         vec3 H = safe_normalize(L + V, N);
         float ndoth = max(dot(N, H), 0.0);
         if (ndoth > 0.0) {

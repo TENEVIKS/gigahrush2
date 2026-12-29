@@ -179,7 +179,6 @@ void raise_new_world(AppState& ctx, std::uint32_t worldSeed) {
     (void)game::core_world_up(ctx.core, fresh);
     crash_log_set_floor_seed(ctx.core.tower.floors.seed_of(ctx.startFloor));
     if (ctx.core.floor.player == entt::null) return;
-    ctx.lightBridge.floor_entered();
     upload_props(ctx, ctx.core.floor.layer);
 }
 
@@ -425,7 +424,6 @@ void perform_load_run(AppState& ctx, LiftRideState& lift) {
         return;
     }
     const LayerId nl = ctx.core.floor.layer;
-    ctx.lightBridge.floor_entered();
     crash_log_set_floor_seed(
         ctx.core.tower.floors.seed_of(ctx.core.floor.number));
     stop_spatial_audio(ctx);
@@ -566,7 +564,6 @@ bool perform_reincarnate(AppState& ctx, LiftRideState& lift) {
         ctx.core.tower.fastTravel.unlock(dstFloor);
         game::noise_clear(ctx.core.floor.noise);
         stop_spatial_audio(ctx);
-        ctx.lightBridge.floor_entered();
         arrive_upload(ctx, lift, nl, false);
     } else {
         ctx.core.floor.player = res.newPlayer;

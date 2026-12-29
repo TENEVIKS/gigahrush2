@@ -41,8 +41,7 @@ void LightBridgeState::collect_scene_lights(gpu::GpuLightGrid& grid,
             gpu::GpuPointLight& base = staticLightBase_[i];
             base.posRadius = vec4{l.pos.x, l.pos.y, l.pos.z, l.radiusM};
             base.colorIntensity = vec4{l.color.x, l.color.y, l.color.z, 0.0f};
-            // w = -2: сентинель «омни» (0 означал бы конус 90 градусов)
-            base.dirCone = vec4{0.0f, 0.0f, 1.0f, -2.0f};
+            base.dirCone = vec4{l.dir.x, l.dir.y, l.dir.z, l.cosHalf};
         }
         grid.set_static_table(
             staticLightBase_.data(),
@@ -52,54 +51,21 @@ void LightBridgeState::collect_scene_lights(gpu::GpuLightGrid& grid,
     grid.clear_lights();
 
     const float kFogRadius = kWorldExtent * kFogEndFrac;
-    auto light_reaches_view = [&](const vec3& pos, float radius,
-                                  float& outDistSq) {
+    auto light_reaches_view = [&](const vec3& pos, float radius) {
         const float dx = wrap_delta_f(camPos.x, pos.x, kWorldExtent);
         const float dy = wrap_delta_f(camPos.y, pos.y, kWorldExtent);
         const float dz = wrap_delta_f(camPos.z, pos.z, kWorldExtent);
-        const float d2 = dx * dx + dy * dy + dz * dz;
         const float reach = kFogRadius + radius;
-        const bool in = d2 <= reach * reach;
-        if (in) outDistSq = d2;
-        return in;
-    };
-
-    auto was_prev_top = [&](std::uint64_t key) noexcept {
-        for (std::uint32_t i = 0; i < prevTopDynCount_; ++i)
-            if (prevTopDynKeys_[i] == key) return true;
-        return false;
-    };
-
-    dynCandidatesScratch_.clear();
-    auto push_dyn = [&](std::uint8_t tier, std::uint64_t key, const vec3& pos,
-                        float radiusM, const vec3& color, float intensity,
-                        float distSq, const vec3& dir = vec3{0.0f, 0.0f, 1.0f},
-                        float cosOuter = -2.0f) {
-        if (!(radiusM > 0.0f) || !(intensity > gpu::kTombstoneIntensity)) return;
-        const float invR2 = 1.0f / std::max(radiusM * radiusM, 1.0f);
-        float sc = (distSq * invR2 + 0.04f) / std::max(intensity, 0.05f);
-        if (was_prev_top(key)) sc *= 0.88f;
-        dynCandidatesScratch_.push_back(DynLightCandidate{
-            pos, radiusM, color, intensity, dir, cosOuter, sc, key, tier});
+        return dx * dx + dy * dy + dz * dz <= reach * reach;
     };
 
     for (const game::HandLamp& h : lampTable.hands) {
-        float d2 = 0.0f;
-        if (!light_reaches_view(h.pos, h.radiusM, d2)) continue;
-        const float intensity =
-            h.level *
-            (safeNoFlicker
-                 ? 1.0f
-                 : flicker_factor(
-                       static_cast<FlickerProfile>(h.flicker), h.seed,
-                       timeSec));
-        const bool isSpot = h.cosOuter > -1.5f;
-        const std::uint8_t tier = isSpot ? 0u : 1u;
-        const std::uint64_t key =
-            (static_cast<std::uint64_t>(tier) << 56u) | static_cast<std::uint64_t>(h.seed);
-        push_dyn(tier, key, h.pos, h.radiusM, h.color, intensity, d2,
-                 isSpot ? h.dir : vec3{0.0f, 0.0f, 1.0f},
-                 isSpot ? h.cosOuter : -2.0f);
+        if (!light_reaches_view(h.pos, h.radiusM)) continue;
+        const float flick = safeNoFlicker
+                                ? 1.0f
+                                : flicker_factor(static_cast<FlickerProfile>(h.flicker), h.seed,
+                                                 timeSec);
+        grid.add_light(h.pos, h.radiusM, h.color, h.level * flick, h.dir, h.cosHalf);
     }
 
     {
@@ -115,8 +81,7 @@ void LightBridgeState::collect_scene_lights(gpu::GpuLightGrid& grid,
             if (!safeNoFlicker && baseLevel > gpu::kTombstoneIntensity &&
                 prof != FlickerProfile::None) {
                 const vec3 pos = game::lamp_point(reg, e, tr.pos, pl);
-                float d2 = 0.0f;
-                if (light_reaches_view(pos, pl.radiusM, d2))
+                if (light_reaches_view(pos, pl.radiusM))
                     intensity = baseLevel * flicker_factor(prof, pl.slot, timeSec);
             }
             grid.set_static_intensity(pl.slot, intensity);
@@ -132,35 +97,10 @@ void LightBridgeState::collect_scene_lights(gpu::GpuLightGrid& grid,
         game::collect_mobile_emitter_lights(lights.mobile, camPos,
                                             kFogRadius, mobileLightsScratch_);
         for (const game::BakedLight& ml : mobileLightsScratch_) {
-            float d2 = 0.0f;
-            if (!light_reaches_view(ml.pos, ml.radiusM, d2)) continue;
-            const std::uint64_t key =
-                (3ull << 56u) | static_cast<std::uint64_t>(ml.id);
-            push_dyn(3u, key, ml.pos, ml.radiusM, ml.color, ml.intensity, d2);
+            if (!light_reaches_view(ml.pos, ml.radiusM)) continue;
+            grid.add_light(ml.pos, ml.radiusM, ml.color, ml.intensity, vec3{1.0f, 0.0f, 0.0f}, -1.0f);
         }
     }
-
-    std::sort(dynCandidatesScratch_.begin(), dynCandidatesScratch_.end(),
-              [](const DynLightCandidate& a, const DynLightCandidate& b) {
-                  if (a.tier != b.tier) return a.tier < b.tier;
-                  if (a.score != b.score) return a.score < b.score;
-                  return a.key < b.key;
-              });
-
-    prevTopDynCount_ = static_cast<std::uint32_t>(
-        std::min<std::size_t>(dynCandidatesScratch_.size(), prevTopDynKeys_.size()));
-    for (std::uint32_t i = 0; i < prevTopDynCount_; ++i)
-        prevTopDynKeys_[i] = dynCandidatesScratch_[i].key;
-
-    for (const DynLightCandidate& c : dynCandidatesScratch_) {
-        if (c.cosOuter > -1.5f)
-            grid.add_light(c.pos, c.radiusM, c.color, c.intensity, c.dir,
-                           c.cosOuter);
-        else
-            grid.add_light(c.pos, c.radiusM, c.color, c.intensity);
-    }
 }
-
-void LightBridgeState::floor_entered() { prevTopDynCount_ = 0u; }
 
 }

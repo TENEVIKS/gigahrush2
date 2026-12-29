@@ -29,54 +29,54 @@ struct LightDef {
     std::uint16_t colorRE3;    // 4  RGB x1000
     std::uint16_t colorGE3;    // 6
     std::uint16_t colorBE3;    // 8
-    std::uint8_t  coneDeg;     // 10 полуугол, 0 = омни
-    std::uint8_t  flicker;     // 11 номер кривой мерцания: смысл числу даёт вид
+    std::uint16_t coneDeg;     // 10 полный угол, градусы: 360 — шар; в байт 360 не влезает
+    std::uint8_t  flicker;     // 12 номер кривой мерцания: смысл числу даёт вид
 };
-static_assert(sizeof(LightDef) == 12 && alignof(LightDef) == 2 &&
+static_assert(sizeof(LightDef) == 14 && alignof(LightDef) == 2 &&
               std::is_trivially_copyable_v<LightDef>,
-              "LightDef must stay a tight 12-byte POD row");
+              "LightDef must stay a tight 14-byte POD row");
 
 inline constexpr std::array<LightDef, kLightCount> kLightTable = {{
     // [0] terminal
-    LightDef{ 3600, 550, 260, 520, 440, 0, 0 },
+    LightDef{ 3600, 550, 260, 520, 440, 360, 0 },
     // [1] bare_bulb
-    LightDef{ 11500, 1950, 1000, 760, 420, 0, 1 },
+    LightDef{ 11500, 1950, 1000, 760, 420, 360, 1 },
     // [2] flood_lamp
-    LightDef{ 22000, 3200, 1000, 820, 560, 0, 1 },
+    LightDef{ 22000, 3200, 1000, 820, 560, 360, 1 },
     // [3] padic_stair_bulb
-    LightDef{ 11000, 1650, 1000, 860, 540, 0, 1 },
+    LightDef{ 11000, 1650, 1000, 860, 540, 360, 1 },
     // [4] street_lamp
-    LightDef{ 18000, 2900, 1000, 710, 310, 0, 1 },
+    LightDef{ 18000, 2900, 1000, 710, 310, 360, 1 },
     // [5] flashlight
-    LightDef{ 24000, 3100, 1000, 970, 900, 30, 0 },
+    LightDef{ 24000, 3100, 1000, 970, 900, 60, 0 },
     // [6] plasma_bolt
-    LightDef{ 10000, 2500, 1000, 929, 659, 0, 0 },
+    LightDef{ 10000, 2500, 1000, 929, 659, 360, 0 },
     // [7] drl_fluorescent
-    LightDef{ 16000, 2500, 680, 1000, 860, 0, 1 },
+    LightDef{ 16000, 2500, 680, 1000, 860, 360, 1 },
     // [8] emergency_red_plafon
-    LightDef{ 11000, 2100, 1000, 210, 150, 0, 3 },
+    LightDef{ 11000, 2100, 1000, 210, 150, 360, 3 },
     // [9] duty_lantern
-    LightDef{ 11000, 1750, 1000, 590, 210, 0, 1 },
+    LightDef{ 11000, 1750, 1000, 590, 210, 360, 1 },
     // [10] quartz_uv_lamp
-    LightDef{ 14000, 2600, 440, 680, 1000, 0, 2 },
+    LightDef{ 14000, 2600, 440, 680, 1000, 360, 2 },
     // [11] welding_floodlight
-    LightDef{ 38000, 5400, 820, 940, 1000, 34, 2 },
+    LightDef{ 38000, 5400, 820, 940, 1000, 360, 2 },
     // [12] sodium_depot_lamp
-    LightDef{ 22000, 3400, 1000, 510, 110, 0, 1 },
+    LightDef{ 22000, 3400, 1000, 510, 110, 360, 1 },
     // [13] bunker_cage_lamp
-    LightDef{ 10500, 1550, 960, 820, 560, 0, 1 },
+    LightDef{ 10500, 1550, 960, 820, 560, 360, 1 },
     // [14] uv_hand_spotlight
-    LightDef{ 26000, 3600, 380, 580, 1000, 22, 0 },
+    LightDef{ 26000, 3600, 380, 580, 1000, 44, 0 },
     // [15] flat_bulb
-    LightDef{ 10500, 2100, 1000, 750, 410, 0, 1 },
+    LightDef{ 10500, 2100, 1000, 750, 410, 360, 1 },
     // [16] lift_beacon_red
-    LightDef{ 28000, 5800, 1000, 130, 70, 0, 3 },
+    LightDef{ 28000, 5800, 1000, 130, 70, 360, 3 },
     // [17] lift_beacon_cyan
-    LightDef{ 24000, 3200, 420, 800, 820, 0, 0 },
+    LightDef{ 24000, 3200, 420, 800, 820, 360, 0 },
     // [18] candle_warm
-    LightDef{ 3500, 700, 1000, 600, 250, 0, 3 },
+    LightDef{ 3500, 700, 1000, 600, 250, 360, 3 },
     // [19] cherenkov_blue
-    LightDef{ 20000, 2900, 600, 850, 1000, 0, 0 },
+    LightDef{ 20000, 2900, 600, 850, 1000, 360, 0 },
 }};
 
 inline constexpr std::array<const char*, kLightCount> kLightIds = {

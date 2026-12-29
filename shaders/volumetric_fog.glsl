@@ -8,7 +8,7 @@ struct PointLight {
     vec4 posRadius;
     // rgb = linear color (0..1), w = effective intensity
     vec4 colorIntensity;
-    // xyz = spot direction (unit), w = cos(outer half-angle); w <= -1.5 — омни
+    // xyz = ось источника (единичная), w = cos(угол / 2): у шара −1
     vec4 dirCone;
 };
 
@@ -55,20 +55,8 @@ vec3 wrap_nearest(vec3 d, float period) {
 
 const float kAoFloor = 0.24;
 
-float spot_factor(vec4 dirCone, vec3 toPoint, float dist) {
-    if (dirCone.w <= -1.5) return 1.0;
-    float cosA = dot(dirCone.xyz, toPoint);
-    float cosOuter = dirCone.w;
-    float span = 0.4 * (1.0 - cosOuter);
-    float spot;
-    if (span <= 1e-6) {
-        spot = cosA >= cosOuter ? 1.0 : 0.0;
-    } else {
-        float u = clamp((cosA - cosOuter) / span, 0.0, 1.0);
-        spot = u * u * (3.0 - 2.0 * u);
-    }
-    float su = max(1.0 - dist * (1.0 / 1.5), 0.0);
-    return max(spot, 0.45 * su * su);
+float spot_factor(vec4 dirCone, vec3 toPoint) {
+    return clamp(dot(dirCone.xyz, toPoint), -1.0, 1.0) >= dirCone.w ? 1.0 : 0.0;
 }
 
 #ifdef GIGA_VOLUMETRIC_GRID_BINDINGS
@@ -91,7 +79,7 @@ float lamp_shadow(vec3 pAir, vec3 P, vec3 toL) {
 }
 
 float spot_flux_fraction(vec4 dirCone) {
-    return dirCone.w <= -1.5 ? 1.0 : 0.5 * (1.0 - dirCone.w);
+    return 0.5 * (1.0 - dirCone.w);
 }
 
 void surface_light(vec3 P, vec3 N, vec3 nGeom, vec3 viewDir, float specPow,
@@ -130,9 +118,8 @@ void surface_light(vec3 P, vec3 N, vec3 nGeom, vec3 viewDir, float specPow,
         float ndotl = min(ndotlRaw * invD, 1.0);
 
         float a = max(1.0 - d / radius, 0.0);
-        float cone = spot_factor(lt.dirCone, -L, d);
-        float nearRoll = (lt.dirCone.w > -1.5) ? mix(0.58, 1.0, smoothstep(0.35, 2.4, d)) : 1.0;
-        float power = lt.colorIntensity.w * a * a * cone * nearRoll;
+        float cone = spot_factor(lt.dirCone, -L);
+        float power = lt.colorIntensity.w * a * a * cone;
         if (power <= 0.0) continue;
 
         float vis = lamp_shadow(pAir, P, toL);
@@ -194,7 +181,7 @@ void surface_light(vec3 P, vec3 N, vec3 nGeom, vec3 viewDir, float specPow,
                     float wrapB = faced ? clamp((ndotlB + 0.55) * (1.0 / 1.55), 0.0, 1.0) : 0.80;
                     float angB = faced ? (wrapB * (0.48 + 0.44 * wrapB)) : 0.72;
                     float coneB = mix(spot_flux_fraction(lt.dirCone),
-                                      spot_factor(lt.dirCone, -L, d), 0.20);
+                                      spot_factor(lt.dirCone, -L), 0.20);
                     bAtt = ba * ba * coneB * angB;
                     canBounce = (bAtt * lt.colorIntensity.w > 1e-4);
                 }
@@ -205,9 +192,8 @@ void surface_light(vec3 P, vec3 N, vec3 nGeom, vec3 viewDir, float specPow,
         float power = 0.0;
         if (canDirect) {
             float a = max(1.0 - d / radius, 0.0);
-            float cone = spot_factor(lt.dirCone, -L, d);
-            float nearRoll = (lt.dirCone.w > -1.5) ? mix(0.58, 1.0, smoothstep(0.35, 2.4, d)) : 1.0;
-            power = lt.colorIntensity.w * a * a * cone * nearRoll;
+            float cone = spot_factor(lt.dirCone, -L);
+            power = lt.colorIntensity.w * a * a * cone;
             if (power <= 0.0) canDirect = false;
         }
         if (!canDirect && !canBounce) continue;
@@ -261,7 +247,7 @@ void dressing_light_with_bounce(vec3 P, vec3 N, float nWeight, vec3 albedo,
         float a = max(1.0 - d / radius, 0.0);
         vec3 rad = lt.colorIntensity.rgb * (lt.colorIntensity.w * a * a);
         float shape = mix(1.0, abs(dot(N, L)), nWeight);
-        irrSum += rad * (spot_factor(lt.dirCone, -L, d) * shape);
+        irrSum += rad * (spot_factor(lt.dirCone, -L) * shape);
         bounceSum += rad * spot_flux_fraction(lt.dirCone);
     }
     outIrr = irrSum;

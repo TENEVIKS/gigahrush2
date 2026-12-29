@@ -7,10 +7,8 @@ struct PointLight {
     vec4 posRadius;
     // rgb = linear color (0..1), w = effective intensity
     vec4 colorIntensity;
-    // xyz = spot dir, w = cos(outer half-angle); <= -1.5 = омни.
+    // xyz = ось источника, w = cos(угол / 2); раскладка по клеткам угол не режет — шар дальности шире
     vec4 dirCone;
-                         // Биннинг конус НЕ режет — сфера радиуса консервативна;
-                         // конус применяют потребители (surface_light / fog march).
 };
 
 // Байты клетки — из gpu_light_grid.h через -D: слоты = байты/4 минус слово счётчика

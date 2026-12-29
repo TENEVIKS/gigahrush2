@@ -21,6 +21,7 @@ struct PropLight {
     float radiusM   = 0.0f;
     float intensity = 0.0f;
     float dropM     = 0.0f;
+    float cosHalf   = -1.0f;
     std::uint32_t slot = kNoLightSlot;
     std::uint8_t flicker = 0;
     std::uint16_t lightId = kNoLightId;

@@ -314,38 +314,10 @@ float point_light_at(const vec3& pos, float R, const vec3& color, float level,
 float lamp_light_at(const LightVisLamp& l, float level, const vec3& p) {
     vec3 toL;
     float d = 0.0f;
-    return point_light_at(l.pos, l.radiusM, l.color, level, p, toL, d);
-}
-
-float hand_lamp_light_at(const HandLamp& h, const vec3& p) {
-    vec3 toL;
-    float d = 0.0f;
-    const float part = point_light_at(h.pos, h.radiusM, h.color, h.level, p, toL, d);
-    if (!(part > 0.0f)) return 0.0f;
-    if (!std::isfinite(h.cosOuter)) return 0.0f;
-    if (h.cosOuter <= -1.5f) return part;
-    if (!vec3_finite(h.dir)) return 0.0f;
-    const float dirLenSq =
-        h.dir.x * h.dir.x + h.dir.y * h.dir.y + h.dir.z * h.dir.z;
-    if (!(dirLenSq > 1e-12f) || !std::isfinite(dirLenSq)) return 0.0f;
-    constexpr float kLensSpillM = 1.5f;
-    constexpr float kLensSpillScale = 0.45f;
-    float spill = 0.0f;
-    if (d < kLensSpillM) {
-        const float u = 1.0f - d / kLensSpillM;
-        spill = kLensSpillScale * part * u * u;
-    }
-    const float inv = 1.0f / (std::max(d, 1e-3f) * std::sqrt(dirLenSq));
-    const float cosA = -(h.dir.x * toL.x + h.dir.y * toL.y + h.dir.z * toL.z) * inv;
-    const float cosInner = h.cosOuter + 0.4f * (1.0f - h.cosOuter);
-    float spot = 0.0f;
-    if (cosInner <= h.cosOuter) {
-        spot = cosA >= h.cosOuter ? part : 0.0f;
-    } else {
-        const float t = std::clamp((cosA - h.cosOuter) / (cosInner - h.cosOuter), 0.0f, 1.0f);
-        spot = part * t * t * (3.0f - 2.0f * t);
-    }
-    return std::max(spot, spill);
+    const float part = point_light_at(l.pos, l.radiusM, l.color, level, p, toL, d);
+    if (!(part > 0.0f) || !(d > 1e-3f)) return part;
+    const float cosA = -(l.dir.x * toL.x + l.dir.y * toL.y + l.dir.z * toL.z) / d;
+    return std::clamp(cosA, -1.0f, 1.0f) >= l.cosHalf ? part : 0.0f;
 }
 
 vec3 light_cell_centre(std::size_t ci) {
@@ -389,7 +361,7 @@ float light_at(const LightVisBake& vis, const LampTable& t, const MacroGrid& gri
     if (!vec3_finite(p)) return 0.0f;
     float sum = 0.0f;
     for (const HandLamp& h : t.hands) {
-        const float part = hand_lamp_light_at(h, p);
+        const float part = lamp_light_at(h, h.level, p);
         if (part > 0.0f && light_ray_passes(grid, vis.hold, h.pos,
                                             h.pos + wrap_delta3(h.pos, p, kWorldExtent)))
             sum += part;

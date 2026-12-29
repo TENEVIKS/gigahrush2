@@ -1,6 +1,5 @@
 #pragma once
 
-#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -23,28 +22,10 @@ public:
                               float timeSec, const Registry& reg,
                               LayerId activeLayer);
 
-    void floor_entered();
-
 private:
     std::vector<gpu::GpuPointLight> staticLightBase_;
     std::uint32_t lightTableUploadedGen_ = 0;
-
-    struct DynLightCandidate {
-        vec3 pos{};
-        float radiusM = 0.0f;
-        vec3 color{};
-        float intensity = 0.0f;
-        vec3 dir{0.0f, 0.0f, 1.0f};
-        float cosOuter = -2.0f;
-        float score = 0.0f;
-        std::uint64_t key = 0u;
-        std::uint8_t tier = 0u;
-    };
-
     std::vector<game::BakedLight> mobileLightsScratch_;
-    std::vector<DynLightCandidate> dynCandidatesScratch_;
-    std::array<std::uint64_t, 8> prevTopDynKeys_{};
-    std::uint32_t prevTopDynCount_ = 0u;
 };
 
 }

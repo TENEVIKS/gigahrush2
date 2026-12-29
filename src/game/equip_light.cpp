@@ -11,7 +11,6 @@
 #include "game/equip.h"
 #include "game/light_table.h"
 #include "game/light_vis_bake.h"
-#include "game/look.h"
 #include "game/npc_pool.h"
 #include "game/npc_ref.h"
 #include "game/projectile.h"
@@ -70,13 +69,11 @@ void equip_lamps_step(const Registry& reg, NpcPool& pool, LayerId layer, const G
             if (!body_slot_frame(reg, e, gf, slot, at) || !finite_v3(at.pos)) continue;
             HandLamp h;
             h.pos = at.pos;
-            h.dir = safe_unit(frame_fwd(body_sight(reg, e)), tanAxis);
+            h.dir = safe_unit(frame_fwd(at), tanAxis);
             h.color = light_color(ld);
             h.radiusM = static_cast<float>(ld.radiusMm) * 0.001f;
             h.level = static_cast<float>(ld.intensityE3) * 0.001f;
-            h.cosOuter = (ld.coneDeg > 0u && ld.coneDeg < 180u)
-                             ? std::cos(static_cast<float>(ld.coneDeg) * (3.14159265f / 180.0f))
-                             : kLampOmni;
+            h.cosHalf = cone_cos_half(ld.coneDeg);
             h.flicker = ld.flicker;
             h.seed = static_cast<std::uint32_t>(entt::to_integral(e)) *
                          static_cast<std::uint32_t>(kEquipSlotCount) +
@@ -89,6 +86,8 @@ void equip_lamps_step(const Registry& reg, NpcPool& pool, LayerId layer, const G
         if (reg.all_of<StaticPropTag>(e) && pl.slot != kNoLightSlot) continue;
         HandLamp h;
         h.pos = lamp_point(reg, e, tr.pos, pl);
+        h.dir = safe_unit(frame_fwd(Frame{tr.pos, tr.q}), tanAxis);
+        h.cosHalf = pl.cosHalf;
         h.color = pl.color;
         h.radiusM = pl.radiusM;
         h.level = pl.intensity;
@@ -102,6 +101,8 @@ void equip_lamps_step(const Registry& reg, NpcPool& pool, LayerId layer, const G
         const LightDef& ld = light_def(shot.light);
         HandLamp h;
         h.pos = tr.pos;
+        h.dir = safe_unit(frame_fwd(Frame{tr.pos, tr.q}), tanAxis);
+        h.cosHalf = cone_cos_half(ld.coneDeg);
         h.color = light_color(ld);
         h.radiusM = static_cast<float>(ld.radiusMm) * 0.001f;
         h.level = static_cast<float>(ld.intensityE3) * 0.001f;

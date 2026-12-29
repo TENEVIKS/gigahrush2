@@ -37,18 +37,17 @@ struct LightVisLamp {
     vec3 pos{0.0f, 0.0f, 0.0f};
     float radiusM = 0.0f;
     vec3 color{1.0f, 1.0f, 1.0f};
+    vec3 dir{1.0f, 0.0f, 0.0f};
+    float cosHalf = -1.0f;
 };
 
-// тот же сентинель «омни», что w = -2 у dirCone шейдера: косинус конуса не бывает меньше -1
-inline constexpr float kLampOmni = -2.0f;
+// cos(угол / 2): у шара (360°) это −1, меньше косинус не бывает — шар идёт той же формулой, что луч
+inline float cone_cos_half(std::uint16_t fullDeg) {
+    return std::cos(static_cast<float>(fullDeg) * (3.14159265f / 360.0f));
+}
 
-struct HandLamp {
-    vec3 pos{0.0f, 0.0f, 0.0f};
-    vec3 dir{1.0f, 0.0f, 0.0f};
-    vec3 color{1.0f, 1.0f, 1.0f};
-    float radiusM = 0.0f;
+struct HandLamp : LightVisLamp {
     float level = 0.0f;
-    float cosOuter = kLampOmni;
     std::uint8_t flicker = 0;
     std::uint32_t seed = 0;
 };
